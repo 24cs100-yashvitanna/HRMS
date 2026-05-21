@@ -1,0 +1,116 @@
+{
+  "theme": "light",
+  "archetype": "Archetype 1: Organic & Earthy (Modified for Premium Enterprise SaaS)",
+  "core_design_principles": [
+    "Fusion over Imitation: Premium HRMS should feel human and grounded, not clinical like a traditional fintech dashboard.",
+    "Content is King: Strict typography hierarchy and generous negative space to ensure complex data (payroll, attendance) is easily digestible.",
+    "Contrast over Gloss: Use organic, warm color contrasts rather than gradients and glassmorphism. Flat solid surfaces with subtle ambient shadows.",
+    "Low Friction UX: Search-first workflow, quick filters, sticky headers, and smart inline table actions."
+  ],
+  "typography": {
+    "font_family": {
+      "heading": "Outfit, sans-serif",
+      "body": "Manrope, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "hierarchy": {
+      "h1": "text-4xl lg:text-5xl font-semibold tracking-tight leading-tight",
+      "h2": "text-2xl lg:text-3xl font-medium tracking-tight",
+      "h3": "text-xl font-medium tracking-tight",
+      "h4": "text-lg font-medium",
+      "body": "text-base font-normal leading-relaxed text-muted-foreground",
+      "small": "text-sm font-medium",
+      "overline": "text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground"
+    },
+    "rules": [
+      "Headings NEVER use Inter or Roboto. Use Outfit.",
+      "Never center-align paragraphs or data tables; left-align for optimal readability.",
+      "Use 'font-medium' or 'font-semibold' for table headers with tiny uppercase tracking."
+    ]
+  },
+  "colors": {
+    "philosophy": "Warm, grounded, and highly professional. Escaping the typical 'SaaS Blue/Purple' for a deep Olive/Forest Green and Warm Alabaster to reflect human-centric HR.",
+    "hsl_tokens": {
+      "background": "60 11% 96%",
+      "foreground": "60 4% 10%",
+      "card": "0 0% 100%",
+      "card_foreground": "60 4% 10%",
+      "popover": "0 0% 100%",
+      "popover_foreground": "60 4% 10%",
+      "primary": "133 14% 12%",
+      "primary_foreground": "0 0% 100%",
+      "secondary": "60 7% 92%",
+      "secondary_foreground": "133 14% 12%",
+      "muted": "60 9% 94%",
+      "muted_foreground": "60 5% 45%",
+      "accent": "16 66% 55%",
+      "accent_foreground": "0 0% 100%",
+      "destructive": "0 84% 60%",
+      "destructive_foreground": "0 0% 100%",
+      "success": "142 71% 45%",
+      "success_foreground": "0 0% 100%",
+      "warning": "38 92% 50%",
+      "warning_foreground": "0 0% 100%",
+      "border": "60 6% 88%",
+      "input": "60 6% 88%",
+      "ring": "133 14% 12%"
+    }
+  },
+  "layout_and_spacing": {
+    "strategy": "The 'Control Room' Grid for dense dashboards, combined with generous padding for standard forms and cards.",
+    "spacing_scale": "Use generous padding: p-6 or p-8 for cards. p-4 only for dense lists.",
+    "borders": "Subtle 1px solid borders (border-border) on cards and tables. Avoid heavy borders.",
+    "radii": {
+      "global": "0.5rem",
+      "buttons": "0.375rem",
+      "cards": "0.75rem",
+      "inputs": "0.375rem"
+    },
+    "shadows": {
+      "card": "shadow-sm",
+      "dropdown": "shadow-lg",
+      "rule": "Do not over-shadow. Use flat solid surfaces with crisp borders primarily. Shadows only for floating elements (dropdowns, modals)."
+    }
+  },
+  "components": {
+    "sidebar": "Collapsible left sidebar. Deep forest green background (bg-primary) with white text, OR off-white background (bg-muted/50) with dark text. Prefer off-white background for an airy feel with a subtle right border.",
+    "navbar": "Top sticky navbar (z-50). Solid background (bg-background) with bottom border. No glassmorphism. Include global search input, notification bell, and user avatar dropdown.",
+    "tables": "Smart tables with inline actions on hover. Sticky headers. Search-first approach (prominent search bar above table). Use status badges for Attendance/Leave/Payroll states.",
+    "forms": "React Hook Form + Zod. Fields must use Shadcn Input, Select, and Datepicker. Labels left-aligned or top-aligned with clear hierarchy. Validate locally and show Sonner toasts.",
+    "cards": "Flat background (bg-card), 1px border (border-border), no shadow by default. On hover for interactive cards: slight lift (-translate-y-0.5) and shadow-md.",
+    "buttons": "Primary CTA uses bg-primary (Deep Olive). Destructive uses standard red. Cancel/Secondary uses bg-secondary. Ensure focus states have ring-2 ring-primary ring-offset-2.",
+    "charts": "Recharts. Use custom color palette matching the theme (Deep Olive, Sage, Terracotta, Ochre) instead of default Recharts colors. Remove grid lines except for horizontal reference lines. Minimal tooltips."
+  },
+  "media": {
+    "instructions": "Use these EXACT URLs for dummy data and placeholders. Do not use placeholder.com or generic text.",
+    "images": {
+      "auth_hero": [
+        "https://images.unsplash.com/photo-1771678040857-51d00a11be7a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXN0JTIwYnJpZ2h0JTIwbW9kZXJuJTIwb2ZmaWNlJTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85",
+        "https://images.unsplash.com/photo-1772751541531-e084e8f56630?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwyfHxtaW5pbWFsaXN0JTIwYnJpZ2h0JTIwbW9kZXJuJTIwb2ZmaWNlJTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85"
+      ],
+      "avatars": [
+        "https://images.unsplash.com/photo-1697063882499-f7fca7d2d713?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHw0fHxkaXZlcnNlJTIwcHJvZmVzc2lvbmFsJTIwaGVhZHNob3RzfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85",
+        "https://images.unsplash.com/photo-1633625510483-c177f4308f33?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwzfHxkaXZlcnNlJTIwcHJvZmVzc2lvbmFsJTIwaGVhZHNob3RzfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85",
+        "https://images.unsplash.com/photo-1609371497456-3a55a205d5eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwxfHxkaXZlcnNlJTIwcHJvZmVzc2lvbmFsJTIwaGVhZHNob3RzfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85",
+        "https://images.unsplash.com/photo-1609436132311-e4b0c9370469?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwyfHxkaXZlcnNlJTIwcHJvZmVzc2lvbmFsJTIwaGVhZHNob3RzfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85",
+        "https://images.pexels.com/photos/33646670/pexels-photo-33646670.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "https://images.pexels.com/photos/8111893/pexels-photo-8111893.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+      ]
+    }
+  },
+  "testing": {
+    "attributes": "All interactive and key informational elements MUST include a 'data-testid' attribute (kebab-case, role-based). Examples: 'login-submit-button', 'employee-table-row', 'sidebar-payroll-link'."
+  },
+  "instructions_to_main_agent": [
+    "1. Initialize a React app with Tailwind CSS and Radix UI (shadcn).",
+    "2. Setup Lucide React for all iconography.",
+    "3. Apply the HSL tokens exactly as specified in this JSON to the global CSS file to overwrite default Shadcn themes. Use Outfit and Manrope fonts.",
+    "4. Configure React Router for all requested modules: Auth, Dashboard, Employee Management, Attendance, Leave, Payroll, Recruitment, Performance, Reports, Settings.",
+    "5. Build standard layout: Collapsible Sidebar + Top Navbar with Breadcrumbs. Add routing shell.",
+    "6. Build purely visual Auth flow. Use one of the auth_hero images for a split-screen login layout.",
+    "7. Implement dummy data stores (Zustand) with the provided avatar images for 30-50 employees.",
+    "8. Build out modular dashboards using Recharts, adopting a dense but clean 'Control Room' grid.",
+    "9. Use Shadcn Table, Form, Dialog, DropdownMenu extensively. Keep borders crisp and shadows minimal.",
+    "10. Ensure absolute NO dark mode toggle, NO neon colors, NO glassmorphism. STRICTLY light theme."
+  ]
+}
