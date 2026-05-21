@@ -44,7 +44,10 @@ export default function EmployeeDashboard() {
           <div>
             <p className="overline">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
             <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Hi {firstName}, welcome back.</h2>
-            <p className="text-sm text-muted-foreground mt-1">{me.title} · {me.department}{isManager(me) && <Badge variant="secondary" className="ml-2 bg-accent/15 text-accent border-accent/20 hover:bg-accent/20">Manager</Badge>}</p>
+            <div className="text-sm text-muted-foreground mt-1 flex items-center flex-wrap gap-2">
+              <span>{me.title} · {me.department}</span>
+              {isManager(me) && <Badge variant="secondary" className="bg-accent/15 text-accent border-accent/20 hover:bg-accent/20">Manager</Badge>}
+            </div>
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
