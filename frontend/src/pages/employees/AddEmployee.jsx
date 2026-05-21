@@ -1,0 +1,106 @@
+import { Link, useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { ArrowLeft, UserPlus } from "lucide-react";
+import { toast } from "sonner";
+
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DEPARTMENTS } from "@/mock-data";
+
+const schema = z.object({
+  firstName: z.string().min(2),
+  lastName: z.string().min(2),
+  email: z.string().email(),
+  phone: z.string().min(7),
+  department: z.string().min(1),
+  title: z.string().min(2),
+  employmentType: z.string().min(1),
+  location: z.string().min(2),
+  startDate: z.string().min(4),
+  salary: z.string().min(1),
+});
+
+export default function AddEmployee() {
+  const navigate = useNavigate();
+  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { employmentType: "Full-time", department: "" },
+  });
+
+  const onSubmit = (data) => {
+    toast.success("Employee added", { description: `${data.firstName} ${data.lastName} was added to ${DEPARTMENTS.find(d=>d.id===data.department)?.name || "the team"}.` });
+    navigate("/employees");
+  };
+
+  const fld = (label, name, type = "text", placeholder = "") => (
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
+      <Input type={type} placeholder={placeholder} {...register(name)} data-testid={`new-${name}`} />
+      {errors[name] && <p className="text-xs text-destructive">{errors[name].message}</p>}
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 max-w-4xl" data-testid="add-employee-page">
+      <Link to="/employees" className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5">
+        <ArrowLeft className="h-3.5 w-3.5" /> Back
+      </Link>
+      <div>
+        <p className="overline">New hire</p>
+        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Add employee</h2>
+        <p className="text-sm text-muted-foreground mt-1">Fill in the essentials to add a new team member.</p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <Card className="border-border rounded-xl shadow-none">
+          <CardHeader><CardTitle className="font-display text-base">Personal information</CardTitle></CardHeader>
+          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {fld("First name", "firstName", "text", "e.g. Avery")}
+            {fld("Last name", "lastName", "text", "e.g. Vela")}
+            {fld("Work email", "email", "email", "name@northwind.co")}
+            {fld("Phone", "phone", "tel", "+1 (555) 123-4567")}
+          </CardContent>
+        </Card>
+
+        <Card className="border-border rounded-xl shadow-none">
+          <CardHeader><CardTitle className="font-display text-base">Role & employment</CardTitle></CardHeader>
+          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Department</label>
+              <Select value={watch("department")} onValueChange={(v) => setValue("department", v, { shouldValidate: true })}>
+                <SelectTrigger data-testid="new-department"><SelectValue placeholder="Select department" /></SelectTrigger>
+                <SelectContent>{DEPARTMENTS.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+              </Select>
+              {errors.department && <p className="text-xs text-destructive">{errors.department.message}</p>}
+            </div>
+            {fld("Job title", "title", "text", "e.g. Product Designer")}
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Employment type</label>
+              <Select value={watch("employmentType")} onValueChange={(v) => setValue("employmentType", v, { shouldValidate: true })}>
+                <SelectTrigger data-testid="new-emp-type"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Full-time">Full-time</SelectItem>
+                  <SelectItem value="Part-time">Part-time</SelectItem>
+                  <SelectItem value="Contract">Contract</SelectItem>
+                  <SelectItem value="Intern">Intern</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {fld("Location", "location", "text", "e.g. Berlin, DE")}
+            {fld("Start date", "startDate", "date")}
+            {fld("Annual salary (USD)", "salary", "number", "85000")}
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-end gap-3">
+          <Button type="button" variant="outline" onClick={() => navigate("/employees")} data-testid="add-cancel-btn">Cancel</Button>
+          <Button type="submit" data-testid="add-submit-btn"><UserPlus className="h-4 w-4 mr-1.5" /> Add Employee</Button>
+        </div>
+      </form>
+    </div>
+  );
+}

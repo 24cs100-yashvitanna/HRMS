@@ -1,0 +1,106 @@
+// Departments, roles, employees mock data
+
+export const DEPARTMENTS = [
+  { id: "eng", name: "Engineering", head: "Maya Okonkwo", members: 14, color: "#3a5742" },
+  { id: "design", name: "Design", head: "Theo Lindqvist", members: 6, color: "#c25a3a" },
+  { id: "product", name: "Product", head: "Hana Saito", members: 5, color: "#7a8a3a" },
+  { id: "people", name: "People Ops", head: "Amara Diallo", members: 4, color: "#9a6b3a" },
+  { id: "finance", name: "Finance", head: "Lucas Brenner", members: 3, color: "#4a6d8c" },
+  { id: "sales", name: "Sales", head: "Priya Raman", members: 8, color: "#b8843a" },
+  { id: "marketing", name: "Marketing", head: "Rafael Costa", members: 5, color: "#6a4a82" },
+];
+
+export const ROLES = [
+  { id: "admin", name: "Administrator", users: 3, permissions: 42 },
+  { id: "hr-mgr", name: "HR Manager", users: 4, permissions: 28 },
+  { id: "manager", name: "Department Manager", users: 7, permissions: 18 },
+  { id: "employee", name: "Employee", users: 31, permissions: 9 },
+  { id: "finance", name: "Finance Lead", users: 2, permissions: 22 },
+];
+
+const AVATARS = [
+  "https://images.unsplash.com/photo-1697063882499-f7fca7d2d713?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHw0fHxkaXZlcnNlJTIwcHJvZmVzc2lvbmFsJTIwaGVhZHNob3RzfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85&w=240",
+  "https://images.unsplash.com/photo-1633625510483-c177f4308f33?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwzfHxkaXZlcnNlJTIwcHJvZmVzc2lvbmFsJTIwaGVhZHNob3RzfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85&w=240",
+  "https://images.unsplash.com/photo-1609371497456-3a55a205d5eb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwxfHxkaXZlcnNlJTIwcHJvZmVzc2lvbmFsJTIwaGVhZHNob3RzfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85&w=240",
+  "https://images.unsplash.com/photo-1609436132311-e4b0c9370469?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwyfHxkaXZlcnNlJTIwcHJvZmVzc2lvbmFsJTIwaGVhZHNob3RzfGVufDB8fHx8MTc3OTM1NzgzNHww&ixlib=rb-4.1.0&q=85&w=240",
+  "https://images.pexels.com/photos/33646670/pexels-photo-33646670.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=240&w=240",
+  "https://images.pexels.com/photos/8111893/pexels-photo-8111893.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=240&w=240",
+];
+
+const FIRST = ["Maya", "Theo", "Hana", "Amara", "Lucas", "Priya", "Rafael", "Noa", "Idris", "Sofía",
+  "Kenji", "Eleni", "Mateus", "Aisha", "Caleb", "Yara", "Dmitri", "Anika", "Felix", "Tomás",
+  "Liana", "Niko", "Mira", "Jonas", "Sade", "Wren", "Otis", "Lia", "Asher", "Selma",
+  "Kai", "Ines", "Ravi", "Gemma", "Bodhi", "Halle", "Owen", "Esme", "Cyrus", "Iris",
+  "Jude", "Nadia", "Ezra", "Yusuf", "Talia", "Marlowe", "Ronan", "Cleo", "Hugo", "Saoirse"];
+
+const LAST = ["Okonkwo", "Lindqvist", "Saito", "Diallo", "Brenner", "Raman", "Costa", "Patel", "Abara", "Vega",
+  "Tanaka", "Papadopoulos", "Fernandes", "Khan", "Bennett", "Haddad", "Volkov", "Sharma", "Wagner", "Almeida",
+  "Petrov", "Holm", "Acharya", "Lindgren", "Ojo", "Carmichael", "Kowalski", "Russo", "Berge", "Andersson",
+  "Nakamura", "Ortega", "Joshi", "Whitfield", "Kapoor", "McKenna", "Sinclair", "Larsen", "Khoury", "Bjornson"];
+
+const TITLES = {
+  eng: ["Senior Engineer", "Engineering Manager", "Staff Engineer", "Backend Engineer", "Frontend Engineer", "Platform Engineer"],
+  design: ["Product Designer", "Design Lead", "UX Researcher", "Brand Designer"],
+  product: ["Product Manager", "Senior PM", "Product Operations"],
+  people: ["People Partner", "Talent Acquisition", "People Ops Lead"],
+  finance: ["Financial Analyst", "Controller", "Finance Lead"],
+  sales: ["Account Executive", "Sales Engineer", "VP Sales", "SDR"],
+  marketing: ["Content Strategist", "Brand Marketing", "Growth Marketing", "Marketing Lead"],
+};
+
+const LOCATIONS = ["Lisbon, PT", "Oslo, NO", "Berlin, DE", "Singapore, SG", "Austin, US", "Toronto, CA", "Bangalore, IN", "Cape Town, ZA", "São Paulo, BR", "Tokyo, JP"];
+const TYPES = ["Full-time", "Full-time", "Full-time", "Contract", "Part-time"];
+const STATUSES = ["Active", "Active", "Active", "Active", "On Leave", "Probation"];
+
+function seededRandom(seed) {
+  let x = Math.sin(seed) * 10000;
+  return x - Math.floor(x);
+}
+
+const pick = (arr, i) => arr[Math.floor(seededRandom(i) * arr.length)];
+
+export const EMPLOYEES = Array.from({ length: 47 }).map((_, i) => {
+  const seed = i + 1;
+  const first = pick(FIRST, seed * 3 + 11);
+  const last = pick(LAST, seed * 5 + 7);
+  const dept = pick(DEPARTMENTS, seed * 2 + 3);
+  const title = pick(TITLES[dept.id] || ["Specialist"], seed * 7 + 1);
+  const year = 2018 + Math.floor(seededRandom(seed + 100) * 7);
+  const month = 1 + Math.floor(seededRandom(seed + 200) * 12);
+  const day = 1 + Math.floor(seededRandom(seed + 300) * 27);
+  const salary = 48000 + Math.floor(seededRandom(seed + 400) * 120000);
+  return {
+    id: `EMP-${String(1000 + i)}`,
+    code: `NW-${String(1000 + i)}`,
+    name: `${first} ${last}`,
+    firstName: first,
+    lastName: last,
+    email: `${first}.${last}`.toLowerCase().replace(/[^a-z.]/g, '') + "@northwind.co",
+    phone: `+1 (415) ${100 + Math.floor(seededRandom(seed + 500) * 899)}-${1000 + Math.floor(seededRandom(seed + 600) * 8999)}`,
+    avatar: AVATARS[i % AVATARS.length],
+    department: dept.name,
+    departmentId: dept.id,
+    title,
+    employmentType: pick(TYPES, seed + 17),
+    location: pick(LOCATIONS, seed + 23),
+    manager: i > 6 ? `${pick(FIRST, seed + 99)} ${pick(LAST, seed + 88)}` : "—",
+    joinedAt: `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,
+    birthday: `${1985 + Math.floor(seededRandom(seed + 700) * 15)}-${String(1 + Math.floor(seededRandom(seed + 800) * 12)).padStart(2,'0')}-${String(1 + Math.floor(seededRandom(seed + 900) * 27)).padStart(2,'0')}`,
+    status: pick(STATUSES, seed + 41),
+    salary,
+    currency: "USD",
+    skills: ["Communication", "Leadership", "Strategy", "React", "Figma", "SQL"].filter((_, k) => seededRandom(seed + k * 13) > 0.55).slice(0, 4),
+  };
+});
+
+export const CURRENT_USER = {
+  ...EMPLOYEES[0],
+  name: "Maya Okonkwo",
+  firstName: "Maya",
+  lastName: "Okonkwo",
+  title: "Head of People",
+  department: "People Ops",
+  departmentId: "people",
+  role: "Administrator",
+  email: "maya.okonkwo@northwind.co",
+};
