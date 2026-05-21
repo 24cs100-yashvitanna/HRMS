@@ -1,0 +1,173 @@
+import { useState } from "react";
+import { Plus, Pin, Megaphone, Bell } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription,
+} from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
+import { ANNOUNCEMENTS, NOTICES } from "@/mock-data";
+import { useAuthStore } from "@/store/authStore";
+import { formatDate } from "@/utils/format";
+import { cn } from "@/lib/utils";
+
+const PRIORITY_STYLES = {
+  High: "bg-destructive/10 text-destructive border-destructive/20",
+  Medium: "bg-warning/10 text-warning border-warning/20",
+  Low: "bg-muted text-muted-foreground border-border",
+};
+
+export default function Announcements() {
+  const user = useAuthStore((s) => s.user);
+  const canManage = user?.role === "admin" || user?.role === "hr";
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ title: "", body: "", category: "Company", priority: "Medium" });
+
+  const pinned = ANNOUNCEMENTS.filter(a => a.pinned);
+  const recent = ANNOUNCEMENTS.filter(a => !a.pinned);
+
+  const post = () => {
+    toast.success("Announcement posted", { description: form.title || "New announcement" });
+    setOpen(false);
+    setForm({ title: "", body: "", category: "Company", priority: "Medium" });
+  };
+
+  return (
+    <div className="space-y-6" data-testid="announcements-page">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="overline">Workplace · Communication</p>
+          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Announcements & notice board</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            {canManage ? "Share company-wide updates and pin important notices." : "Stay informed about company-wide updates."}
+          </p>
+        </div>
+        {canManage && (
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button data-testid="post-announce-btn"><Plus className="h-4 w-4 mr-1.5" /> Post announcement</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="font-display">New announcement</DialogTitle>
+                <DialogDescription>Will be visible to all employees immediately.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Title</label>
+                  <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Q1 All-Hands meeting" data-testid="ann-title-input" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Body</label>
+                  <Textarea rows={4} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder="What do people need to know?" data-testid="ann-body-input" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Category</label>
+                    <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {["Company","HR","Operations","People","Benefits"].map(x => <SelectItem key={x} value={x}>{x}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Priority</label>
+                    <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {["Low","Medium","High"].map(x => <SelectItem key={x} value={x}>{x}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+                <Button onClick={post} data-testid="save-ann-btn">Post announcement</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
+      </div>
+
+      <Tabs defaultValue="board">
+        <TabsList className="bg-muted/50">
+          <TabsTrigger value="board" data-testid="ann-tab-board">Notice board</TabsTrigger>
+          <TabsTrigger value="all" data-testid="ann-tab-all">All announcements</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="board" className="mt-5 space-y-4">
+          {pinned.length > 0 && (
+            <div>
+              <div className="overline mb-3 flex items-center gap-1.5"><Pin className="h-3 w-3" /> Pinned</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {pinned.map(a => (
+                  <Card key={a.id} className="border-accent/20 bg-accent/5 rounded-xl shadow-none" data-testid={`pinned-${a.id}`}>
+                    <CardContent className="p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <Megaphone className="h-4 w-4 text-accent" />
+                          <Badge variant="secondary" className={cn("border", PRIORITY_STYLES[a.priority])}>{a.priority}</Badge>
+                          <Badge variant="secondary" className="bg-muted">{a.category}</Badge>
+                        </div>
+                        <span className="text-xs text-muted-foreground">{formatDate(a.postedAt)}</span>
+                      </div>
+                      <h3 className="font-display text-lg font-semibold mt-3 leading-tight">{a.title}</h3>
+                      <p className="text-sm text-muted-foreground mt-2">{a.body}</p>
+                      <div className="text-xs text-muted-foreground mt-3">Posted by {a.author}</div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <div className="overline mb-3 flex items-center gap-1.5"><Bell className="h-3 w-3" /> Notices</div>
+            <div className="bg-card border border-border rounded-xl divide-y divide-border">
+              {NOTICES.map(n => (
+                <div key={n.id} className="p-4 flex items-center gap-4" data-testid={`notice-${n.id}`}>
+                  <div className="h-9 w-9 rounded-md bg-muted flex items-center justify-center shrink-0">
+                    <Bell className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium truncate">{n.title}</div>
+                    <div className="text-xs text-muted-foreground">{formatDate(n.date)}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="all" className="mt-5 space-y-3">
+          {[...pinned, ...recent].map(a => (
+            <Card key={a.id} className="border-border rounded-xl shadow-none" data-testid={`ann-${a.id}`}>
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {a.pinned && <Pin className="h-3.5 w-3.5 text-accent" />}
+                    <Badge variant="secondary" className={cn("border", PRIORITY_STYLES[a.priority])}>{a.priority}</Badge>
+                    <Badge variant="secondary" className="bg-muted">{a.category}</Badge>
+                  </div>
+                  <span className="text-xs text-muted-foreground">{formatDate(a.postedAt)}</span>
+                </div>
+                <h3 className="font-display text-lg font-semibold mt-2 leading-tight">{a.title}</h3>
+                <p className="text-sm text-muted-foreground mt-2">{a.body}</p>
+                <div className="text-xs text-muted-foreground mt-3">Posted by {a.author}</div>
+              </CardContent>
+            </Card>
+          ))}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

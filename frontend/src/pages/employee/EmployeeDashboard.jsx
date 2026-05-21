@@ -1,0 +1,151 @@
+import { useNavigate } from "react-router-dom";
+import {
+  Clock, Calendar, Wallet, FileText, LogIn, ArrowUpRight, Megaphone, ScrollText, CheckCircle2,
+} from "lucide-react";
+import {
+  BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid,
+} from "recharts";
+
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+
+import { StatCard } from "@/components/StatCard";
+import { LEAVE_BALANCES, PAYROLL_CURRENT, ANNOUNCEMENTS, EMPLOYEES, ATTENDANCE } from "@/mock-data";
+import { useAuthStore, isManager } from "@/store/authStore";
+import { initials, formatCurrency, formatDate } from "@/utils/format";
+
+export default function EmployeeDashboard() {
+  const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
+  const baseEmp = EMPLOYEES.find(e => e.id === user?.employeeId) || EMPLOYEES[8];
+  const me = { ...baseEmp, ...user, salary: baseEmp.salary };
+  const firstName = (user?.name || me.name || "").split(" ")[0];
+
+  const myAttendance = ATTENDANCE.filter(a => a.employeeId === me.id).slice(0, 30);
+  const presentCount = myAttendance.filter(a => a.status === "Present" || a.status === "Remote").length;
+  const lateCount = myAttendance.filter(a => a.status === "Late").length;
+  const totalHours = myAttendance.reduce((s, a) => s + (a.hours || 0), 0);
+
+  const myPay = PAYROLL_CURRENT.find(p => p.employeeId === me.id) || PAYROLL_CURRENT[0];
+
+  const hoursTrend = ["W1","W2","W3","W4"].map((w, i) => ({
+    week: w,
+    hours: 38 + (i % 2 === 0 ? 2 : -1) + i,
+  }));
+
+  return (
+    <div className="space-y-8" data-testid="employee-dashboard">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Avatar className="h-14 w-14"><AvatarImage src={me.avatar} /><AvatarFallback>{initials(me.name)}</AvatarFallback></Avatar>
+          <div>
+            <p className="overline">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Hi {firstName}, welcome back.</h2>
+            <p className="text-sm text-muted-foreground mt-1">{me.title} · {me.department}{isManager(me) && <Badge variant="secondary" className="ml-2 bg-accent/15 text-accent border-accent/20 hover:bg-accent/20">Manager</Badge>}</p>
+          </div>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="outline" onClick={() => navigate("/leave")} data-testid="emp-apply-leave"><FileText className="h-4 w-4 mr-1.5" /> Apply leave</Button>
+          <Button onClick={() => navigate("/attendance")} data-testid="emp-checkin"><LogIn className="h-4 w-4 mr-1.5" /> Check-in</Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="Attendance · 30d" value={`${presentCount}d`} hint={`${lateCount} late arrivals`} icon={Clock} accent="success" testId="emp-kpi-att" />
+        <StatCard label="Hours logged" value={`${totalHours.toFixed(0)}h`} hint="this period" icon={Clock} accent="primary" testId="emp-kpi-hours" />
+        <StatCard label="Leave balance" value={`${(LEAVE_BALANCES[0].total - LEAVE_BALANCES[0].used)}d`} hint="annual remaining" icon={Calendar} accent="accent" testId="emp-kpi-leave" />
+        <StatCard label="Net salary · Feb" value={formatCurrency(myPay.net)} hint="paid by 28 Feb" icon={Wallet} accent="warning" testId="emp-kpi-salary" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* hours chart */}
+        <Card className="lg:col-span-2 border-border rounded-xl shadow-none">
+          <CardHeader>
+            <CardTitle className="font-display text-base">Hours this month</CardTitle>
+            <p className="text-xs text-muted-foreground mt-0.5">Weekly breakdown</p>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={hoursTrend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis dataKey="week" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+                <Bar dataKey="hours" fill="hsl(var(--chart-1))" radius={[4,4,0,0]} barSize={36} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* leave balance */}
+        <Card className="border-border rounded-xl shadow-none">
+          <CardHeader>
+            <CardTitle className="font-display text-base">My leave balance</CardTitle>
+            <p className="text-xs text-muted-foreground mt-0.5">2026 allocation</p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {LEAVE_BALANCES.slice(0, 4).map(b => (
+              <div key={b.id}>
+                <div className="flex items-center justify-between text-sm mb-1.5">
+                  <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: b.color }} />{b.name}</span>
+                  <span className="font-mono">{b.total - b.used} / {b.total}</span>
+                </div>
+                <Progress value={((b.total - b.used) / Math.max(1, b.total)) * 100} className="h-1.5" />
+              </div>
+            ))}
+            <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => navigate("/leave")}>View leave history <ArrowUpRight className="h-3 w-3 ml-1" /></Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* announcements */}
+        <Card className="border-border rounded-xl shadow-none">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardTitle className="font-display text-base flex items-center gap-2"><Megaphone className="h-4 w-4" /> Latest announcements</CardTitle>
+            <Button variant="ghost" size="sm" className="text-xs" onClick={() => navigate("/announcements")}>View all <ArrowUpRight className="h-3 w-3 ml-1" /></Button>
+          </CardHeader>
+          <CardContent className="space-y-4 divide-y divide-border">
+            {ANNOUNCEMENTS.slice(0, 4).map((a, i) => (
+              <div key={a.id} className={`flex items-start gap-3 ${i > 0 ? 'pt-4' : ''}`}>
+                <div className="h-8 w-8 rounded-md bg-accent/15 text-accent flex items-center justify-center shrink-0">
+                  <Megaphone className="h-4 w-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium truncate">{a.title}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{a.body}</div>
+                  <div className="text-[11px] text-muted-foreground mt-1">{a.author} · {formatDate(a.postedAt)}</div>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* payslip + quick links */}
+        <Card className="border-border rounded-xl shadow-none">
+          <CardHeader>
+            <CardTitle className="font-display text-base">Latest payslip</CardTitle>
+            <p className="text-xs text-muted-foreground mt-0.5">February 2026</p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="bg-muted/40 rounded-xl border border-border p-5 flex items-center justify-between">
+              <div>
+                <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Net pay</div>
+                <div className="font-display text-3xl font-semibold tracking-tight mt-1">{formatCurrency(myPay.net)}</div>
+                <div className="text-xs text-muted-foreground mt-1">Gross {formatCurrency(myPay.gross)} · Tax {formatCurrency(myPay.tax)}</div>
+              </div>
+              <CheckCircle2 className="h-8 w-8 text-success" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => navigate(`/payroll/${me.id}`)} data-testid="emp-view-payslip">View payslip</Button>
+              <Button variant="outline" onClick={() => navigate("/policies")} data-testid="emp-policies"><ScrollText className="h-4 w-4 mr-1.5" /> Policies</Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

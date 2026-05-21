@@ -17,21 +17,33 @@ import {
 
 import { ATTENDANCE, TODAY_ATTENDANCE_SUMMARY, MONTHLY_ATTENDANCE_TREND, EMPLOYEES } from "@/mock-data";
 import { initials } from "@/utils/format";
+import { useAuthStore } from "@/store/authStore";
 
 export default function Attendance() {
+  const user = useAuthStore((s) => s.user);
+  const isEmployee = user?.role === "employee";
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [now, setNow] = useState(new Date());
   const [checkedIn, setCheckedIn] = useState(true);
 
   const today = new Date().toISOString().slice(0, 10);
-  const todays = useMemo(() => ATTENDANCE.filter(a => a.date === today)
-    .filter(a => filter === "all" || a.status === filter)
-    .filter(a => !search || a.employeeName.toLowerCase().includes(search.toLowerCase()))
-    .slice(0, 30), [search, filter, today]);
+  const scopedAtt = isEmployee
+    ? ATTENDANCE.filter(a => a.employeeId === user?.employeeId).length > 0
+      ? ATTENDANCE.filter(a => a.employeeId === user?.employeeId)
+      : ATTENDANCE.filter(a => a.employeeId === EMPLOYEES[8].id).map(a => ({ ...a, employeeId: user?.employeeId, employeeName: user?.name, avatar: user?.avatar }))
+    : ATTENDANCE;
 
-  const lateArrivals = ATTENDANCE.filter(a => a.date === today && a.status === "Late");
-  const overtimeEmps = ATTENDANCE.filter(a => a.date === today && a.overtime > 0);
+  const todays = useMemo(() => {
+    const base = isEmployee ? scopedAtt : scopedAtt.filter(a => a.date === today);
+    return base
+      .filter(a => filter === "all" || a.status === filter)
+      .filter(a => !search || a.employeeName.toLowerCase().includes(search.toLowerCase()))
+      .slice(0, isEmployee ? 30 : 30);
+  }, [search, filter, today, scopedAtt, isEmployee]);
+
+  const lateArrivals = scopedAtt.filter(a => a.date === today && a.status === "Late");
+  const overtimeEmps = scopedAtt.filter(a => a.date === today && a.overtime > 0);
 
   // attendance calendar grid (last 30 days)
   const calendarDays = useMemo(() => {
@@ -41,21 +53,23 @@ export default function Attendance() {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
       const iso = d.toISOString().slice(0, 10);
-      const recs = ATTENDANCE.filter(a => a.date === iso);
-      const present = recs.filter(r => r.status === "Present" || r.status === "Remote").length;
-      const total = EMPLOYEES.length;
+      const recs = scopedAtt.filter(a => a.date === iso);
+      const present = isEmployee
+        ? (recs.find(r => r.status === "Present" || r.status === "Remote") ? 1 : 0)
+        : recs.filter(r => r.status === "Present" || r.status === "Remote").length;
+      const total = isEmployee ? 1 : EMPLOYEES.length;
       days.push({ date: iso, day: d.getDate(), weekday: d.toLocaleDateString("en", { weekday: "short" }), pct: total ? present / total : 0, isWeekend: d.getDay() === 0 || d.getDay() === 6 });
     }
     return days;
-  }, []);
+  }, [scopedAtt, isEmployee]);
 
   return (
     <div className="space-y-6" data-testid="attendance-page">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Attendance</h2>
-          <p className="text-sm text-muted-foreground mt-1">Live attendance, late arrivals and overtime in one view.</p>
+          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">{isEmployee ? "My attendance" : "Attendance"}</h2>
+          <p className="text-sm text-muted-foreground mt-1">{isEmployee ? "Track your own check-ins, history, and hours." : "Live attendance, late arrivals and overtime in one view."}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">
@@ -75,17 +89,28 @@ export default function Attendance() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Present today" value={TODAY_ATTENDANCE_SUMMARY.present} hint={`${Math.round((TODAY_ATTENDANCE_SUMMARY.present/TODAY_ATTENDANCE_SUMMARY.total)*100)}% of team`} icon={Clock} accent="success" testId="kpi-present" />
-        <StatCard label="Late arrivals" value={TODAY_ATTENDANCE_SUMMARY.late} hint="Past 9:30 AM" icon={Clock} accent="warning" testId="kpi-late" />
-        <StatCard label="On leave" value={TODAY_ATTENDANCE_SUMMARY.onLeave} hint="Approved leave today" icon={CalendarIcon} accent="primary" testId="kpi-onleave" />
-        <StatCard label="Absent" value={TODAY_ATTENDANCE_SUMMARY.absent} hint="No check-in recorded" icon={Clock} accent="primary" testId="kpi-absent" />
+        {isEmployee ? (
+          <>
+            <StatCard label="Present this month" value={scopedAtt.filter(a => a.status === "Present" || a.status === "Remote").length} hint="working days marked" icon={Clock} accent="success" testId="kpi-present" />
+            <StatCard label="Late arrivals" value={scopedAtt.filter(a => a.status === "Late").length} hint="past 9:30 AM" icon={Clock} accent="warning" testId="kpi-late" />
+            <StatCard label="On leave" value={scopedAtt.filter(a => a.status === "Leave").length} hint="approved days" icon={CalendarIcon} accent="primary" testId="kpi-onleave" />
+            <StatCard label="Hours · 30d" value={`${scopedAtt.reduce((s,a) => s + (a.hours || 0), 0).toFixed(0)}h`} hint="logged total" icon={Clock} accent="accent" testId="kpi-hours" />
+          </>
+        ) : (
+          <>
+            <StatCard label="Present today" value={TODAY_ATTENDANCE_SUMMARY.present} hint={`${Math.round((TODAY_ATTENDANCE_SUMMARY.present/TODAY_ATTENDANCE_SUMMARY.total)*100)}% of team`} icon={Clock} accent="success" testId="kpi-present" />
+            <StatCard label="Late arrivals" value={TODAY_ATTENDANCE_SUMMARY.late} hint="Past 9:30 AM" icon={Clock} accent="warning" testId="kpi-late" />
+            <StatCard label="On leave" value={TODAY_ATTENDANCE_SUMMARY.onLeave} hint="Approved leave today" icon={CalendarIcon} accent="primary" testId="kpi-onleave" />
+            <StatCard label="Absent" value={TODAY_ATTENDANCE_SUMMARY.absent} hint="No check-in recorded" icon={Clock} accent="primary" testId="kpi-absent" />
+          </>
+        )}
       </div>
 
       <Tabs defaultValue="today">
         <TabsList className="bg-muted/50">
-          <TabsTrigger value="today" data-testid="att-tab-today">Today</TabsTrigger>
+          <TabsTrigger value="today" data-testid="att-tab-today">{isEmployee ? "My history" : "Today"}</TabsTrigger>
           <TabsTrigger value="calendar" data-testid="att-tab-calendar">Calendar</TabsTrigger>
-          <TabsTrigger value="analytics" data-testid="att-tab-analytics">Analytics</TabsTrigger>
+          {!isEmployee && <TabsTrigger value="analytics" data-testid="att-tab-analytics">Analytics</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="today" className="space-y-4 mt-5">

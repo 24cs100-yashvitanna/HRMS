@@ -3,6 +3,8 @@ import {
   Users, UserCheck, Wallet, Briefcase, Calendar, UserPlus, Megaphone, CalendarCheck, ArrowUpRight,
   Gift, Activity, Clock,
 } from "lucide-react";
+import EmployeeDashboard from "@/pages/employee/EmployeeDashboard";
+import { useAuthStore } from "@/store/authStore";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from "recharts";
@@ -24,6 +26,10 @@ const CHART_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--c
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+
+  // Employee role gets a self-service dashboard
+  if (user?.role === "employee") return <EmployeeDashboard />;
 
   const deptData = DEPARTMENTS.map(d => ({ name: d.name, value: d.members }));
   const attendancePct = Math.round((TODAY_ATTENDANCE_SUMMARY.present / TODAY_ATTENDANCE_SUMMARY.total) * 100);

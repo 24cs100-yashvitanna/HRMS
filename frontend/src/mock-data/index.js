@@ -5,3 +5,4 @@ export * from "./payroll";
 export * from "./recruitment";
 export * from "./performance";
 export * from "./misc";
+export * from "./policies";

@@ -2,34 +2,105 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Users, CalendarCheck, FileText, Wallet, Briefcase,
   TrendingUp, BarChart3, Settings as SettingsIcon, LogOut, ChevronsLeft, ChevronsRight,
+  Building2, BadgeCheck, ScrollText, Megaphone, ClipboardList, UserCircle, UsersRound,
 } from "lucide-react";
 import { useUiStore } from "@/store/uiStore";
-import { useAuthStore } from "@/store/authStore";
+import { useAuthStore, isManager } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-const NAV = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/employees", label: "Employees", icon: Users },
-  { to: "/attendance", label: "Attendance", icon: CalendarCheck },
-  { to: "/leave", label: "Leave", icon: FileText },
-  { to: "/payroll", label: "Payroll", icon: Wallet },
-  { to: "/recruitment", label: "Recruitment", icon: Briefcase },
-  { to: "/performance", label: "Performance", icon: TrendingUp },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
-  { to: "/settings", label: "Settings", icon: SettingsIcon },
-];
+// Build role-filtered nav sections
+function buildNav(user) {
+  if (!user) return [];
+  const role = user.role;
+  const sections = [];
+
+  if (role === "admin" || role === "hr") {
+    sections.push({
+      label: "Main",
+      items: [
+        { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+        { to: "/employees", label: "Employees", icon: Users },
+        { to: "/attendance", label: "Attendance", icon: CalendarCheck },
+        { to: "/leave", label: "Leave", icon: FileText },
+        { to: "/payroll", label: "Payroll", icon: Wallet },
+      ].filter(Boolean),
+    });
+    sections.push({
+      label: "Operations",
+      items: [
+        { to: "/recruitment", label: "Recruitment", icon: Briefcase },
+        { to: "/performance", label: "Performance", icon: TrendingUp },
+        { to: "/onboarding", label: "Onboarding", icon: ClipboardList },
+      ],
+    });
+
+    // Admin-only structural management
+    const adminOnly = [];
+    if (role === "admin") {
+      adminOnly.push({ to: "/departments", label: "Departments", icon: Building2 });
+      adminOnly.push({ to: "/designations", label: "Designations", icon: BadgeCheck });
+    }
+    adminOnly.push({ to: "/policies", label: "Policies", icon: ScrollText });
+    adminOnly.push({ to: "/announcements", label: "Announcements", icon: Megaphone });
+    sections.push({ label: "Workplace", items: adminOnly });
+
+    sections.push({
+      label: "Insights",
+      items: [
+        { to: "/reports", label: "Reports", icon: BarChart3 },
+        ...(role === "admin" ? [{ to: "/settings", label: "Settings", icon: SettingsIcon }] : []),
+      ],
+    });
+  } else if (role === "employee") {
+    sections.push({
+      label: "My workspace",
+      items: [
+        { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+        { to: "/my-profile", label: "My Profile", icon: UserCircle },
+        { to: "/attendance", label: "Attendance", icon: CalendarCheck },
+        { to: "/leave", label: "Leave", icon: FileText },
+        { to: "/payroll", label: "Payslips", icon: Wallet },
+      ],
+    });
+
+    const workplace = [
+      { to: "/policies", label: "Policies", icon: ScrollText },
+      { to: "/announcements", label: "Announcements", icon: Megaphone },
+      { to: "/onboarding", label: "Onboarding", icon: ClipboardList },
+    ];
+    sections.push({ label: "Workplace", items: workplace });
+
+    // Manager extras
+    if (isManager(user)) {
+      sections.push({
+        label: "Team",
+        items: [{ to: "/team", label: "My Team", icon: UsersRound }],
+      });
+    }
+  }
+
+  return sections;
+}
 
 export default function Sidebar() {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggle = useUiStore((s) => s.toggleSidebar);
   const logout = useAuthStore((s) => s.logout);
+  const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
 
   const handleLogout = () => {
     logout();
     navigate("/login");
   };
+
+  const sections = buildNav(user);
+
+  const roleBadge =
+    user?.role === "admin" ? { label: "ADMIN", className: "bg-primary text-primary-foreground" } :
+    user?.role === "hr" ? { label: "HR", className: "bg-accent text-accent-foreground" } :
+    { label: isManager(user) ? "MANAGER" : "EMPLOYEE", className: "bg-info/15 text-info" };
 
   return (
     <aside
@@ -41,50 +112,58 @@ export default function Sidebar() {
     >
       {/* brand */}
       <div className={cn("h-16 flex items-center border-b border-border", collapsed ? "justify-center" : "px-5 gap-3")}>
-        <div className="h-9 w-9 rounded-md bg-primary flex items-center justify-center font-display font-bold text-primary-foreground">N</div>
+        <div className="h-9 w-9 rounded-md bg-primary flex items-center justify-center font-display font-bold text-primary-foreground shrink-0">N</div>
         {!collapsed && (
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="font-display text-base font-semibold leading-tight">Northwind HR</div>
-            <div className="overline">Enterprise HRMS</div>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className={cn("text-[9px] font-bold tracking-[0.15em] rounded-sm px-1.5 py-0.5", roleBadge.className)} data-testid="sidebar-role-badge">
+                {roleBadge.label}
+              </span>
+            </div>
           </div>
         )}
       </div>
 
       {/* nav */}
       <nav className="flex-1 px-3 py-4 overflow-y-auto">
-        {!collapsed && <div className="overline px-3 mb-2">Main</div>}
         <TooltipProvider delayDuration={0}>
-          <ul className="space-y-1">
-            {NAV.map((item) => {
-              const Icon = item.icon;
-              const link = (
-                <NavLink
-                  to={item.to}
-                  data-testid={`sidebar-${item.label.toLowerCase()}-link`}
-                  className={({ isActive }) => cn(
-                    "group flex items-center rounded-md text-sm font-medium transition-colors",
-                    collapsed ? "justify-center h-10 w-10 mx-auto" : "px-3 h-10 gap-3",
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-sidebar-foreground/80 hover:bg-foreground/5 hover:text-foreground"
-                  )}
-                >
-                  <Icon className="h-[18px] w-[18px] shrink-0" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </NavLink>
-              );
-              return (
-                <li key={item.to}>
-                  {collapsed ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>{link}</TooltipTrigger>
-                      <TooltipContent side="right">{item.label}</TooltipContent>
-                    </Tooltip>
-                  ) : link}
-                </li>
-              );
-            })}
-          </ul>
+          {sections.map((section, si) => (
+            <div key={section.label} className={si > 0 ? "mt-5" : ""}>
+              {!collapsed && <div className="overline px-3 mb-2">{section.label}</div>}
+              <ul className="space-y-1">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const link = (
+                    <NavLink
+                      to={item.to}
+                      data-testid={`sidebar-${item.label.toLowerCase().replace(/\s+/g,'-')}-link`}
+                      className={({ isActive }) => cn(
+                        "group flex items-center rounded-md text-sm font-medium transition-colors",
+                        collapsed ? "justify-center h-10 w-10 mx-auto" : "px-3 h-10 gap-3",
+                        isActive
+                          ? "bg-primary text-primary-foreground"
+                          : "text-sidebar-foreground/80 hover:bg-foreground/5 hover:text-foreground"
+                      )}
+                    >
+                      <Icon className="h-[18px] w-[18px] shrink-0" />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </NavLink>
+                  );
+                  return (
+                    <li key={item.to}>
+                      {collapsed ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>{link}</TooltipTrigger>
+                          <TooltipContent side="right">{item.label}</TooltipContent>
+                        </Tooltip>
+                      ) : link}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </TooltipProvider>
       </nav>
 

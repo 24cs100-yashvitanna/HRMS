@@ -19,6 +19,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 
 import { LEAVE_BALANCES, LEAVE_REQUESTS, LEAVE_TYPES, LEAVE_TREND } from "@/mock-data";
 import { initials, formatDate } from "@/utils/format";
+import { useAuthStore } from "@/store/authStore";
 import {
   BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from "recharts";
@@ -31,6 +32,8 @@ const schema = z.object({
 });
 
 export default function Leave() {
+  const user = useAuthStore((s) => s.user);
+  const isEmployee = user?.role === "employee";
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [open, setOpen] = useState(false);
@@ -40,11 +43,18 @@ export default function Leave() {
     defaultValues: { type: "annual" },
   });
 
-  const filtered = useMemo(() => LEAVE_REQUESTS.filter(r => {
+  // Employees only see their own requests (scoped to logged-in employeeId)
+  const baseRequests = isEmployee
+    ? LEAVE_REQUESTS.filter(r => r.employeeId === user?.employeeId).length > 0
+        ? LEAVE_REQUESTS.filter(r => r.employeeId === user?.employeeId)
+        : LEAVE_REQUESTS.slice(0, 5).map(r => ({ ...r, employeeId: user?.employeeId, employeeName: user?.name, avatar: user?.avatar, department: user?.department }))
+    : LEAVE_REQUESTS;
+
+  const filtered = useMemo(() => baseRequests.filter(r => {
     if (statusFilter !== "all" && r.status !== statusFilter) return false;
     if (search && !`${r.employeeName} ${r.type}`.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
-  }), [search, statusFilter]);
+  }), [search, statusFilter, baseRequests]);
 
   const pending = LEAVE_REQUESTS.filter(r => r.status === "Pending");
 
@@ -58,9 +68,9 @@ export default function Leave() {
     <div className="space-y-6" data-testid="leave-page">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="overline">People · Time off</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Leave management</h2>
-          <p className="text-sm text-muted-foreground mt-1">Submit, track, and approve time off requests.</p>
+          <p className="overline">{isEmployee ? "My time off" : "People · Time off"}</p>
+          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">{isEmployee ? "My leave" : "Leave management"}</h2>
+          <p className="text-sm text-muted-foreground mt-1">{isEmployee ? "View balance, apply leave, and track your requests." : "Submit, track, and approve time off requests."}</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -130,10 +140,10 @@ export default function Leave() {
 
       <Tabs defaultValue="requests">
         <TabsList className="bg-muted/50">
-          <TabsTrigger value="requests" data-testid="leave-tab-req">Requests</TabsTrigger>
-          <TabsTrigger value="approvals" data-testid="leave-tab-apv">Approvals <span className="ml-1.5 text-xs bg-accent/15 text-accent rounded-full px-1.5">{pending.length}</span></TabsTrigger>
+          <TabsTrigger value="requests" data-testid="leave-tab-req">{isEmployee ? "My requests" : "Requests"}</TabsTrigger>
+          {!isEmployee && <TabsTrigger value="approvals" data-testid="leave-tab-apv">Approvals <span className="ml-1.5 text-xs bg-accent/15 text-accent rounded-full px-1.5">{pending.length}</span></TabsTrigger>}
           <TabsTrigger value="calendar" data-testid="leave-tab-cal">Team calendar</TabsTrigger>
-          <TabsTrigger value="analytics" data-testid="leave-tab-ana">Analytics</TabsTrigger>
+          {!isEmployee && <TabsTrigger value="analytics" data-testid="leave-tab-ana">Analytics</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="requests" className="mt-5 space-y-4">

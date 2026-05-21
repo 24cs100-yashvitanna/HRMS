@@ -113,11 +113,13 @@ export default function Topbar() {
           </PopoverContent>
         </Popover>
 
-        {/* quick add */}
-        <Button onClick={() => navigate("/employees/new")} className="hidden sm:inline-flex" data-testid="topbar-add-employee-btn">
-          <Plus className="h-4 w-4 mr-1.5" />
-          Add Employee
-        </Button>
+        {/* quick add — admin/hr only */}
+        {(user?.role === "admin" || user?.role === "hr") && (
+          <Button onClick={() => navigate("/employees/new")} className="hidden sm:inline-flex" data-testid="topbar-add-employee-btn">
+            <Plus className="h-4 w-4 mr-1.5" />
+            Add Employee
+          </Button>
+        )}
 
         {/* user menu */}
         <DropdownMenu>

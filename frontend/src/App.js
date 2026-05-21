@@ -23,12 +23,30 @@ import Performance from "@/pages/performance/Performance";
 import Reports from "@/pages/reports/Reports";
 import Settings from "@/pages/settings/Settings";
 
-import { useAuthStore } from "@/store/authStore";
+// New role-based pages
+import Departments from "@/pages/admin/Departments";
+import Designations from "@/pages/admin/Designations";
+import Policies from "@/pages/workplace/Policies";
+import Announcements from "@/pages/workplace/Announcements";
+import Onboarding from "@/pages/workplace/Onboarding";
+import MyProfile from "@/pages/employee/MyProfile";
+import Team from "@/pages/manager/Team";
+
+import { useAuthStore, isManager } from "@/store/authStore";
 
 function PrivateRoute({ children }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return children;
+}
+
+function RoleRoute({ allow, children }) {
+  const user = useAuthStore((s) => s.user);
+  if (!user) return <Navigate to="/login" replace />;
+  if (allow.includes(user.role)) return children;
+  // also allow manager (employee with manager designation) when "manager" listed
+  if (allow.includes("manager") && user.role === "employee" && isManager(user)) return children;
+  return <Navigate to="/dashboard" replace />;
 }
 
 function App() {
@@ -55,17 +73,34 @@ function App() {
           >
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/employees" element={<EmployeesList />} />
-            <Route path="/employees/new" element={<AddEmployee />} />
-            <Route path="/employees/:id" element={<EmployeeProfile />} />
+
+            {/* Admin & HR */}
+            <Route path="/employees" element={<RoleRoute allow={["admin","hr"]}><EmployeesList /></RoleRoute>} />
+            <Route path="/employees/new" element={<RoleRoute allow={["admin","hr"]}><AddEmployee /></RoleRoute>} />
+            <Route path="/employees/:id" element={<RoleRoute allow={["admin","hr"]}><EmployeeProfile /></RoleRoute>} />
+            <Route path="/recruitment" element={<RoleRoute allow={["admin","hr"]}><Recruitment /></RoleRoute>} />
+            <Route path="/performance" element={<RoleRoute allow={["admin","hr"]}><Performance /></RoleRoute>} />
+            <Route path="/reports" element={<RoleRoute allow={["admin","hr"]}><Reports /></RoleRoute>} />
+
+            {/* Admin only */}
+            <Route path="/departments" element={<RoleRoute allow={["admin"]}><Departments /></RoleRoute>} />
+            <Route path="/designations" element={<RoleRoute allow={["admin"]}><Designations /></RoleRoute>} />
+            <Route path="/settings" element={<RoleRoute allow={["admin"]}><Settings /></RoleRoute>} />
+
+            {/* All roles — components handle role-aware rendering internally */}
             <Route path="/attendance" element={<Attendance />} />
             <Route path="/leave" element={<Leave />} />
             <Route path="/payroll" element={<Payroll />} />
             <Route path="/payroll/:id" element={<Payslip />} />
-            <Route path="/recruitment" element={<Recruitment />} />
-            <Route path="/performance" element={<Performance />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/settings" element={<Settings />} />
+            <Route path="/policies" element={<Policies />} />
+            <Route path="/announcements" element={<Announcements />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+
+            {/* Employee */}
+            <Route path="/my-profile" element={<RoleRoute allow={["employee"]}><MyProfile /></RoleRoute>} />
+
+            {/* Manager extra */}
+            <Route path="/team" element={<RoleRoute allow={["manager"]}><Team /></RoleRoute>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
