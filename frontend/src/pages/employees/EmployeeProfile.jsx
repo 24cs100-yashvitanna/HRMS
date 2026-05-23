@@ -9,10 +9,12 @@ import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 
-import { EMPLOYEES } from "@/mock-data";
+import { employeeService } from "@/services/employeeService";
 import { usePeopleStore } from "@/store/peopleStore";
 import { getDirectReports, getReportingPath } from "@/utils/hierarchy";
 import { initials, formatCurrency, formatDate } from "@/utils/format";
+
+const EMPLOYEES = employeeService.getEmployees();
 
 const DOCUMENTS = [
   { name: "Offer Letter.pdf", size: "224 KB", date: "2024-01-15", type: "Onboarding" },
@@ -86,7 +88,7 @@ export default function EmployeeProfile() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <Card className="lg:col-span-2 border-border rounded-xl shadow-none">
               <CardHeader><CardTitle className="font-display text-base">Personal & employment</CardTitle></CardHeader>
-              <CardContent className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+              <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
                 {[
                   ["Employee ID", e.code],
                   ["Department", e.department],
@@ -191,7 +193,7 @@ export default function EmployeeProfile() {
         <TabsContent value="compensation">
           <Card className="border-border rounded-xl shadow-none">
             <CardHeader><CardTitle className="font-display text-base">Compensation summary</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-6 text-sm">
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 text-sm">
               <div>
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">Annual salary</div>
                 <div className="kpi-number mt-1">{formatCurrency(e.salary)}</div>

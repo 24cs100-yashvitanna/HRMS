@@ -15,13 +15,15 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 
-import { ATTENDANCE } from "@/mock-data";
+import { attendanceService } from "@/services/attendanceService";
 import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { scopeEmployeesToHierarchy, getDirectReports } from "@/utils/hierarchy";
 import { useLeaveWorkflowStore } from "@/store/leaveWorkflowStore";
 import { resolveActorFromUser, getApprovalStageLabel, getPendingApproverName } from "@/utils/leaveWorkflow";
 import { initials, formatDate } from "@/utils/format";
+
+const ATTENDANCE = attendanceService.getAttendanceRecords();
 
 export default function Team() {
   const user = useAuthStore((s) => s.user);
@@ -75,11 +77,11 @@ export default function Team() {
     <div className="space-y-6" data-testid="team-page">
       <div>
         <p className="overline">Manager · Team operations</p>
-        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">My team</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">My team</h2>
         <p className="text-sm text-muted-foreground mt-1">{user?.department} · {directReports.length} direct reports · {team.length} people in scope</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Team size" value={team.length} hint="reporting to you" icon={Users} accent="primary" testId="team-kpi-size" />
         <StatCard label="Present today" value={present} hint={`${team.length ? Math.round(present/team.length*100) : 0}% of team`} icon={CheckCircle2} accent="success" testId="team-kpi-present" />
         <StatCard label="Late" value={late} hint="late arrivals" icon={Clock} accent="warning" testId="team-kpi-late" />

@@ -96,7 +96,9 @@ function buildNav(user, employees) {
 
 export default function Sidebar() {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
+  const mobileOpen = useUiStore((s) => s.mobileSidebarOpen);
   const toggle = useUiStore((s) => s.toggleSidebar);
+  const closeMobileSidebar = useUiStore((s) => s.closeMobileSidebar);
   const logout = useAuthStore((s) => s.logout);
   const user = useAuthStore((s) => s.user);
   const employees = usePeopleStore((s) => s.employees);
@@ -115,11 +117,20 @@ export default function Sidebar() {
     { label: isManager(user) ? "MANAGER" : "EMPLOYEE", className: "bg-info/15 text-info" };
 
   return (
+    <>
+    {mobileOpen && (
+      <button
+        aria-label="Close navigation"
+        className="fixed inset-0 z-20 bg-foreground/25 lg:hidden"
+        onClick={closeMobileSidebar}
+      />
+    )}
     <aside
       data-testid="app-sidebar"
       className={cn(
-        "fixed inset-y-0 left-0 z-30 flex flex-col border-r border-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 hidden lg:flex",
-        collapsed ? "w-[76px]" : "w-[260px]"
+        "fixed inset-y-0 left-0 z-30 flex flex-col border-r border-border bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200",
+        mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+        collapsed ? "w-[260px] lg:w-[76px]" : "w-[260px]"
       )}
     >
       {/* brand */}
@@ -149,6 +160,7 @@ export default function Sidebar() {
                   const link = (
                     <NavLink
                       to={item.to}
+                      onClick={closeMobileSidebar}
                       data-testid={`sidebar-${item.label.toLowerCase().replace(/\s+/g,'-')}-link`}
                       className={({ isActive }) => cn(
                         "group flex items-center rounded-md text-sm font-medium transition-colors",
@@ -205,5 +217,6 @@ export default function Sidebar() {
         </button>
       </div>
     </aside>
+    </>
   );
 }

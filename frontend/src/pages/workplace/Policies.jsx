@@ -1,12 +1,13 @@
 import { useState, useMemo } from "react";
-import { Upload, FileText, Download, Search, ScrollText, Shield } from "lucide-react";
+import { Upload, Download, ScrollText, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FilterBar, SearchField } from "@/components/data/FilterBar";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { POLICIES } from "@/mock-data";
 import { useAuthStore } from "@/store/authStore";
 import { formatDate } from "@/utils/format";
@@ -28,22 +29,18 @@ export default function Policies() {
 
   return (
     <div className="space-y-6" data-testid="policies-page">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="overline">Workplace · Compliance</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Company policies</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {canManage ? "Upload and maintain company policy documents." : "Read and acknowledge company policies."}
-          </p>
-        </div>
-        {canManage && (
+      <PageHeader
+        overline="Workplace · Compliance"
+        title="Company policies"
+        description={canManage ? "Upload and maintain company policy documents." : "Read and acknowledge company policies."}
+        actions={canManage && (
           <Button onClick={() => toast.success("Policy uploaded", { description: "Document is now visible to all employees" })} data-testid="upload-policy-btn">
             <Upload className="h-4 w-4 mr-1.5" /> Upload policy
           </Button>
         )}
-      </div>
+      />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-card border border-border rounded-xl p-5">
           <div className="overline">Total policies</div>
           <div className="kpi-number mt-2">{POLICIES.length}</div>
@@ -62,11 +59,8 @@ export default function Policies() {
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-xl p-3 flex flex-wrap gap-3 items-center">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search policies…" className="pl-9" data-testid="policy-search" />
-        </div>
+      <FilterBar>
+        <SearchField value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search policies…" testId="policy-search" />
         <Select value={cat} onValueChange={setCat}>
           <SelectTrigger className="w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
           <SelectContent>
@@ -78,7 +72,7 @@ export default function Policies() {
             <SelectItem value="Legal">Legal</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </FilterBar>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map(p => (

@@ -13,9 +13,13 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 
-import { COMPANY, DEPARTMENTS, ROLES } from "@/mock-data";
+import { COMPANY } from "@/mock-data";
+import { employeeService } from "@/services/employeeService";
 import { useAuthStore } from "@/store/authStore";
 import { initials } from "@/utils/format";
+
+const DEPARTMENTS = employeeService.getDepartments();
+const ROLES = employeeService.getRoles();
 
 export default function Settings() {
   const user = useAuthStore((s) => s.user);
@@ -24,7 +28,7 @@ export default function Settings() {
     <div className="space-y-6" data-testid="settings-page">
       <div>
         <p className="overline">Workspace</p>
-        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Settings</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Settings</h2>
         <p className="text-sm text-muted-foreground mt-1">Manage your company, team structure, permissions and personal preferences.</p>
       </div>
 

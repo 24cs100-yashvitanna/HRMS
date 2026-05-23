@@ -6,8 +6,11 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/StatusBadge";
-import { PAYROLL_CURRENT, COMPANY } from "@/mock-data";
+import { COMPANY } from "@/mock-data";
+import { payrollService } from "@/services/payrollService";
 import { formatCurrency, initials } from "@/utils/format";
+
+const PAYROLL_CURRENT = payrollService.getCurrentPayroll();
 
 export default function Payslip() {
   const { id } = useParams();
@@ -31,7 +34,7 @@ export default function Payslip() {
           <div className="flex items-center justify-between">
             <div>
               <p className="overline text-primary-foreground/60">{COMPANY.legalName}</p>
-              <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Payslip</h2>
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Payslip</h2>
               <p className="text-primary-foreground/70 text-sm mt-1">{COMPANY.hq}</p>
             </div>
             <div className="text-right">

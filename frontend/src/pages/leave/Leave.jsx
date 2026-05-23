@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 
-import { LEAVE_BALANCES, LEAVE_TYPES, LEAVE_TREND } from "@/mock-data";
+import { leaveService } from "@/services/leaveService";
 import { initials, formatDate } from "@/utils/format";
 import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
@@ -27,6 +27,10 @@ import { resolveActorFromUser, getApprovalStageLabel, getPendingApproverName } f
 import {
   BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from "recharts";
+
+const LEAVE_BALANCES = leaveService.getLeaveBalances();
+const LEAVE_TYPES = leaveService.getLeaveTypes();
+const LEAVE_TREND = leaveService.getLeaveTrend();
 
 const schema = z.object({
   type: z.string().min(1),
@@ -103,7 +107,7 @@ export default function Leave() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">{isEmployee ? "My time off" : "People · Time off"}</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">{isEmployee ? "My leave" : "Leave management"}</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">{isEmployee ? "My leave" : "Leave management"}</h2>
           <p className="text-sm text-muted-foreground mt-1">{isEmployee ? "View balance, apply leave, and track your requests." : "Submit, track, and approve time off requests."}</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -125,7 +129,7 @@ export default function Leave() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Start date</label>
                   <Input type="date" {...register("startDate")} data-testid="leave-start" />
@@ -150,7 +154,7 @@ export default function Leave() {
       </div>
 
       {/* Balance cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {LEAVE_BALANCES.map(b => {
           const used = b.used;
           const total = b.total || 1;
@@ -182,7 +186,7 @@ export default function Leave() {
 
         <TabsContent value="requests" className="mt-5 space-y-4">
           <div className="bg-card border border-border rounded-xl p-3 flex flex-wrap gap-3 items-center">
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
               <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" className="pl-9" data-testid="leave-search" />
             </div>

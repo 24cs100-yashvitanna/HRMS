@@ -6,19 +6,28 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatCard } from "@/components/StatCard";
+import { AppCard } from "@/components/AppCard";
+import { DataTableShell } from "@/components/data/DataTableShell";
 
 import {
   BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, Legend,
 } from "recharts";
 
-import { PAYROLL_CURRENT, PAYROLL_TOTALS, PAYROLL_TREND, SALARY_STRUCTURE, EMPLOYEES } from "@/mock-data";
+import { employeeService } from "@/services/employeeService";
+import { payrollService } from "@/services/payrollService";
 import { formatCurrency, initials } from "@/utils/format";
 import { useAuthStore } from "@/store/authStore";
+
+const PAYROLL_CURRENT = payrollService.getCurrentPayroll();
+const PAYROLL_TOTALS = payrollService.getPayrollTotals();
+const PAYROLL_TREND = payrollService.getPayrollTrend();
+const SALARY_STRUCTURE = payrollService.getSalaryStructure();
+const EMPLOYEES = employeeService.getEmployees();
 
 export default function Payroll() {
   const navigate = useNavigate();
@@ -50,20 +59,20 @@ export default function Payroll() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">{isEmployee ? "My payslips · 2025-26" : "February 2026 · Cycle"}</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">{isEmployee ? "My salary & payslips" : "Payroll"}</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">{isEmployee ? "My salary & payslips" : "Payroll"}</h2>
           <p className="text-sm text-muted-foreground mt-1">{isEmployee ? "View and download your monthly payslips." : "Review, approve and distribute payroll across your organization."}</p>
         </div>
         {!isEmployee && (
-          <div className="flex gap-2">
-            <Button variant="outline" data-testid="payroll-export"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
-            <Button onClick={() => toast.success("Payroll initiated", { description: "47 employees will be paid by Feb 28" })} data-testid="payroll-run-btn">
+          <div className="flex w-full sm:w-auto gap-2">
+            <Button variant="outline" className="flex-1 sm:flex-none" data-testid="payroll-export"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
+            <Button className="flex-1 sm:flex-none" onClick={() => toast.success("Payroll initiated", { description: "47 employees will be paid by Feb 28" })} data-testid="payroll-run-btn">
               <Play className="h-4 w-4 mr-1.5" /> Run February payroll
             </Button>
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {isEmployee ? (
           <>
             <StatCard label="Net · Feb 2026" value={formatCurrency(myPay.net)} hint="paid on 28 Feb" icon={Wallet} accent="success" testId="payroll-kpi-net" />
@@ -91,15 +100,14 @@ export default function Payroll() {
         <TabsContent value="register" className="mt-5 space-y-4">
           {!isEmployee && (
             <div className="bg-card border border-border rounded-xl p-3 flex flex-wrap gap-3 items-center">
-              <div className="relative flex-1 min-w-[220px]">
+              <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
                 <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee…" className="pl-9" data-testid="payroll-search" />
               </div>
             </div>
           )}
 
-          <div className="bg-card border border-border rounded-xl overflow-hidden">
-            <div className="overflow-x-auto">
+          <DataTableShell>
               <Table className="data-table">
                 <TableHeader>
                   <TableRow>
@@ -152,12 +160,11 @@ export default function Payroll() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
-          </div>
+          </DataTableShell>
         </TabsContent>
 
         <TabsContent value="structure" className="mt-5">
-          <Card className="border-border rounded-xl shadow-none">
+          <AppCard>
             <CardHeader><CardTitle className="font-display text-base">Standard salary structure</CardTitle></CardHeader>
             <CardContent>
               <Table className="data-table">
@@ -181,11 +188,11 @@ export default function Payroll() {
                 </TableBody>
               </Table>
             </CardContent>
-          </Card>
+          </AppCard>
         </TabsContent>
 
         <TabsContent value="analytics" className="mt-5 space-y-4">
-          <Card className="border-border rounded-xl shadow-none">
+          <AppCard>
             <CardHeader><CardTitle className="font-display text-base">Payroll trend · last 6 months</CardTitle></CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
@@ -201,7 +208,7 @@ export default function Payroll() {
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>
-          </Card>
+          </AppCard>
         </TabsContent>
       </Tabs>
     </div>

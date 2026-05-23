@@ -15,13 +15,22 @@ import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
 
 import { StatCard } from "@/components/StatCard";
-import { LEAVE_BALANCES, PAYROLL_CURRENT, ANNOUNCEMENTS, EMPLOYEES, ATTENDANCE } from "@/mock-data";
+import { ANNOUNCEMENTS } from "@/mock-data";
+import { attendanceService } from "@/services/attendanceService";
+import { employeeService } from "@/services/employeeService";
+import { leaveService } from "@/services/leaveService";
+import { payrollService } from "@/services/payrollService";
 import { useAuthStore, isManager } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { hasDirectReports } from "@/utils/hierarchy";
 import { useLeaveWorkflowStore } from "@/store/leaveWorkflowStore";
 import { getApprovalStageLabel, getPendingApproverName } from "@/utils/leaveWorkflow";
 import { initials, formatCurrency, formatDate } from "@/utils/format";
+
+const ATTENDANCE = attendanceService.getAttendanceRecords();
+const EMPLOYEES = employeeService.getEmployees();
+const LEAVE_BALANCES = leaveService.getLeaveBalances();
+const PAYROLL_CURRENT = payrollService.getCurrentPayroll();
 
 export default function EmployeeDashboard() {
   const user = useAuthStore((s) => s.user);
@@ -73,7 +82,7 @@ export default function EmployeeDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Attendance · 30d" value={`${presentCount}d`} hint={`${lateCount} late arrivals`} icon={Clock} accent="success" testId="emp-kpi-att" />
         <StatCard label="Hours logged" value={`${totalHours.toFixed(0)}h`} hint="this period" icon={Clock} accent="primary" testId="emp-kpi-hours" />
         <StatCard label="Leave balance" value={`${(LEAVE_BALANCES[0].total - LEAVE_BALANCES[0].used)}d`} hint="annual remaining" icon={Calendar} accent="accent" testId="emp-kpi-leave" />
@@ -186,7 +195,7 @@ export default function EmployeeDashboard() {
               </div>
               <CheckCircle2 className="h-8 w-8 text-success" />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Button variant="outline" onClick={() => navigate(`/payroll/${me.id}`)} data-testid="emp-view-payslip">View payslip</Button>
               <Button variant="outline" onClick={() => navigate("/policies")} data-testid="emp-policies"><ScrollText className="h-4 w-4 mr-1.5" /> Policies</Button>
             </div>

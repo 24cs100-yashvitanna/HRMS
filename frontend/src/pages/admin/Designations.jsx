@@ -1,17 +1,20 @@
 import { useState, useMemo } from "react";
-import { Plus, Edit3, Trash2, BadgeCheck, Search } from "lucide-react";
+import { Plus, Edit3, Trash2, BadgeCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { DESIGNATIONS, DEPARTMENTS } from "@/mock-data";
+import { AppCard } from "@/components/AppCard";
+import { FilterBar, SearchField } from "@/components/data/FilterBar";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { DESIGNATIONS } from "@/mock-data";
 
 export default function Designations() {
   const [open, setOpen] = useState(false);
@@ -32,22 +35,17 @@ export default function Designations() {
 
   return (
     <div className="space-y-6" data-testid="designations-page">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="overline">Organization · Job titles</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Designations</h2>
-          <p className="text-sm text-muted-foreground mt-1">Define job titles, levels, and which titles grant manager permissions.</p>
-        </div>
-        <Button onClick={() => setOpen(true)} data-testid="add-desig-btn"><Plus className="h-4 w-4 mr-1.5" /> New designation</Button>
-      </div>
+      <PageHeader
+        overline="Organization · Job titles"
+        title="Designations"
+        description="Define job titles, levels, and which titles grant manager permissions."
+        actions={<Button onClick={() => setOpen(true)} data-testid="add-desig-btn"><Plus className="h-4 w-4 mr-1.5" /> New designation</Button>}
+      />
 
-      <div className="bg-card border border-border rounded-xl p-3 flex flex-wrap gap-3 items-center">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search designation…" className="pl-9" data-testid="desig-search" />
-        </div>
+      <FilterBar>
+        <SearchField value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search designation…" testId="desig-search" />
         <Select value={dept} onValueChange={setDept}>
-          <SelectTrigger className="w-[200px]"><SelectValue placeholder="Department" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-[200px]"><SelectValue placeholder="Department" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All departments</SelectItem>
             <SelectItem value="Tech">Tech</SelectItem>
@@ -56,9 +54,9 @@ export default function Designations() {
             <SelectItem value="—">Cross-functional</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </FilterBar>
 
-      <Card className="border-border rounded-xl shadow-none">
+      <AppCard>
         <CardHeader><CardTitle className="font-display text-base">All designations · {filtered.length}</CardTitle></CardHeader>
         <CardContent>
           <Table className="data-table">
@@ -100,7 +98,7 @@ export default function Designations() {
             </TableBody>
           </Table>
         </CardContent>
-      </Card>
+      </AppCard>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
@@ -113,7 +111,7 @@ export default function Designations() {
               <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Title</label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Senior Engineer" data-testid="desig-name-input" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Department</label>
                 <Select value={form.department} onValueChange={(v) => setForm({ ...form, department: v })}>

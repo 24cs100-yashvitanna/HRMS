@@ -44,7 +44,7 @@ export default function Announcements() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">Workplace · Communication</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Announcements & notice board</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Announcements & notice board</h2>
           <p className="text-sm text-muted-foreground mt-1">
             {canManage ? "Share company-wide updates and pin important notices." : "Stay informed about company-wide updates."}
           </p>
@@ -68,7 +68,7 @@ export default function Announcements() {
                   <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Body</label>
                   <Textarea rows={4} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder="What do people need to know?" data-testid="ann-body-input" />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Category</label>
                     <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>

@@ -1,4 +1,6 @@
-import { LEAVE_TYPES } from "@/mock-data/leave";
+import { leaveService } from "@/services/leaveService";
+
+const LEAVE_TYPES = leaveService.getLeaveTypes();
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 

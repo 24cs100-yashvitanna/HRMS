@@ -17,13 +17,17 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Progress } from "@/components/ui/progress";
 import { usePeopleStore } from "@/store/peopleStore";
 
-import {
-  TODAY_ATTENDANCE_SUMMARY, MONTHLY_ATTENDANCE_TREND, EMPLOYEES, DEPARTMENTS,
-  PAYROLL_TREND, RECENT_ACTIVITIES, UPCOMING_BIRTHDAYS, COMPANY,
-} from "@/mock-data";
+import { RECENT_ACTIVITIES, UPCOMING_BIRTHDAYS, COMPANY } from "@/mock-data";
+import { attendanceService } from "@/services/attendanceService";
+import { employeeService } from "@/services/employeeService";
+import { payrollService } from "@/services/payrollService";
 import { initials, formatCurrency, timeAgo } from "@/utils/format";
 
 const CHART_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+const TODAY_ATTENDANCE_SUMMARY = attendanceService.getTodaySummary();
+const MONTHLY_ATTENDANCE_TREND = attendanceService.getMonthlyTrend();
+const DEPARTMENTS = employeeService.getDepartments();
+const PAYROLL_TREND = payrollService.getPayrollTrend();
 
 export default function Dashboard() {
   const navigate = useNavigate();

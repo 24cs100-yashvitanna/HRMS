@@ -12,10 +12,12 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 
 import { useAuthStore } from "@/store/authStore";
-import { EMPLOYEES } from "@/mock-data";
+import { employeeService } from "@/services/employeeService";
 import { usePeopleStore } from "@/store/peopleStore";
 import { getDirectReports, getReportingPath } from "@/utils/hierarchy";
 import { initials, formatDate, formatCurrency } from "@/utils/format";
+
+const EMPLOYEES = employeeService.getEmployees();
 
 const DOCUMENTS = [
   { name: "Offer Letter.pdf", size: "224 KB", date: "2024-04-12", type: "Onboarding" },
@@ -40,7 +42,7 @@ export default function MyProfile() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">My workspace · Personal</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">My profile</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">My profile</h2>
           <p className="text-sm text-muted-foreground mt-1">Manage your personal information, documents and emergency details.</p>
         </div>
         <Button variant={editing ? "default" : "outline"} onClick={() => { setEditing(e => !e); if (editing) toast.success("Profile updated"); }} data-testid="profile-edit-toggle">

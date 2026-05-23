@@ -2,18 +2,24 @@ import { Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AppCard } from "@/components/AppCard";
 
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line,
 } from "recharts";
 
-import {
-  MONTHLY_ATTENDANCE_TREND, PAYROLL_TREND, LEAVE_TREND, DEPARTMENTS,
-} from "@/mock-data";
+import { attendanceService } from "@/services/attendanceService";
+import { employeeService } from "@/services/employeeService";
+import { leaveService } from "@/services/leaveService";
+import { payrollService } from "@/services/payrollService";
 import { formatCurrency } from "@/utils/format";
 
 const CHART_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+const MONTHLY_ATTENDANCE_TREND = attendanceService.getMonthlyTrend();
+const PAYROLL_TREND = payrollService.getPayrollTrend();
+const LEAVE_TREND = leaveService.getLeaveTrend();
+const DEPARTMENTS = employeeService.getDepartments();
 
 const REPORTS = [
   { id: "att-monthly", title: "Monthly attendance report", subtitle: "Updated weekly", category: "Attendance" },
@@ -31,7 +37,7 @@ export default function Reports() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">Insights · Last 6 months</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Reports & analytics</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Reports & analytics</h2>
           <p className="text-sm text-muted-foreground mt-1">Cross-functional insights across attendance, payroll, hiring and people.</p>
         </div>
         <Button variant="outline" onClick={() => toast.success("Export started", { description: "Report will be ready shortly" })} data-testid="export-all-btn">
@@ -40,7 +46,7 @@ export default function Reports() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="border-border rounded-xl shadow-none">
+        <AppCard>
           <CardHeader><CardTitle className="font-display text-base">Attendance · 6 months</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>
@@ -59,9 +65,9 @@ export default function Reports() {
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
-        </Card>
+        </AppCard>
 
-        <Card className="border-border rounded-xl shadow-none">
+        <AppCard>
           <CardHeader><CardTitle className="font-display text-base">Payroll · gross vs net</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>
@@ -75,9 +81,9 @@ export default function Reports() {
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
-        </Card>
+        </AppCard>
 
-        <Card className="border-border rounded-xl shadow-none">
+        <AppCard>
           <CardHeader><CardTitle className="font-display text-base">Leave usage by type</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>
@@ -92,9 +98,9 @@ export default function Reports() {
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
-        </Card>
+        </AppCard>
 
-        <Card className="border-border rounded-xl shadow-none">
+        <AppCard>
           <CardHeader><CardTitle className="font-display text-base">Headcount by department</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>
@@ -106,10 +112,10 @@ export default function Reports() {
               </PieChart>
             </ResponsiveContainer>
           </CardContent>
-        </Card>
+        </AppCard>
       </div>
 
-      <Card className="border-border rounded-xl shadow-none">
+      <AppCard>
         <CardHeader><CardTitle className="font-display text-base">Saved reports</CardTitle></CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -130,7 +136,7 @@ export default function Reports() {
             ))}
           </div>
         </CardContent>
-      </Card>
+      </AppCard>
     </div>
   );
 }

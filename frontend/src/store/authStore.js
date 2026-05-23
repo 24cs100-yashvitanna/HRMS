@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { CURRENT_USER, EMPLOYEES } from "@/mock-data/employees";
+import { employeeService } from "@/services/employeeService";
 
-const employeeAt = (index) => EMPLOYEES[index] || null;
+const CURRENT_USER = employeeService.getCurrentUser();
+const employeeAt = (index) => employeeService.getEmployeeByIndex(index);
 
 const buildAccount = ({ employeeIndex, email, role, fallback }) => {
   const employee = employeeAt(employeeIndex);

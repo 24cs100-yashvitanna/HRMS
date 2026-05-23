@@ -4,7 +4,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AppCard } from "@/components/AppCard";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
@@ -33,18 +34,18 @@ function AdminOnboarding() {
     <div className="space-y-6" data-testid="onboarding-admin-page">
       <div>
         <p className="overline">People · Joining process</p>
-        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Onboarding</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Onboarding</h2>
         <p className="text-sm text-muted-foreground mt-1">Track new hires through every step of joining Futurrizon.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Active hires" value={total} hint="this cycle" icon={ClipboardList} accent="primary" testId="onb-kpi-total" />
         <StatCard label="In progress" value={inProgress} hint="actively onboarding" icon={Clock} accent="warning" testId="onb-kpi-prog" />
         <StatCard label="Completed" value={completed} hint="ready to start" icon={CheckCircle2} accent="success" testId="onb-kpi-done" />
         <StatCard label="Pending verification" value={docsPending} hint="docs to review" icon={FileCheck} accent="accent" testId="onb-kpi-docs" />
       </div>
 
-      <Card className="border-border rounded-xl shadow-none">
+      <AppCard>
         <CardHeader><CardTitle className="font-display text-base">New hires</CardTitle></CardHeader>
         <CardContent>
           <Table className="data-table">
@@ -94,7 +95,7 @@ function AdminOnboarding() {
             </TableBody>
           </Table>
         </CardContent>
-      </Card>
+      </AppCard>
     </div>
   );
 }
@@ -112,11 +113,11 @@ function EmployeeOnboarding() {
     <div className="space-y-6" data-testid="onboarding-employee-page">
       <div>
         <p className="overline">My onboarding</p>
-        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Welcome to Futurrizon 👋</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Welcome to Futurrizon 👋</h2>
         <p className="text-sm text-muted-foreground mt-1">Complete the checklist below to get fully set up.</p>
       </div>
 
-      <Card className="border-border rounded-xl shadow-none">
+      <AppCard>
         <CardContent className="p-6">
           <div className="flex items-end justify-between mb-3">
             <div>
@@ -127,9 +128,9 @@ function EmployeeOnboarding() {
           </div>
           <Progress value={pct} className="h-2.5" />
         </CardContent>
-      </Card>
+      </AppCard>
 
-      <Card className="border-border rounded-xl shadow-none">
+      <AppCard>
         <CardHeader><CardTitle className="font-display text-base">Onboarding checklist</CardTitle></CardHeader>
         <CardContent className="divide-y divide-border">
           {ONBOARDING_TASKS.map(t => {
@@ -151,7 +152,7 @@ function EmployeeOnboarding() {
             );
           })}
         </CardContent>
-      </Card>
+      </AppCard>
     </div>
   );
 }

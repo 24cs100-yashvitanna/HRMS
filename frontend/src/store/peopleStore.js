@@ -1,8 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { EMPLOYEES as INITIAL_EMPLOYEES, DEPARTMENTS } from "@/mock-data";
+import { employeeService } from "@/services/employeeService";
 import { getEmployeeIdentity } from "@/utils/hierarchy";
+
+const INITIAL_EMPLOYEES = employeeService.getEmployees();
+const DEPARTMENTS = employeeService.getDepartments();
 
 function buildEmployeeRecord(input, existingEmployees) {
   const firstName = input.firstName?.trim() || "New";

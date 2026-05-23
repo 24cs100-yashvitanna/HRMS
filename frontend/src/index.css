@@ -83,6 +83,9 @@ code, pre, .font-mono {
   .data-table thead th {
     @apply bg-muted/40 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground;
   }
+  .data-table {
+    @apply min-w-[720px] sm:min-w-0;
+  }
 }
 
 @layer base {

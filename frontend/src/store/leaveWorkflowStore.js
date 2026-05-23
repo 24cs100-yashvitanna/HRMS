@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { LEAVE_REQUESTS } from "@/mock-data";
+import { leaveService } from "@/services/leaveService";
 import { buildWorkflowRequest, calculateLeaveDays, buildApprovalChain } from "@/utils/leaveWorkflow";
 
 function nowIsoDate() {
@@ -17,7 +17,7 @@ export const useLeaveWorkflowStore = create(
         if (!employees?.length) return;
 
         if (!current.length) {
-          set({ requests: LEAVE_REQUESTS.map((request, index) => buildWorkflowRequest(request, employees, index)) });
+          set({ requests: leaveService.getLeaveRequests().map((request, index) => buildWorkflowRequest(request, employees, index)) });
           return;
         }
 

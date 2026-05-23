@@ -45,7 +45,7 @@ export default function Topbar() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const toggleMobileSidebar = useUiStore((s) => s.toggleMobileSidebar);
 
   const title = pageTitle(location.pathname);
   const crumbs = location.pathname.split("/").filter(Boolean);
@@ -55,7 +55,7 @@ export default function Topbar() {
   return (
     <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border" data-testid="app-topbar">
       <div className="h-16 px-4 sm:px-6 flex items-center gap-3 max-w-[1600px] w-full mx-auto">
-        <Button variant="ghost" size="icon" className="lg:hidden" onClick={toggleSidebar} data-testid="topbar-menu-btn">
+        <Button variant="ghost" size="icon" className="lg:hidden" onClick={toggleMobileSidebar} data-testid="topbar-menu-btn">
           <Menu className="h-5 w-5" />
         </Button>
 
@@ -94,7 +94,7 @@ export default function Topbar() {
               <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-accent"></span>
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-96 p-0">
+          <PopoverContent align="end" className="w-[calc(100vw-2rem)] sm:w-96 p-0">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <div>
                 <div className="font-display font-semibold">Notifications</div>

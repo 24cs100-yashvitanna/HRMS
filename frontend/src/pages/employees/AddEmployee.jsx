@@ -7,12 +7,15 @@ import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AppCard } from "@/components/AppCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DEPARTMENTS } from "@/mock-data";
+import { employeeService } from "@/services/employeeService";
 import { usePeopleStore } from "@/store/peopleStore";
 import { getManagerOptions } from "@/utils/hierarchy";
 import { useMemo } from "react";
+
+const DEPARTMENTS = employeeService.getDepartments();
 
 const schema = z.object({
   firstName: z.string().min(2),
@@ -76,18 +79,18 @@ export default function AddEmployee() {
       </Link>
       <div>
         <p className="overline">New hire</p>
-        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Add employee</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Add employee</h2>
         <p className="text-sm text-muted-foreground mt-1">Fill in the essentials to add a new team member.</p>
       </div>
 
-      <Card className="border-border rounded-xl shadow-none">
+      <AppCard>
         <CardContent className="p-4 text-sm text-muted-foreground">
           Admin and HR can create employees, assign their department, designation, role, and reporting manager from this form. The new employee is available immediately inside the hierarchy-aware team views.
         </CardContent>
-      </Card>
+      </AppCard>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <Card className="border-border rounded-xl shadow-none">
+        <AppCard>
           <CardHeader><CardTitle className="font-display text-base">Personal information</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {fld("First name", "firstName", "text", "e.g. Avery")}
@@ -95,9 +98,9 @@ export default function AddEmployee() {
             {fld("Work email", "email", "email", "name@futurrizon.co")}
             {fld("Phone", "phone", "tel", "+1 (555) 123-4567")}
           </CardContent>
-        </Card>
+        </AppCard>
 
-        <Card className="border-border rounded-xl shadow-none">
+        <AppCard>
           <CardHeader><CardTitle className="font-display text-base">Role & employment</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
@@ -152,9 +155,9 @@ export default function AddEmployee() {
             {fld("Start date", "startDate", "date")}
             {fld("Annual salary (INR)", "salary", "number", "850000")}
           </CardContent>
-        </Card>
+        </AppCard>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <Button type="button" variant="outline" onClick={() => navigate("/employees")} data-testid="add-cancel-btn">Cancel</Button>
           <Button type="submit" data-testid="add-submit-btn"><UserPlus className="h-4 w-4 mr-1.5" /> Add Employee</Button>
         </div>

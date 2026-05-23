@@ -9,7 +9,9 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
-import { DEPARTMENTS } from "@/mock-data";
+import { employeeService } from "@/services/employeeService";
+
+const DEPARTMENTS = employeeService.getDepartments();
 
 export default function Departments() {
   const [open, setOpen] = useState(false);
@@ -30,14 +32,14 @@ export default function Departments() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">Organization · Structure</p>
-          <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Departments</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Departments</h2>
           <p className="text-sm text-muted-foreground mt-1">Create and manage departments and their leads.</p>
         </div>
         <Button onClick={startCreate} data-testid="add-dept-btn"><Plus className="h-4 w-4 mr-1.5" /> New department</Button>
       </div>
 
       {/* Stat strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-card border border-border rounded-xl p-5">
           <div className="overline">Total departments</div>
           <div className="kpi-number mt-2">{DEPARTMENTS.length}</div>
