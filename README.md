@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Futurrizon HR — Frontend (Phase 1)
 
 A production-grade, frontend-only prototype of an enterprise HRMS UI. The project is a self-contained React application migrated to Vite and driven by local mock data and a lightweight Zustand store to simulate role-based workflows.
@@ -656,3 +657,6 @@ If you want me to apply any of the suggested cleanups or to produce a one-click 
 ---
 
 This README was generated/updated to reflect the current frontend-only Phase 1 state and tested local run steps (Vite).
+=======
+# HRMS-system
+>>>>>>> 9c2f06e3ac988bb4ce9e519ee3a773c4187a48fd
