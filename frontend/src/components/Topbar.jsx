@@ -18,20 +18,26 @@ const TITLES = {
   "/dashboard": "Dashboard",
   "/employees": "Employees",
   "/employees/new": "Add Employee",
+  "/my-profile": "My Profile",
   "/attendance": "Attendance",
   "/leave": "Leave Management",
   "/payroll": "Payroll",
-  "/recruitment": "Recruitment",
   "/performance": "Performance",
   "/reports": "Reports & Analytics",
   "/settings": "Settings",
+  "/policies": "Policies",
+  "/announcements": "Announcements",
+  "/onboarding": "Onboarding",
+  "/departments": "Departments",
+  "/designations": "Designations",
+  "/team": "My Team",
 };
 
 function pageTitle(path) {
   if (TITLES[path]) return TITLES[path];
   if (path.startsWith("/employees/")) return "Employee Profile";
   if (path.startsWith("/payroll/")) return "Payslip";
-  return "Northwind HR";
+  return "Futurrizon HR";
 }
 
 export default function Topbar() {
@@ -56,7 +62,7 @@ export default function Topbar() {
         {/* breadcrumb + title */}
         <div className="flex-1 min-w-0">
           <div className="hidden sm:flex items-center text-xs text-muted-foreground gap-1.5">
-            <Link to="/dashboard" className="hover:text-foreground transition-colors">Northwind</Link>
+            <Link to="/dashboard" className="hover:text-foreground transition-colors">Futurrizon</Link>
             {crumbs.map((c, i) => (
               <span key={i} className="flex items-center gap-1.5">
                 <ChevronRight className="h-3 w-3" />

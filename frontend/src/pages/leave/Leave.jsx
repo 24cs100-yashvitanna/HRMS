@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { CalendarPlus, Search, Check, X, Filter, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
@@ -17,9 +17,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 
-import { LEAVE_BALANCES, LEAVE_REQUESTS, LEAVE_TYPES, LEAVE_TREND } from "@/mock-data";
+import { LEAVE_BALANCES, LEAVE_TYPES, LEAVE_TREND } from "@/mock-data";
 import { initials, formatDate } from "@/utils/format";
 import { useAuthStore } from "@/store/authStore";
+import { usePeopleStore } from "@/store/peopleStore";
+import { scopeEmployeesToHierarchy, getDirectReports } from "@/utils/hierarchy";
+import { useLeaveWorkflowStore } from "@/store/leaveWorkflowStore";
+import { resolveActorFromUser, getApprovalStageLabel, getPendingApproverName } from "@/utils/leaveWorkflow";
 import {
   BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from "recharts";
@@ -33,7 +37,15 @@ const schema = z.object({
 
 export default function Leave() {
   const user = useAuthStore((s) => s.user);
+  const employees = usePeopleStore((s) => s.employees);
+  const requests = useLeaveWorkflowStore((s) => s.requests);
+  const hydrateFromHierarchy = useLeaveWorkflowStore((s) => s.hydrateFromHierarchy);
+  const submitLeaveRequest = useLeaveWorkflowStore((s) => s.submitLeaveRequest);
+  const approveLeaveRequest = useLeaveWorkflowStore((s) => s.approveLeaveRequest);
+  const rejectLeaveRequest = useLeaveWorkflowStore((s) => s.rejectLeaveRequest);
   const isEmployee = user?.role === "employee";
+  const actor = useMemo(() => resolveActorFromUser(user, employees), [user, employees]);
+  const actorId = actor?.id || null;
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [open, setOpen] = useState(false);
@@ -43,12 +55,19 @@ export default function Leave() {
     defaultValues: { type: "annual" },
   });
 
-  // Employees only see their own requests (scoped to logged-in employeeId)
-  const baseRequests = isEmployee
-    ? LEAVE_REQUESTS.filter(r => r.employeeId === user?.employeeId).length > 0
-        ? LEAVE_REQUESTS.filter(r => r.employeeId === user?.employeeId)
-        : LEAVE_REQUESTS.slice(0, 5).map(r => ({ ...r, employeeId: user?.employeeId, employeeName: user?.name, avatar: user?.avatar, department: user?.department }))
-    : LEAVE_REQUESTS;
+  const hierarchyScope = scopeEmployeesToHierarchy(employees, user);
+  const hierarchyIds = hierarchyScope.map((employee) => employee.id);
+  const pendingApprovals = useMemo(() => requests.filter((request) => request.status === "Pending" && request.pendingApproverId === actorId), [requests, actorId]);
+  const teamVisible = user?.role === "admin" || user?.role === "hr" || getDirectReports(employees, user).length > 0 || pendingApprovals.length > 0;
+
+  useEffect(() => {
+    if (employees.length) hydrateFromHierarchy(employees);
+  }, [employees, hydrateFromHierarchy]);
+
+  // Employees only see their own requests; reporting managers and HR see their hierarchy scope.
+  const baseRequests = isEmployee && !teamVisible
+    ? requests.filter(r => r.employeeId === user?.employeeId)
+    : requests.filter(r => hierarchyIds.includes(r.employeeId) || r.employeeId === actorId);
 
   const filtered = useMemo(() => baseRequests.filter(r => {
     if (statusFilter !== "all" && r.status !== statusFilter) return false;
@@ -56,10 +75,25 @@ export default function Leave() {
     return true;
   }), [search, statusFilter, baseRequests]);
 
-  const pending = LEAVE_REQUESTS.filter(r => r.status === "Pending");
+  const pending = pendingApprovals;
 
   const onSubmit = (data) => {
-    toast.success("Leave request submitted", { description: `${data.startDate} → ${data.endDate}` });
+    if (!actor) {
+      toast.error("Your employee profile is missing from the hierarchy.");
+      return;
+    }
+
+    const created = submitLeaveRequest({
+      employee: actor,
+      type: data.type,
+      startDate: data.startDate,
+      endDate: data.endDate,
+      reason: data.reason,
+      employees,
+    });
+
+    const pendingName = created?.pendingApproverId ? getPendingApproverName(created, employees) : "Auto approved";
+    toast.success("Leave request submitted", { description: `${data.startDate} → ${data.endDate} · Pending: ${pendingName}` });
     reset();
     setOpen(false);
   };
@@ -141,7 +175,7 @@ export default function Leave() {
       <Tabs defaultValue="requests">
         <TabsList className="bg-muted/50">
           <TabsTrigger value="requests" data-testid="leave-tab-req">{isEmployee ? "My requests" : "Requests"}</TabsTrigger>
-          {!isEmployee && <TabsTrigger value="approvals" data-testid="leave-tab-apv">Approvals <span className="ml-1.5 text-xs bg-accent/15 text-accent rounded-full px-1.5">{pending.length}</span></TabsTrigger>}
+          {teamVisible && <TabsTrigger value="approvals" data-testid="leave-tab-apv">Approvals <span className="ml-1.5 text-xs bg-accent/15 text-accent rounded-full px-1.5">{pending.length}</span></TabsTrigger>}
           <TabsTrigger value="calendar" data-testid="leave-tab-cal">Team calendar</TabsTrigger>
           {!isEmployee && <TabsTrigger value="analytics" data-testid="leave-tab-ana">Analytics</TabsTrigger>}
         </TabsList>
@@ -172,6 +206,7 @@ export default function Leave() {
                     <TableHead>Type</TableHead>
                     <TableHead>Dates</TableHead>
                     <TableHead>Days</TableHead>
+                    <TableHead>Workflow</TableHead>
                     <TableHead>Reason</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
@@ -191,6 +226,10 @@ export default function Leave() {
                       <TableCell><span className="text-sm flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: r.typeColor }} />{r.type}</span></TableCell>
                       <TableCell className="text-sm whitespace-nowrap">{formatDate(r.startDate)} → {formatDate(r.endDate)}</TableCell>
                       <TableCell className="font-mono text-sm">{r.days}d</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        <div>{getApprovalStageLabel(r, employees)}</div>
+                        <div>Pending: {getPendingApproverName(r, employees)}</div>
+                      </TableCell>
                       <TableCell className="text-sm text-muted-foreground truncate max-w-[220px]">{r.reason}</TableCell>
                       <TableCell><StatusBadge status={r.status} /></TableCell>
                     </TableRow>
@@ -202,20 +241,35 @@ export default function Leave() {
         </TabsContent>
 
         <TabsContent value="approvals" className="mt-5 space-y-3">
-          {pending.map(r => (
-            <div key={r.id} className="bg-card border border-border rounded-xl p-4 flex flex-wrap items-center gap-4" data-testid={`approval-${r.id}`}>
-              <Avatar className="h-10 w-10"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
-              <div className="flex-1 min-w-[200px]">
-                <div className="font-medium">{r.employeeName} · <span className="text-muted-foreground font-normal">{r.type}</span></div>
-                <div className="text-xs text-muted-foreground">{formatDate(r.startDate)} → {formatDate(r.endDate)} · {r.days} day{r.days>1?'s':''} · {r.reason}</div>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => toast.error("Leave rejected")} data-testid={`reject-${r.id}`}><X className="h-4 w-4 mr-1" /> Reject</Button>
-                <Button size="sm" onClick={() => toast.success("Leave approved")} data-testid={`approve-${r.id}`}><Check className="h-4 w-4 mr-1" /> Approve</Button>
-              </div>
-            </div>
-          ))}
-          {pending.length === 0 && <p className="text-sm text-muted-foreground p-4">No pending approvals.</p>}
+          {!teamVisible ? (
+            <p className="text-sm text-muted-foreground p-4">Approval access is available to HR, Admin, and reporting managers with direct reports.</p>
+          ) : (
+            <>
+              {pending.map(r => (
+                <div key={r.id} className="bg-card border border-border rounded-xl p-4 flex flex-wrap items-center gap-4" data-testid={`approval-${r.id}`}>
+                  <Avatar className="h-10 w-10"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
+                  <div className="flex-1 min-w-[200px]">
+                    <div className="font-medium">{r.employeeName} · <span className="text-muted-foreground font-normal">{r.type}</span></div>
+                    <div className="text-xs text-muted-foreground">{formatDate(r.startDate)} → {formatDate(r.endDate)} · {r.days} day{r.days>1?'s':''} · {r.reason}</div>
+                    <div className="text-[11px] text-muted-foreground mt-1">{getApprovalStageLabel(r, employees)} · Next: {getPendingApproverName(r, employees)}</div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => {
+                      const updated = rejectLeaveRequest({ requestId: r.id, actor, comment: "Rejected by approver" });
+                      if (updated) toast.error("Leave rejected");
+                    }} data-testid={`reject-${r.id}`}><X className="h-4 w-4 mr-1" /> Reject</Button>
+                    <Button size="sm" onClick={() => {
+                      const updated = approveLeaveRequest({ requestId: r.id, actor, comment: "Approved by approver" });
+                      if (!updated) return;
+                      const finalMsg = updated.status === "Approved" ? "Leave fully approved" : `Forwarded to ${getPendingApproverName(updated, employees)}`;
+                      toast.success(finalMsg);
+                    }} data-testid={`approve-${r.id}`}><Check className="h-4 w-4 mr-1" /> Approve</Button>
+                  </div>
+                </div>
+              ))}
+              {pending.length === 0 && <p className="text-sm text-muted-foreground p-4">No pending approvals.</p>}
+            </>
+          )}
         </TabsContent>
 
         <TabsContent value="calendar" className="mt-5">
@@ -223,7 +277,7 @@ export default function Leave() {
             <CardHeader><CardTitle className="font-display text-base flex items-center gap-2"><Calendar className="h-4 w-4" /> Team on leave · Next 14 days</CardTitle></CardHeader>
             <CardContent>
               <div className="space-y-2">
-                {LEAVE_REQUESTS.filter(r => r.status === "Approved").slice(0, 8).map(r => (
+                {requests.filter(r => r.status === "Approved").slice(0, 8).map(r => (
                   <div key={r.id} className="flex items-center gap-3 p-2.5 border border-border rounded-md bg-muted/30">
                     <Avatar className="h-8 w-8"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
                     <div className="flex-1 min-w-0">

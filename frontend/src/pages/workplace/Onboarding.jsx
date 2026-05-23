@@ -34,7 +34,7 @@ function AdminOnboarding() {
       <div>
         <p className="overline">People · Joining process</p>
         <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Onboarding</h2>
-        <p className="text-sm text-muted-foreground mt-1">Track new hires through every step of joining Northwind.</p>
+        <p className="text-sm text-muted-foreground mt-1">Track new hires through every step of joining Futurrizon.</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -112,7 +112,7 @@ function EmployeeOnboarding() {
     <div className="space-y-6" data-testid="onboarding-employee-page">
       <div>
         <p className="overline">My onboarding</p>
-        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Welcome to Northwind 👋</h2>
+        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Welcome to Futurrizon 👋</h2>
         <p className="text-sm text-muted-foreground mt-1">Complete the checklist below to get fully set up.</p>
       </div>
 

@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import {
-  Users, UserCheck, Wallet, Briefcase, Calendar, UserPlus, Megaphone, CalendarCheck, ArrowUpRight,
+  Users, UserCheck, Wallet, Calendar, UserPlus, CalendarCheck, ArrowUpRight,
   Gift, Activity, Clock,
 } from "lucide-react";
 import EmployeeDashboard from "@/pages/employee/EmployeeDashboard";
@@ -15,10 +15,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/StatCard";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Progress } from "@/components/ui/progress";
+import { usePeopleStore } from "@/store/peopleStore";
 
 import {
   TODAY_ATTENDANCE_SUMMARY, MONTHLY_ATTENDANCE_TREND, EMPLOYEES, DEPARTMENTS,
-  HIRING_FUNNEL, PAYROLL_TREND, RECENT_ACTIVITIES, UPCOMING_BIRTHDAYS, COMPANY,
+  PAYROLL_TREND, RECENT_ACTIVITIES, UPCOMING_BIRTHDAYS, COMPANY,
 } from "@/mock-data";
 import { initials, formatCurrency, timeAgo } from "@/utils/format";
 
@@ -27,12 +28,16 @@ const CHART_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--c
 export default function Dashboard() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
+  const employees = usePeopleStore((s) => s.employees);
 
   // Employee role gets a self-service dashboard
   if (user?.role === "employee") return <EmployeeDashboard />;
 
-  const deptData = DEPARTMENTS.map(d => ({ name: d.name, value: d.members }));
-  const attendancePct = Math.round((TODAY_ATTENDANCE_SUMMARY.present / TODAY_ATTENDANCE_SUMMARY.total) * 100);
+  const deptData = DEPARTMENTS.map((d) => ({
+    name: d.name,
+    value: employees.filter((employee) => employee.departmentId === d.id).length,
+  }));
+  const attendancePct = Math.round((TODAY_ATTENDANCE_SUMMARY.present / Math.max(1, employees.length)) * 100);
 
   return (
     <div className="space-y-8" data-testid="dashboard-page">
@@ -50,9 +55,6 @@ export default function Dashboard() {
           <Button variant="outline" onClick={() => navigate("/payroll")} data-testid="qa-run-payroll">
             <Wallet className="h-4 w-4 mr-1.5" /> Run Payroll
           </Button>
-          <Button variant="outline" onClick={() => navigate("/recruitment")} data-testid="qa-post-job">
-            <Megaphone className="h-4 w-4 mr-1.5" /> Post a Job
-          </Button>
           <Button onClick={() => navigate("/leave")} data-testid="qa-approve-leave">
             <CalendarCheck className="h-4 w-4 mr-1.5" /> Approve Leave
           </Button>
@@ -60,11 +62,10 @@ export default function Dashboard() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Employees" value={EMPLOYEES.length} hint="3 joined this month" trend={6.4} icon={Users} accent="primary" testId="kpi-employees" />
-        <StatCard label="Present Today" value={`${attendancePct}%`} hint={`${TODAY_ATTENDANCE_SUMMARY.present} of ${TODAY_ATTENDANCE_SUMMARY.total}`} trend={2.1} icon={UserCheck} accent="success" testId="kpi-attendance" />
-        <StatCard label="Open Positions" value={5} hint="142 active candidates" trend={12.0} icon={Briefcase} accent="accent" testId="kpi-openings" />
-        <StatCard label="Feb Payroll" value={formatCurrency(487210)} hint="47 employees · 3 pending" trend={-1.2} icon={Wallet} accent="warning" testId="kpi-payroll" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <StatCard label="Total Employees" value={employees.length} hint="3 joined this month" trend={6.4} icon={Users} accent="primary" testId="kpi-employees" />
+        <StatCard label="Present Today" value={`${attendancePct}%`} hint={`${TODAY_ATTENDANCE_SUMMARY.present} of ${employees.length}`} trend={2.1} icon={UserCheck} accent="success" testId="kpi-attendance" />
+        <StatCard label="Feb Payroll" value={formatCurrency(487210)} hint={`${employees.length} employees · 3 pending`} trend={-1.2} icon={Wallet} accent="warning" testId="kpi-payroll" />
       </div>
 
       {/* Charts row */}
@@ -105,7 +106,7 @@ export default function Dashboard() {
         <Card className="border-border rounded-xl shadow-none">
           <CardHeader>
             <CardTitle className="font-display text-base">Headcount by department</CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">{EMPLOYEES.length} employees · {DEPARTMENTS.length} departments</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{employees.length} employees · {DEPARTMENTS.length} departments</p>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={220}>
@@ -130,25 +131,7 @@ export default function Dashboard() {
       </div>
 
       {/* Lower row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="border-border rounded-xl shadow-none">
-          <CardHeader>
-            <CardTitle className="font-display text-base">Hiring funnel</CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">Active candidates this quarter</p>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={HIRING_FUNNEL} layout="vertical" margin={{ left: 10, right: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
-                <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                <YAxis type="category" dataKey="stage" stroke="hsl(var(--muted-foreground))" fontSize={11} width={75} />
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
-                <Bar dataKey="count" fill="hsl(var(--chart-2))" radius={[0, 4, 4, 0]} barSize={18} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card className="border-border rounded-xl shadow-none">
           <CardHeader>
             <CardTitle className="font-display text-base">Payroll trend</CardTitle>
@@ -159,7 +142,7 @@ export default function Dashboard() {
               <BarChart data={PAYROLL_TREND}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `₹${(v/1000).toFixed(0)}k`} />
                 <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} formatter={(v) => formatCurrency(v)} />
                 <Bar dataKey="net" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} barSize={22} />
               </BarChart>
@@ -227,7 +210,7 @@ export default function Dashboard() {
 
         <Card className="border-border rounded-xl shadow-none">
           <CardHeader>
-            <CardTitle className="font-display text-base">Today at Northwind</CardTitle>
+            <CardTitle className="font-display text-base">Today at Futurrizon</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">Attendance snapshot</p>
           </CardHeader>
           <CardContent className="space-y-5">

@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DEPARTMENTS } from "@/mock-data";
+import { usePeopleStore } from "@/store/peopleStore";
+import { getManagerOptions } from "@/utils/hierarchy";
+import { useMemo } from "react";
 
 const schema = z.object({
   firstName: z.string().min(2),
@@ -17,23 +20,45 @@ const schema = z.object({
   email: z.string().email(),
   phone: z.string().min(7),
   department: z.string().min(1),
-  title: z.string().min(2),
+  designation: z.string().min(2),
+  role: z.string().min(1),
   employmentType: z.string().min(1),
   location: z.string().min(2),
   startDate: z.string().min(4),
   salary: z.string().min(1),
+  reportingManagerId: z.string().optional(),
 });
 
 export default function AddEmployee() {
   const navigate = useNavigate();
+  const employees = usePeopleStore((s) => s.employees);
+  const addEmployee = usePeopleStore((s) => s.addEmployee);
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { employmentType: "Full-time", department: "" },
+    defaultValues: { employmentType: "Full-time", department: "", role: "employee", reportingManagerId: "" },
   });
 
+  const selectedDepartment = watch("department");
+  const managerOptions = useMemo(() => getManagerOptions(employees, selectedDepartment || null), [employees, selectedDepartment]);
+
   const onSubmit = (data) => {
-    toast.success("Employee added", { description: `${data.firstName} ${data.lastName} was added to ${DEPARTMENTS.find(d=>d.id===data.department)?.name || "the team"}.` });
-    navigate("/employees");
+    const created = addEmployee({
+      firstName: data.firstName,
+      lastName: data.lastName,
+      email: data.email,
+      phone: data.phone,
+      departmentId: data.department,
+      designation: data.designation,
+      role: data.role,
+      employmentType: data.employmentType,
+      location: data.location,
+      joinedAt: data.startDate,
+      salary: data.salary,
+      reportingManagerId: data.reportingManagerId === "__none__" ? null : data.reportingManagerId || null,
+    });
+
+    toast.success("Employee added", { description: `${created.name} was added to ${created.department}.` });
+    navigate(`/employees/${created.id}`);
   };
 
   const fld = (label, name, type = "text", placeholder = "") => (
@@ -55,13 +80,19 @@ export default function AddEmployee() {
         <p className="text-sm text-muted-foreground mt-1">Fill in the essentials to add a new team member.</p>
       </div>
 
+      <Card className="border-border rounded-xl shadow-none">
+        <CardContent className="p-4 text-sm text-muted-foreground">
+          Admin and HR can create employees, assign their department, designation, role, and reporting manager from this form. The new employee is available immediately inside the hierarchy-aware team views.
+        </CardContent>
+      </Card>
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <Card className="border-border rounded-xl shadow-none">
           <CardHeader><CardTitle className="font-display text-base">Personal information</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {fld("First name", "firstName", "text", "e.g. Avery")}
             {fld("Last name", "lastName", "text", "e.g. Vela")}
-            {fld("Work email", "email", "email", "name@northwind.co")}
+            {fld("Work email", "email", "email", "name@futurrizon.co")}
             {fld("Phone", "phone", "tel", "+1 (555) 123-4567")}
           </CardContent>
         </Card>
@@ -77,7 +108,19 @@ export default function AddEmployee() {
               </Select>
               {errors.department && <p className="text-xs text-destructive">{errors.department.message}</p>}
             </div>
-            {fld("Job title", "title", "text", "e.g. Product Designer")}
+            {fld("Designation", "designation", "text", "e.g. Product Designer")}
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Access role</label>
+              <Select value={watch("role")} onValueChange={(v) => setValue("role", v, { shouldValidate: true })}>
+                <SelectTrigger data-testid="new-role"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="employee">Employee</SelectItem>
+                  <SelectItem value="hr">HR</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.role && <p className="text-xs text-destructive">{errors.role.message}</p>}
+            </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Employment type</label>
               <Select value={watch("employmentType")} onValueChange={(v) => setValue("employmentType", v, { shouldValidate: true })}>
@@ -90,9 +133,24 @@ export default function AddEmployee() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reporting manager</label>
+              <Select value={watch("reportingManagerId")} onValueChange={(v) => setValue("reportingManagerId", v, { shouldValidate: true })}>
+                <SelectTrigger data-testid="new-reporting-manager"><SelectValue placeholder="Select manager" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">No manager / top level</SelectItem>
+                  {managerOptions.map((manager) => (
+                    <SelectItem key={manager.value} value={manager.value}>
+                      {manager.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground">Choose the reporting manager for hierarchy-based approvals and team visibility.</p>
+            </div>
             {fld("Location", "location", "text", "e.g. Berlin, DE")}
             {fld("Start date", "startDate", "date")}
-            {fld("Annual salary (USD)", "salary", "number", "85000")}
+            {fld("Annual salary (INR)", "salary", "number", "850000")}
           </CardContent>
         </Card>
 

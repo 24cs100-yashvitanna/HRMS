@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Clock, Calendar, Wallet, FileText, LogIn, ArrowUpRight, Megaphone, ScrollText, CheckCircle2,
@@ -11,18 +12,32 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/StatusBadge";
 
 import { StatCard } from "@/components/StatCard";
 import { LEAVE_BALANCES, PAYROLL_CURRENT, ANNOUNCEMENTS, EMPLOYEES, ATTENDANCE } from "@/mock-data";
 import { useAuthStore, isManager } from "@/store/authStore";
+import { usePeopleStore } from "@/store/peopleStore";
+import { hasDirectReports } from "@/utils/hierarchy";
+import { useLeaveWorkflowStore } from "@/store/leaveWorkflowStore";
+import { getApprovalStageLabel, getPendingApproverName } from "@/utils/leaveWorkflow";
 import { initials, formatCurrency, formatDate } from "@/utils/format";
 
 export default function EmployeeDashboard() {
   const user = useAuthStore((s) => s.user);
+  const employees = usePeopleStore((s) => s.employees);
+  const requests = useLeaveWorkflowStore((s) => s.requests);
+  const hydrateFromHierarchy = useLeaveWorkflowStore((s) => s.hydrateFromHierarchy);
   const navigate = useNavigate();
-  const baseEmp = EMPLOYEES.find(e => e.id === user?.employeeId) || EMPLOYEES[8];
+  const baseEmp = employees.find((e) => e.id === user?.employeeId) || EMPLOYEES[8];
   const me = { ...baseEmp, ...user, salary: baseEmp.salary };
   const firstName = (user?.name || me.name || "").split(" ")[0];
+  const hasTeam = hasDirectReports(employees, me);
+  const myLeaveRequests = requests.filter((request) => request.employeeId === me.id).slice(0, 3);
+
+  useEffect(() => {
+    if (employees.length) hydrateFromHierarchy(employees);
+  }, [employees, hydrateFromHierarchy]);
 
   const myAttendance = ATTENDANCE.filter(a => a.employeeId === me.id).slice(0, 30);
   const presentCount = myAttendance.filter(a => a.status === "Present" || a.status === "Remote").length;
@@ -47,12 +62,14 @@ export default function EmployeeDashboard() {
             <div className="text-sm text-muted-foreground mt-1 flex items-center flex-wrap gap-2">
               <span>{me.title} · {me.department}</span>
               {isManager(me) && <Badge variant="secondary" className="bg-accent/15 text-accent border-accent/20 hover:bg-accent/20">Manager</Badge>}
+              {hasTeam && <Badge variant="secondary" className="bg-primary/15 text-primary border-primary/20 hover:bg-primary/20">Has team</Badge>}
             </div>
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" onClick={() => navigate("/leave")} data-testid="emp-apply-leave"><FileText className="h-4 w-4 mr-1.5" /> Apply leave</Button>
           <Button onClick={() => navigate("/attendance")} data-testid="emp-checkin"><LogIn className="h-4 w-4 mr-1.5" /> Check-in</Button>
+          {hasTeam && <Button variant="outline" onClick={() => navigate("/team")} data-testid="emp-team-link">My team</Button>}
         </div>
       </div>
 
@@ -103,6 +120,33 @@ export default function EmployeeDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-border rounded-xl shadow-none">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="font-display text-base">Leave approval workflow</CardTitle>
+          <Button variant="ghost" size="sm" className="text-xs" onClick={() => navigate("/leave")}>Open leave module <ArrowUpRight className="h-3 w-3 ml-1" /></Button>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {myLeaveRequests.length === 0 && <p className="text-sm text-muted-foreground">No leave requests submitted yet.</p>}
+          {myLeaveRequests.map((request) => (
+            <div key={request.id} className="border border-border rounded-lg p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-sm font-medium">{request.type} · {formatDate(request.startDate)} → {formatDate(request.endDate)}</div>
+                <StatusBadge status={request.status} />
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">Current stage: {getApprovalStageLabel(request, employees)}</div>
+              <div className="text-xs text-muted-foreground">Pending approver: {getPendingApproverName(request, employees)}</div>
+              <div className="mt-2 space-y-1">
+                {(request.timeline || []).slice(-3).reverse().map((event, index) => (
+                  <div key={`${request.id}-timeline-${index}`} className="text-[11px] text-muted-foreground">
+                    {event.at} · {event.action} · {event.byName}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* announcements */}

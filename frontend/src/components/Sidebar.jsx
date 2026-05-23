@@ -1,19 +1,22 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard, Users, CalendarCheck, FileText, Wallet, Briefcase,
+  LayoutDashboard, Users, CalendarCheck, FileText, Wallet,
   TrendingUp, BarChart3, Settings as SettingsIcon, LogOut, ChevronsLeft, ChevronsRight,
   Building2, BadgeCheck, ScrollText, Megaphone, ClipboardList, UserCircle, UsersRound,
 } from "lucide-react";
 import { useUiStore } from "@/store/uiStore";
 import { useAuthStore, isManager } from "@/store/authStore";
+import { usePeopleStore } from "@/store/peopleStore";
+import { canAccessTeamTools } from "@/utils/hierarchy";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Build role-filtered nav sections
-function buildNav(user) {
+function buildNav(user, employees) {
   if (!user) return [];
   const role = user.role;
   const sections = [];
+  const showTeamSection = canAccessTeamTools(user, employees);
 
   if (role === "admin" || role === "hr") {
     sections.push({
@@ -29,7 +32,6 @@ function buildNav(user) {
     sections.push({
       label: "Operations",
       items: [
-        { to: "/recruitment", label: "Recruitment", icon: Briefcase },
         { to: "/performance", label: "Performance", icon: TrendingUp },
         { to: "/onboarding", label: "Onboarding", icon: ClipboardList },
       ],
@@ -52,6 +54,12 @@ function buildNav(user) {
         ...(role === "admin" ? [{ to: "/settings", label: "Settings", icon: SettingsIcon }] : []),
       ],
     });
+    if (showTeamSection) {
+      sections.push({
+        label: "Team",
+        items: [{ to: "/team", label: "My Team", icon: UsersRound }],
+      });
+    }
   } else if (role === "employee") {
     sections.push({
       label: "My workspace",
@@ -72,10 +80,13 @@ function buildNav(user) {
     sections.push({ label: "Workplace", items: workplace });
 
     // Manager extras
-    if (isManager(user)) {
+    if (showTeamSection) {
       sections.push({
         label: "Team",
-        items: [{ to: "/team", label: "My Team", icon: UsersRound }],
+        items: [
+          { to: "/team", label: "My Team", icon: UsersRound },
+          { to: "/performance", label: "Performance", icon: TrendingUp },
+        ],
       });
     }
   }
@@ -88,6 +99,7 @@ export default function Sidebar() {
   const toggle = useUiStore((s) => s.toggleSidebar);
   const logout = useAuthStore((s) => s.logout);
   const user = useAuthStore((s) => s.user);
+  const employees = usePeopleStore((s) => s.employees);
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -95,7 +107,7 @@ export default function Sidebar() {
     navigate("/login");
   };
 
-  const sections = buildNav(user);
+  const sections = buildNav(user, employees);
 
   const roleBadge =
     user?.role === "admin" ? { label: "ADMIN", className: "bg-primary text-primary-foreground" } :
@@ -112,10 +124,10 @@ export default function Sidebar() {
     >
       {/* brand */}
       <div className={cn("h-16 flex items-center border-b border-border", collapsed ? "justify-center" : "px-5 gap-3")}>
-        <div className="h-9 w-9 rounded-md bg-primary flex items-center justify-center font-display font-bold text-primary-foreground shrink-0">N</div>
+        <div className="h-9 w-9 rounded-md bg-primary flex items-center justify-center font-display font-bold text-primary-foreground shrink-0">F</div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <div className="font-display text-base font-semibold leading-tight">Northwind HR</div>
+            <div className="font-display text-base font-semibold leading-tight">Futurrizon HR</div>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className={cn("text-[9px] font-bold tracking-[0.15em] rounded-sm px-1.5 py-0.5", roleBadge.className)} data-testid="sidebar-role-badge">
                 {roleBadge.label}

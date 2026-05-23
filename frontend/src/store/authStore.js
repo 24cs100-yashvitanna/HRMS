@@ -2,59 +2,96 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { CURRENT_USER, EMPLOYEES } from "@/mock-data/employees";
 
+const employeeAt = (index) => EMPLOYEES[index] || null;
+
+const buildAccount = ({ employeeIndex, email, role, fallback }) => {
+  const employee = employeeAt(employeeIndex);
+  if (!employee) {
+    return { ...fallback, email, role };
+  }
+
+  return {
+    email,
+    name: employee.name,
+    role,
+    title: employee.title,
+    designation: employee.designation,
+    department: employee.department,
+    departmentId: employee.departmentId,
+    avatar: employee.avatar,
+    phone: employee.phone,
+    location: employee.location,
+    employeeId: employee.id,
+  };
+};
+
 // Demo accounts for role-based login (frontend-only, no real auth)
 // All passwords: "demo1234"
 export const DEMO_ACCOUNTS = {
-  admin: {
-    email: "admin@northwind.co",
-    name: "Maya Okonkwo",
+  admin: buildAccount({
+    employeeIndex: 0,
+    email: "admin@futurrizon.co",
     role: "admin",
-    title: "Head of People",
-    designation: "Department Head",
-    department: "People Ops",
-    departmentId: "people",
-    avatar: CURRENT_USER.avatar,
-    phone: CURRENT_USER.phone,
-    location: CURRENT_USER.location,
-  },
-  hr: {
-    email: "hr@northwind.co",
-    name: "Amara Diallo",
+    fallback: {
+      name: CURRENT_USER.name,
+      title: CURRENT_USER.title,
+      designation: CURRENT_USER.designation || CURRENT_USER.title,
+      department: CURRENT_USER.department,
+      departmentId: CURRENT_USER.departmentId,
+      avatar: CURRENT_USER.avatar,
+      phone: CURRENT_USER.phone,
+      location: CURRENT_USER.location,
+      employeeId: CURRENT_USER.id,
+    },
+  }),
+  hr: buildAccount({
+    employeeIndex: 1,
+    email: "hr@futurrizon.co",
     role: "hr",
-    title: "HR Manager",
-    designation: "HR Manager",
-    department: "People Ops",
-    departmentId: "people",
-    avatar: EMPLOYEES[3]?.avatar,
-    phone: EMPLOYEES[3]?.phone,
-    location: EMPLOYEES[3]?.location,
-  },
-  employee: {
-    email: "employee@northwind.co",
-    name: "Idris Khan",
+    fallback: {
+      name: "HR User",
+      title: "HR Manager",
+      designation: "HR Manager",
+      department: "People Ops",
+      departmentId: "people",
+      avatar: CURRENT_USER.avatar,
+      phone: CURRENT_USER.phone,
+      location: CURRENT_USER.location,
+      employeeId: CURRENT_USER.id,
+    },
+  }),
+  employee: buildAccount({
+    employeeIndex: 8,
+    email: "employee@futurrizon.co",
     role: "employee",
-    title: "Senior Software Engineer",
-    designation: "Senior Software Engineer",
-    department: "Engineering",
-    departmentId: "eng",
-    avatar: EMPLOYEES[8]?.avatar,
-    phone: EMPLOYEES[8]?.phone,
-    location: EMPLOYEES[8]?.location,
-    employeeId: EMPLOYEES[8]?.id,
-  },
-  manager: {
-    email: "manager@northwind.co",
-    name: "Aisha Bennett",
-    role: "employee", // still an employee — but designation grants extra team features
-    title: "Engineering Manager",
-    designation: "Engineering Manager",
-    department: "Engineering",
-    departmentId: "eng",
-    avatar: EMPLOYEES[13]?.avatar,
-    phone: EMPLOYEES[13]?.phone,
-    location: EMPLOYEES[13]?.location,
-    employeeId: EMPLOYEES[13]?.id,
-  },
+    fallback: {
+      name: "Employee User",
+      title: "Employee",
+      designation: "Employee",
+      department: "Engineering",
+      departmentId: "eng",
+      avatar: CURRENT_USER.avatar,
+      phone: CURRENT_USER.phone,
+      location: CURRENT_USER.location,
+      employeeId: CURRENT_USER.id,
+    },
+  }),
+  manager: buildAccount({
+    employeeIndex: 13,
+    email: "manager@futurrizon.co",
+    role: "employee", // still an employee - designation grants team features
+    fallback: {
+      name: "Manager User",
+      title: "Manager",
+      designation: "Manager",
+      department: "Engineering",
+      departmentId: "eng",
+      avatar: CURRENT_USER.avatar,
+      phone: CURRENT_USER.phone,
+      location: CURRENT_USER.location,
+      employeeId: CURRENT_USER.id,
+    },
+  }),
 };
 
 export const MANAGER_DESIGNATIONS = ["Team Lead", "Engineering Manager", "Manager", "Design Lead", "Department Head", "HR Manager"];

@@ -10,6 +10,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 
 import { EMPLOYEES } from "@/mock-data";
+import { usePeopleStore } from "@/store/peopleStore";
+import { getDirectReports, getReportingPath } from "@/utils/hierarchy";
 import { initials, formatCurrency, formatDate } from "@/utils/format";
 
 const DOCUMENTS = [
@@ -25,13 +27,17 @@ const TIMELINE = [
   { date: "2026-01-22", event: "Promoted to Senior Engineer", type: "promotion" },
   { date: "2025-12-15", event: "Completed Q4 performance review", type: "review" },
   { date: "2025-09-04", event: "Took 5 days annual leave", type: "leave" },
-  { date: "2024-01-15", event: "Joined Northwind HR", type: "milestone" },
+  { date: "2024-01-15", event: "Joined Futurrizon HR", type: "milestone" },
 ];
 
 export default function EmployeeProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const e = EMPLOYEES.find(x => x.id === id) || EMPLOYEES[0];
+  const employees = usePeopleStore((s) => s.employees);
+  const e = employees.find(x => x.id === id) || EMPLOYEES[0];
+  const manager = e.reportingManagerId ? employees.find((employee) => employee.id === e.reportingManagerId) : null;
+  const directReports = getDirectReports(employees, e);
+  const reportingPath = getReportingPath(employees, e);
 
   return (
     <div className="space-y-6" data-testid="employee-profile-page">
@@ -86,7 +92,8 @@ export default function EmployeeProfile() {
                   ["Department", e.department],
                   ["Title", e.title],
                   ["Employment type", e.employmentType],
-                  ["Manager", e.manager],
+                  ["Manager", manager?.name || e.manager],
+                  ["Reports to chain", reportingPath.length ? reportingPath.map((item) => item.name).join(" → ") : "—"],
                   ["Location", e.location],
                   ["Date of birth", formatDate(e.birthday)],
                   ["Joined", formatDate(e.joinedAt)],
@@ -113,8 +120,29 @@ export default function EmployeeProfile() {
                 <div className="flex justify-between"><span className="text-muted-foreground">Performance rating</span><span className="font-semibold">4.6 / 5.0</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Goals on track</span><span className="font-semibold">4 / 6</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Tenure</span><span className="font-semibold">2 yrs 1 mo</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Direct reports</span><span className="font-semibold">{directReports.length}</span></div>
               </CardContent>
             </Card>
+
+            {directReports.length > 0 && (
+              <Card className="border-border rounded-xl shadow-none lg:col-span-3">
+                <CardHeader><CardTitle className="font-display text-base">Reporting hierarchy</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <div className="text-xs uppercase tracking-wider text-muted-foreground">Direct reports</div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {directReports.map((report) => (
+                        <Badge key={report.id} variant="secondary" className="bg-muted">{report.name}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs uppercase tracking-wider text-muted-foreground">Reporting chain</div>
+                    <div className="mt-2 text-muted-foreground">{reportingPath.length ? reportingPath.map((item) => item.name).join(" → ") : "—"}</div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </TabsContent>
 

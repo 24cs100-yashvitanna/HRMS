@@ -1,4 +1,4 @@
-# Northwind HR — Enterprise HRMS (Frontend UI Only)
+# Futurrizon HR — Enterprise HRMS (Frontend UI Only)
 
 ## Original Problem Statement
 Build a COMPLETE PROFESSIONAL HRMS Web Application — STRICTLY FRONTEND UI ONLY.
@@ -17,7 +17,7 @@ Added Admin / HR / Employee role-based access control.
 
 ## User Decisions
 - Build tool: existing Create React App
-- Visual identity: "Northwind HR" — deep olive + warm alabaster + terracotta accent, Outfit/Manrope typography
+- Visual identity: "Futurrizon HR" — deep olive + warm alabaster + terracotta accent, Outfit/Manrope typography
 - Login: 3 role tabs (Admin/HR/Employee), purely visual auth
 - Manager designation: 4th demo account (Employee role + manager designation → "My Team" tab)
 - Existing design language reused for all new modules
@@ -39,7 +39,6 @@ Added Admin / HR / Employee role-based access control.
 - ✅ Attendance: KPIs, today table, 30-day heatmap, analytics
 - ✅ Leave: balance, request dialog, requests, approvals, calendar, analytics
 - ✅ Payroll: register, salary structure, analytics, printable Payslip
-- ✅ Recruitment (admin/hr): kanban pipeline, jobs, interviews, funnel
 - ✅ Performance (admin/hr): radar, leaderboard, goals, reviews, cycle
 - ✅ Reports (admin/hr): 4 charts, 6 saved reports
 - ✅ Settings (admin only): 5 tabs
@@ -60,10 +59,10 @@ Added Admin / HR / Employee role-based access control.
 - ✅ Role guards prevent unauthorized navigation (e.g., employee → /employees redirects)
 
 ## Demo Credentials (`/app/memory/test_credentials.md`)
-- Admin: `admin@northwind.co` / `demo1234`
-- HR: `hr@northwind.co` / `demo1234`
-- Employee: `employee@northwind.co` / `demo1234`
-- Manager (Employee + Manager designation): Employee tab + check manager-toggle → `manager@northwind.co` / `demo1234`
+- Admin: `admin@futurrizon.co` / `demo1234`
+- HR: `hr@futurrizon.co` / `demo1234`
+- Employee: `employee@futurrizon.co` / `demo1234`
+- Manager (Employee + Manager designation): Employee tab + check manager-toggle → `manager@futurrizon.co` / `demo1234`
 
 ## Test Status
 - Iteration 1: 100% pass (single role)
@@ -71,7 +70,6 @@ Added Admin / HR / Employee role-based access control.
 - Cosmetic Badge-in-`<p>` hydration warning in EmployeeDashboard — fixed
 
 ## P1 Backlog
-- Drag-and-drop on recruitment pipeline
 - Bulk multi-select on employees table
 - Real `react-day-picker` calendars for attendance/leave
 - Per-department drilldown reports

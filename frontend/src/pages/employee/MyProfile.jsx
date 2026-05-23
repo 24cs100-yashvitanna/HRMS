@@ -13,6 +13,8 @@ import { Badge } from "@/components/ui/badge";
 
 import { useAuthStore } from "@/store/authStore";
 import { EMPLOYEES } from "@/mock-data";
+import { usePeopleStore } from "@/store/peopleStore";
+import { getDirectReports, getReportingPath } from "@/utils/hierarchy";
 import { initials, formatDate, formatCurrency } from "@/utils/format";
 
 const DOCUMENTS = [
@@ -24,8 +26,12 @@ const DOCUMENTS = [
 
 export default function MyProfile() {
   const user = useAuthStore((s) => s.user);
-  const baseEmp = EMPLOYEES.find(e => e.id === user?.employeeId) || EMPLOYEES[8];
+  const employees = usePeopleStore((s) => s.employees);
+  const baseEmp = employees.find((e) => e.id === user?.employeeId) || EMPLOYEES[8];
   const me = { ...baseEmp, ...user, salary: baseEmp.salary, code: baseEmp.code };
+  const manager = me.reportingManagerId ? employees.find((employee) => employee.id === me.reportingManagerId) : null;
+  const directReports = getDirectReports(employees, me);
+  const reportingPath = getReportingPath(employees, me);
 
   const [editing, setEditing] = useState(false);
 
@@ -103,11 +109,12 @@ export default function MyProfile() {
                 ["Employee ID", me.code],
                 ["Designation", me.designation],
                 ["Department", me.department],
-                ["Manager", me.manager || "Maya Okonkwo"],
+                ["Manager", manager?.name || me.manager || "Maya Okonkwo"],
+                ["Reports to chain", reportingPath.length ? reportingPath.map((item) => item.name).join(" → ") : "—"],
                 ["Employment type", me.employmentType || "Full-time"],
                 ["Joined", formatDate(me.joinedAt)],
                 ["Annual salary", formatCurrency(me.salary)],
-                ["Currency", "USD"],
+                ["Currency", "INR"],
               ].map(([label, val]) => (
                 <div key={label}>
                   <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">{label}</div>

@@ -1,119 +1,296 @@
-import { Star, Target, TrendingUp, ClipboardCheck } from "lucide-react";
+import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
-
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
-import { StatCard } from "@/components/StatCard";
-import { StatusBadge } from "@/components/StatusBadge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
-import {
-  RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-} from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { useAuthStore, isManager } from "@/store/authStore";
+import { usePeopleStore } from "@/store/peopleStore";
+import { canAccessTeamTools } from "@/utils/hierarchy";
 
-import { PERFORMANCE, GOALS, REVIEW_CYCLE, KPI_CATEGORIES } from "@/mock-data";
-import { initials } from "@/utils/format";
+const DYNAMIC_PARAMS_DEFAULT = [
+  { id: 'quality', label: 'Quality of Work' },
+  { id: 'timeliness', label: 'Timeliness' },
+  { id: 'collaboration', label: 'Collaboration' },
+  { id: 'initiative', label: 'Initiative' },
+];
+
+// realistic dummy employees with history (month string, scores object)
+const INITIAL_EMPLOYEES = [
+  {
+    id: 'E1001', name: 'Asha Mehta', department: 'Engineering', manager: 'Ravi Kumar', experienceYears: 3.2,
+    history: [
+      { month: '2026-02', scores: { quality: 4, timeliness: 4, collaboration: 4, initiative: 3 }, comments: 'Solid delivery' },
+      { month: '2026-03', scores: { quality: 5, timeliness: 4, collaboration: 4, initiative: 4 }, comments: 'Great sprint' },
+    ],
+  },
+  {
+    id: 'E1002', name: 'Rahul Singh', department: 'Engineering', manager: 'Ravi Kumar', experienceYears: 1.3,
+    history: [
+      { month: '2026-02', scores: { quality: 0, timeliness: 3, collaboration: 3, initiative: 2 }, comments: 'NA for quality' },
+    ],
+  },
+  {
+    id: 'E2001', name: 'Priya Nair', department: 'HR', manager: 'Sunita Rao', experienceYears: 2.6,
+    history: [
+      { month: '2026-01', scores: { quality: 4, timeliness: 4, collaboration: 5, initiative: 4 }, comments: 'Consistent' },
+    ],
+  },
+];
+
+function avgExcludingZeros(values) {
+  const filtered = values.filter(v => v !== 0 && v != null);
+  if (filtered.length === 0) return 0;
+  return filtered.reduce((s, v) => s + v, 0) / filtered.length;
+}
+
+function periodMonthsForEmployee(expYears) {
+  return expYears > 2 ? 3 : 6; // quarterly for >2 years, half-yearly for <2 years
+}
 
 export default function Performance() {
-  const avgScore = (PERFORMANCE.reduce((s, p) => s + p.score, 0) / PERFORMANCE.length).toFixed(2);
-  const top = PERFORMANCE.slice().sort((a, b) => b.score - a.score)[0];
-  const goalsOnTrack = GOALS.filter(g => g.status === "On Track" || g.status === "Completed").length;
+  const [employees, setEmployees] = useState(INITIAL_EMPLOYEES);
+  const [params, setParams] = useState(DYNAMIC_PARAMS_DEFAULT);
+  const [selectedDept, setSelectedDept] = useState('All');
+  const [activeMonth] = useState('2026-04');
+  const [drafts, setDrafts] = useState({});
+  const [reminded, setReminded] = useState({});
+  const user = useAuthStore(state => state.user);
+  const userIsManager = isManager(user);
+  const isHRorAdmin = user?.role === 'hr' || user?.role === 'admin';
+  const peopleEmployees = usePeopleStore((state) => state.employees);
+  const canManageTeam = canAccessTeamTools(user, peopleEmployees);
+  const userCanEvaluate = userIsManager && canManageTeam;
 
-  const radarData = KPI_CATEGORIES.map((c, i) => ({
-    category: c,
-    Team: 3.6 + (i % 3) * 0.3,
-    Top: 4.3 + (i % 2) * 0.2,
-  }));
+  const departments = useMemo(() => ['All', ...Array.from(new Set(employees.map(e => e.department)))], [employees]);
+
+  // aggregated averages per department (current month average excluding 0)
+  const deptAverages = useMemo(() => {
+    const map = {};
+    employees.forEach(emp => {
+      const latest = emp.history.find(h => h.month === activeMonth);
+      const score = latest ? avgExcludingZeros(Object.values(latest.scores)) : 0;
+      map[emp.department] = map[emp.department] || { total: 0, count: 0 };
+      if (score > 0) { map[emp.department].total += score; map[emp.department].count += 1; }
+    });
+    return Object.keys(map).map(dep => ({ department: dep, avg: map[dep].count ? +(map[dep].total / map[dep].count).toFixed(2) : 0 }));
+  }, [employees, activeMonth]);
+
+  function handleParamAdd(label) {
+    if (!label) return;
+    setParams(p => [...p, { id: label.toLowerCase().replace(/\s+/g,'_'), label }]);
+  }
+
+  function saveDraft(empId, data) {
+    setDrafts(d => ({ ...d, [empId]: data }));
+    toast.success('Draft saved');
+  }
+
+  function submitEvaluation(empId) {
+    const data = drafts[empId];
+    if (!data) return toast.error('No evaluation to submit');
+    // validate ratings 0-5
+    const ratings = Object.values(data.scores || {});
+    const invalid = ratings.some(r => r < 0 || r > 5 || r == null);
+    if (invalid) return toast.error('Ratings must be between 0 and 5 (0 = N/A)');
+    setEmployees(list => list.map(emp => emp.id === empId ? { ...emp, history: [{ month: activeMonth, scores: data.scores, comments: data.comments }, ...emp.history] } : emp));
+    setDrafts(d => { const copy = { ...d }; delete copy[empId]; return copy; });
+    toast.success('Evaluation submitted');
+  }
+
+  function sendReminder(empId) {
+    setReminded(r => ({ ...r, [empId]: true }));
+    toast.success('Reminder sent');
+  }
+
+  function computeAggregatedForPeriod(emp) {
+    const months = periodMonthsForEmployee(emp.experienceYears);
+    const lastN = emp.history.slice(0, months);
+    // compute average excluding zeros across all params and months
+    const scores = [];
+    lastN.forEach(h => { Object.values(h.scores || {}).forEach(v => scores.push(v)); });
+    return +(avgExcludingZeros(scores)).toFixed(2);
+  }
+
+  // For managers, show only their direct reports in the Monthly Evaluation form
+  const filteredEmployees = useMemo(() => {
+    const byDept = employees.filter(e => selectedDept === 'All' ? true : e.department === selectedDept);
+    if (userCanEvaluate) {
+      return byDept.filter(emp => emp.manager === user?.name);
+    }
+    if (isHRorAdmin) return byDept;
+    // regular employees: show only themselves in forms (but forms hidden for regulars)
+    return byDept.filter(emp => emp.id === user?.employeeId);
+  }, [employees, selectedDept, user, userCanEvaluate, isHRorAdmin]);
 
   return (
     <div className="space-y-6" data-testid="performance-page">
       <div>
-        <p className="overline">Performance · Q1 2026 cycle</p>
-        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Performance management</h2>
-        <p className="text-sm text-muted-foreground mt-1">Track KPIs, goals and conduct fair, structured reviews.</p>
+        <p className="overline">Performance · Monthly evaluations</p>
+        <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Performance Management — HR</h2>
+        <p className="text-sm text-muted-foreground mt-1">Monthly manager evaluations, department-wise tracking, HR monitoring and history.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Avg team score" value={avgScore} hint="out of 5.00" icon={Star} accent="success" testId="perf-kpi-score" />
-        <StatCard label="Goals on track" value={`${goalsOnTrack}/${GOALS.length}`} hint="Q1 OKRs" icon={Target} accent="primary" testId="perf-kpi-goals" />
-        <StatCard label="Reviews complete" value="22/47" hint="manager phase" icon={ClipboardCheck} accent="accent" testId="perf-kpi-rev" />
-        <StatCard label="Top performer" value={top?.score.toFixed(1)} hint={top?.employee} icon={TrendingUp} accent="warning" testId="perf-kpi-top" />
-      </div>
-
-      <Tabs defaultValue="dashboard">
+      <Tabs defaultValue={isHRorAdmin ? "hr-dashboard" : userCanEvaluate ? "monthly-form" : "history"}>
         <TabsList className="bg-muted/50">
-          <TabsTrigger value="dashboard" data-testid="perf-tab-dash">Dashboard</TabsTrigger>
-          <TabsTrigger value="goals" data-testid="perf-tab-goals">Goals</TabsTrigger>
-          <TabsTrigger value="reviews" data-testid="perf-tab-rev">Reviews</TabsTrigger>
-          <TabsTrigger value="cycle" data-testid="perf-tab-cyc">Review cycle</TabsTrigger>
+          <TabsTrigger value="hr-dashboard">HR Dashboard</TabsTrigger>
+          {userCanEvaluate && <TabsTrigger value="monthly-form">Monthly Evaluation</TabsTrigger>}
+          <TabsTrigger value="history">Employee History</TabsTrigger>
+          {isHRorAdmin && <TabsTrigger value="monitor">HR Monitoring</TabsTrigger>}
+          <TabsTrigger value="cycle">Review Cycle</TabsTrigger>
+          {isHRorAdmin && <TabsTrigger value="params">Parameter Management</TabsTrigger>}
+          <TabsTrigger value="feedback">Feedback & Remarks</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="dashboard" className="mt-5 space-y-4">
+        <TabsContent value="hr-dashboard" className="mt-5 space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <Card className="lg:col-span-2 border-border rounded-xl shadow-none">
-              <CardHeader><CardTitle className="font-display text-base">KPI balance · Team vs Top performer</CardTitle></CardHeader>
+            <Card className="p-4">
+              <CardHeader>
+                <CardTitle className="text-base">Department averages ({activeMonth})</CardTitle>
+              </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={320}>
-                  <RadarChart data={radarData} outerRadius="75%">
-                    <PolarGrid stroke="hsl(var(--border))" />
-                    <PolarAngleAxis dataKey="category" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                    <PolarRadiusAxis angle={90} stroke="hsl(var(--muted-foreground))" fontSize={10} />
-                    <Radar dataKey="Team" stroke="hsl(var(--chart-1))" fill="hsl(var(--chart-1))" fillOpacity={0.25} />
-                    <Radar dataKey="Top" stroke="hsl(var(--chart-2))" fill="hsl(var(--chart-2))" fillOpacity={0.15} />
-                    <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
-                  </RadarChart>
-                </ResponsiveContainer>
+                <div style={{ height: 200 }}>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={deptAverages}>
+                      <XAxis dataKey="department" />
+                      <YAxis domain={[0,5]} />
+                      <Tooltip />
+                      <Bar dataKey="avg" fill="hsl(var(--accent))" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </CardContent>
             </Card>
 
-            <Card className="border-border rounded-xl shadow-none">
-              <CardHeader><CardTitle className="font-display text-base">Performance leaderboard</CardTitle></CardHeader>
-              <CardContent className="space-y-3">
-                {PERFORMANCE.slice().sort((a,b)=>b.score-a.score).slice(0,6).map((p, i) => (
-                  <div key={p.employeeId} className="flex items-center gap-3" data-testid={`leader-${p.employeeId}`}>
-                    <div className="w-6 font-mono text-xs text-muted-foreground">{String(i+1).padStart(2,'0')}</div>
-                    <Avatar className="h-9 w-9"><AvatarImage src={p.avatar} /><AvatarFallback>{initials(p.employee)}</AvatarFallback></Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{p.employee}</div>
-                      <div className="text-xs text-muted-foreground truncate">{p.title}</div>
-                    </div>
-                    <div className="font-display font-semibold">{p.score.toFixed(1)}</div>
-                  </div>
-                ))}
+            <Card className="p-4">
+              <CardHeader><CardTitle className="text-base">Pending vs Submitted</CardTitle></CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {filteredEmployees.map(emp => {
+                    const has = emp.history.some(h => h.month === activeMonth);
+                    return (
+                      <div key={emp.id} className="flex items-center justify-between">
+                        <div>
+                          <div className="font-medium">{emp.name}</div>
+                          <div className="text-xs text-muted-foreground">{emp.department} · {emp.manager}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {has ? <Badge>Submitted</Badge> : <Badge variant="outline">Pending</Badge>}
+                          {!has && <Button size="sm" onClick={() => sendReminder(emp.id)}>Remind</Button>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="p-4">
+              <CardHeader><CardTitle className="text-base">Quick stats</CardTitle></CardHeader>
+              <CardContent>
+                <div className="space-y-2 text-sm">
+                  <div>Employees: {employees.length}</div>
+                  <div>Departments: {departments.length - 1}</div>
+                  <div>Pending evaluations: {employees.filter(e => !e.history.find(h => h.month === activeMonth)).length}</div>
+                </div>
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
 
-          <Card className="border-border rounded-xl shadow-none">
-            <CardHeader><CardTitle className="font-display text-base">All team scores</CardTitle></CardHeader>
+        <TabsContent value="monthly-form" className="mt-5 space-y-4">
+          {!userCanEvaluate ? (
+            <Card>
+              <CardHeader><CardTitle>Access restricted</CardTitle></CardHeader>
+              <CardContent>
+                <div className="text-sm text-muted-foreground">Monthly evaluations can only be performed by reporting managers with direct reports. If you are a manager, ensure your team hierarchy is assigned in your profile.</div>
+              </CardContent>
+            </Card>
+          ) : (<React.Fragment>
+          <div className="flex items-center gap-3">
+            <label className="text-sm">Department</label>
+            <Select onValueChange={setSelectedDept} defaultValue={selectedDept}>
+              <SelectTrigger className="w-48"><SelectValue>{selectedDept}</SelectValue></SelectTrigger>
+              <SelectContent>
+                {departments.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <div className="ml-auto text-xs text-muted-foreground">Month: {activeMonth}</div>
+          </div>
+
+          {filteredEmployees.map(emp => (
+            <Card key={emp.id} className="border-border rounded-xl shadow-none">
+              <CardHeader>
+                <div className="flex justify-between w-full items-center">
+                  <div>
+                    <div className="font-medium">{emp.name} <span className="text-xs text-muted-foreground">{emp.id} · {emp.department}</span></div>
+                    <div className="text-xs text-muted-foreground">Manager: {emp.manager} · Exp: {emp.experienceYears} yrs</div>
+                  </div>
+                  <div className="text-sm">Avg (period): {computeAggregatedForPeriod(emp)} / 5</div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    {params.map(p => (
+                      <div key={p.id} className="flex items-center gap-3 mb-2">
+                        <label className="w-40 text-sm">{p.label}</label>
+                        <Input type="number" min={0} max={5} step={1} defaultValue={drafts[emp.id]?.scores?.[p.id] ?? emp.history.find(h=>h.month===activeMonth)?.scores?.[p.id] ?? ''} onChange={(e)=>{
+                          const v = e.target.value === '' ? null : Number(e.target.value);
+                          setDrafts(d => ({ ...d, [emp.id]: { ...(d[emp.id]||{}), scores: { ...(d[emp.id]?.scores||{}), [p.id]: v } } }));
+                        }} />
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <label className="text-sm">Strengths & improvements</label>
+                    <Textarea rows={5} placeholder="Strengths and improvement remarks" defaultValue={drafts[emp.id]?.comments ?? ''} onChange={(e)=>{
+                      const v = e.target.value;
+                      setDrafts(d => ({ ...d, [emp.id]: { ...(d[emp.id]||{}), comments: v } }));
+                    }} />
+                    <div className="flex justify-end gap-2 mt-3">
+                      <Button variant="outline" onClick={()=>saveDraft(emp.id, drafts[emp.id] ?? { scores: {}, comments: '' })}>Save Draft</Button>
+                      <Button onClick={()=>submitEvaluation(emp.id)}>Submit</Button>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-3 text-xs text-muted-foreground">Auto average excludes 0 (Not Applicable) ratings.</div>
+              </CardContent>
+            </Card>
+          ))}
+          </React.Fragment>
+          )}
+        </TabsContent>
+
+        <TabsContent value="history" className="mt-5">
+          <Card>
+            <CardHeader><CardTitle>Employee Performance History</CardTitle></CardHeader>
             <CardContent>
-              <Table className="data-table">
+              <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Employee</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Score</TableHead>
-                    <TableHead>Goals</TableHead>
-                    <TableHead>Rating</TableHead>
+                    <TableHead>Month</TableHead>
+                    <TableHead>Average</TableHead>
+                    <TableHead>Comments</TableHead>
+                    <TableHead>Period Calc</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {PERFORMANCE.slice(0, 12).map(p => (
-                    <TableRow key={p.employeeId}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8"><AvatarImage src={p.avatar} /><AvatarFallback>{initials(p.employee)}</AvatarFallback></Avatar>
-                          <span className="font-medium text-sm">{p.employee}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">{p.department}</TableCell>
-                      <TableCell className="font-mono text-sm">{p.score.toFixed(1)} / 5</TableCell>
-                      <TableCell className="text-sm">{p.goalsCompleted}/{p.goalsTotal}</TableCell>
-                      <TableCell><StatusBadge status={p.rating} /></TableCell>
+                  {employees.flatMap(emp => emp.history.map(h => ({ emp, h }))).map(({ emp, h }) => (
+                    <TableRow key={`${emp.id}-${h.month}`}>
+                      <TableCell>{emp.name}</TableCell>
+                      <TableCell className="text-sm">{h.month}</TableCell>
+                      <TableCell>{avgExcludingZeros(Object.values(h.scores)).toFixed(2)} / 5</TableCell>
+                      <TableCell className="text-sm">{h.comments}</TableCell>
+                      <TableCell>{computeAggregatedForPeriod(emp)} / 5</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -122,77 +299,111 @@ export default function Performance() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="goals" className="mt-5 space-y-3">
-          {GOALS.map(g => (
-            <Card key={g.id} className="border-border rounded-xl shadow-none" data-testid={`goal-${g.id}`}>
-              <CardContent className="p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="font-display font-semibold">{g.title}</div>
-                    <div className="text-xs text-muted-foreground mt-1">Owner: {g.owner} · {g.quarter} · Due {g.dueDate}</div>
-                  </div>
-                  <StatusBadge status={g.status} />
-                </div>
-                <div className="mt-4">
-                  <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="text-muted-foreground">Progress</span>
-                    <span className="font-semibold">{g.progress}%</span>
-                  </div>
-                  <Progress value={g.progress} className="h-2" />
+        <TabsContent value="monitor" className="mt-5">
+          {!isHRorAdmin ? (
+            <Card>
+              <CardHeader><CardTitle>Access restricted</CardTitle></CardHeader>
+              <CardContent>
+                <div className="text-sm text-muted-foreground">HR Monitoring and reminders are available to HR and Admin roles only.</div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader><CardTitle>HR Monitoring & Reminders</CardTitle></CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {employees.map(emp => {
+                    const submitted = emp.history.some(h => h.month === activeMonth);
+                    return (
+                      <div key={emp.id} className="flex items-center justify-between">
+                        <div>
+                          <div className="font-medium">{emp.name} <span className="text-xs text-muted-foreground">{emp.department}</span></div>
+                          <div className="text-xs text-muted-foreground">Last submission: {emp.history[0]?.month ?? '—'}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="text-sm">{submitted ? 'Submitted' : 'Pending'}</div>
+                          <Button size="sm" onClick={() => { sendReminder(emp.id); }}>Send Reminder</Button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
-          ))}
-        </TabsContent>
-
-        <TabsContent value="reviews" className="mt-5">
-          <Card className="border-border rounded-xl shadow-none max-w-2xl">
-            <CardHeader>
-              <CardTitle className="font-display text-base">Quarterly review · Q1 2026</CardTitle>
-              <p className="text-xs text-muted-foreground">Provide concrete feedback grounded in observations.</p>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              {["Strengths & wins this quarter", "Areas for growth", "Goals for next quarter"].map((label, i) => (
-                <div key={label} className="space-y-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
-                  <Textarea rows={3} placeholder="Be specific. Use examples." data-testid={`review-${i}`} />
-                </div>
-              ))}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Overall rating</label>
-                <div className="flex items-center gap-2">
-                  {["Needs Improvement", "Meets", "Exceeds", "Outstanding"].map(r => (
-                    <button key={r} className="px-3 py-1.5 text-xs font-medium rounded border border-border hover:border-accent hover:text-accent transition-colors" data-testid={`rating-${r}`}>{r}</button>
-                  ))}
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline">Save draft</Button>
-                <Button onClick={() => toast.success("Review submitted")} data-testid="submit-review">Submit review</Button>
-              </div>
-            </CardContent>
-          </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="cycle" className="mt-5">
-          <Card className="border-border rounded-xl shadow-none">
-            <CardHeader><CardTitle className="font-display text-base">Review cycle progress</CardTitle></CardHeader>
-            <CardContent className="space-y-5">
-              {REVIEW_CYCLE.map(c => (
-                <div key={c.phase}>
-                  <div className="flex justify-between text-sm">
-                    <div>
-                      <div className="font-medium">{c.phase}</div>
-                      <div className="text-xs text-muted-foreground">Due {c.deadline}</div>
-                    </div>
-                    <div className="font-mono">{c.complete} / {c.total}</div>
-                  </div>
-                  <Progress value={(c.complete / c.total) * 100} className="h-2 mt-2" />
-                </div>
-              ))}
+          <Card>
+            <CardHeader><CardTitle>Review Cycle Tracking</CardTitle></CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>Monthly evaluations collected for active month: {activeMonth}</div>
+                <div>Quarterly/Half-yearly aggregation rules:</div>
+                <ul className="list-disc pl-6 text-sm text-muted-foreground">
+                  <li>Employees &gt; 2 years: quarterly (last 3 months averaged excluding N/A)</li>
+                  <li>Employees &lt;= 2 years: half-yearly (last 6 months averaged excluding N/A)</li>
+                </ul>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="params" className="mt-5">
+          {!isHRorAdmin ? (
+            <Card>
+              <CardHeader><CardTitle>Access restricted</CardTitle></CardHeader>
+              <CardContent>
+                <div className="text-sm text-muted-foreground">Parameter management is available to HR and Admin only.</div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader><CardTitle>Dynamic Parameter Management</CardTitle></CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {params.map(p => (
+                    <div key={p.id} className="flex items-center justify-between">
+                      <div>{p.label}</div>
+                      <div className="text-xs text-muted-foreground">id: {p.id}</div>
+                    </div>
+                  ))}
+                  <div className="flex gap-2 mt-3">
+                    <Input placeholder="New parameter label" id="new-param" />
+                    <Button onClick={() => {
+                      const el = document.getElementById('new-param');
+                      if (!el) return;
+                      const v = el.value.trim(); if (!v) return; handleParamAdd(v); el.value = '';
+                    }}>Add</Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="feedback" className="mt-5">
+          <Card>
+            <CardHeader><CardTitle>Feedback & Remarks</CardTitle></CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {employees.flatMap(e => e.history.map(h => ({ emp: e, h }))).map(({ emp, h }, i) => (
+                  <div key={`${emp.id}-${i}`} className="p-3 border rounded">
+                    <div className="flex justify-between">
+                      <div className="font-medium">{emp.name} · {h.month}</div>
+                      <div className="text-xs text-muted-foreground">Avg: {avgExcludingZeros(Object.values(h.scores)).toFixed(2)}</div>
+                    </div>
+                    <div className="text-sm mt-2">{h.comments}</div>
+                    <div className="flex justify-end mt-2">
+                      <Button size="sm" onClick={() => toast.success('Shared with employee')}>Share with employee</Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
       </Tabs>
     </div>
   );

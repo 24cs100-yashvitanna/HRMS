@@ -9,7 +9,7 @@ import {
 } from "recharts";
 
 import {
-  MONTHLY_ATTENDANCE_TREND, PAYROLL_TREND, LEAVE_TREND, HIRING_FUNNEL, DEPARTMENTS,
+  MONTHLY_ATTENDANCE_TREND, PAYROLL_TREND, LEAVE_TREND, DEPARTMENTS,
 } from "@/mock-data";
 import { formatCurrency } from "@/utils/format";
 
@@ -18,7 +18,6 @@ const CHART_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--c
 const REPORTS = [
   { id: "att-monthly", title: "Monthly attendance report", subtitle: "Updated weekly", category: "Attendance" },
   { id: "pay-yearly", title: "Annual payroll summary", subtitle: "Fiscal year 2025", category: "Payroll" },
-  { id: "hir-funnel", title: "Hiring funnel breakdown", subtitle: "Per role & source", category: "Recruitment" },
   { id: "leave-quart", title: "Quarterly leave report", subtitle: "By department", category: "Leave" },
   { id: "headcount", title: "Headcount by department", subtitle: "All locations", category: "Employees" },
   { id: "compliance", title: "Compliance audit report", subtitle: "Q4 2025", category: "Compliance" },
@@ -69,7 +68,7 @@ export default function Reports() {
               <LineChart data={PAYROLL_TREND}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `₹${(v/1000).toFixed(0)}k`} />
                 <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} formatter={(v) => formatCurrency(v)} />
                 <Line type="monotone" dataKey="gross" stroke="hsl(var(--chart-1))" strokeWidth={2.5} dot={{ r: 3 }} />
                 <Line type="monotone" dataKey="net" stroke="hsl(var(--chart-2))" strokeWidth={2.5} dot={{ r: 3 }} />

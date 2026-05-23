@@ -76,15 +76,15 @@ export default function Login() {
   return (
     <div className="animate-fade-in">
       <div className="lg:hidden mb-6 flex items-center gap-3">
-        <div className="h-10 w-10 rounded-md bg-primary flex items-center justify-center font-display font-bold text-primary-foreground">N</div>
+        <div className="h-10 w-10 rounded-md bg-primary flex items-center justify-center font-display font-bold text-primary-foreground">F</div>
         <div>
-          <div className="font-display text-lg font-semibold">Northwind HR</div>
+          <div className="font-display text-lg font-semibold">Futurrizon HR</div>
           <div className="overline">Enterprise HRMS</div>
         </div>
       </div>
 
       <p className="overline mb-2">Sign in · Role-based access</p>
-      <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Welcome to Northwind.</h1>
+      <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Welcome to Futurrizon.</h1>
       <p className="text-sm text-muted-foreground mt-2">Choose your role to sign in to the demo workspace.</p>
 
       <Tabs value={role} onValueChange={handleRoleChange} className="mt-6">
@@ -158,9 +158,6 @@ export default function Login() {
           {loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Signing in…</> : `Sign in as ${ROLE_META[role].title}`}
         </Button>
 
-        <div className="text-xs text-center text-muted-foreground bg-muted/50 border border-border rounded-md p-3">
-          <span className="font-semibold text-foreground">Demo:</span> pre-filled credentials change per role · password is <span className="font-mono">demo1234</span>
-        </div>
       </form>
     </div>
   );

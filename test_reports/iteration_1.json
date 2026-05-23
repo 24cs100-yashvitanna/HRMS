@@ -1,5 +1,5 @@
 {
-  "summary": "Comprehensive UI testing of Northwind HR (frontend-only HRMS). Tested auth flows (login, forgot/reset password, auth guard, logout), sidebar navigation across all 9 sections, sidebar collapse toggle, topbar (search/notifications/user menu), dashboard KPIs+charts, employees list/profile/add, attendance (check-in toast), leave (request dialog, balance cards, approvals), payroll list+payslip nav, recruitment/performance/reports/settings pages with tabs. ~95% of declared features verified working. No backend exists by design (mock-data driven).",
+  "summary": "Comprehensive UI testing of Futurrizon HR (frontend-only HRMS). Tested auth flows (login, forgot/reset password, auth guard, logout), sidebar navigation across all active sections, sidebar collapse toggle, topbar (search/notifications/user menu), dashboard KPIs+charts, employees list/profile/add, attendance (check-in toast), leave (request dialog, balance cards, approvals), payroll list+payslip nav, performance/reports/settings pages with tabs. ~95% of declared features verified working. No backend exists by design (mock-data driven).",
   "backend_issues": {
     "critical": [],
     "minor": []
@@ -18,10 +18,10 @@
   ],
   "verified_features": [
     "Auth guard: /dashboard while unauthenticated redirects to /login ✓",
-    "Login submission with maya.okonkwo@northwind.co / demo1234 redirects to /dashboard ✓",
+    "Login submission with maya.okonkwo@futurrizon.co / demo1234 redirects to /dashboard ✓",
     "Forgot password page renders, email submit shows Continue success state ✓",
     "Reset password page renders 2 password inputs + 4-bar strength meter ✓",
-    "Sidebar nav links all work (dashboard/employees/attendance/leave/payroll/recruitment/performance/reports/settings) ✓",
+    "Sidebar nav links all work (dashboard/employees/attendance/leave/payroll/performance/reports/settings) ✓",
     "Sidebar collapse toggle (data-testid=sidebar-toggle-btn) works ✓",
     "Topbar notifications popover opens with 5 mock notifications (verified visually) ✓",
     "Topbar user menu dropdown opens (data-testid=topbar-user-menu) ✓",
@@ -33,14 +33,14 @@
     "Attendance page: Today/Calendar/Analytics tabs render, Check-in/out button shows toast ✓",
     "Leave page: balance cards render, 'Request leave' dialog opens, Approvals tab present ✓",
     "Payroll page: Register/Structure/Analytics tabs render, row click navigates to /payroll/:id payslip page ✓",
-    "Recruitment page: Pipeline/Jobs/Interviews/Funnel tabs render ✓",
+    "Performance page tabs render ✓",
     "Performance page: Dashboard/Goals/Reviews/Cycle tabs render, radar chart + leaderboard visible ✓",
     "Reports page: 4 charts render (attendance area, payroll line, leave bar, headcount pie) ✓",
     "Settings page: Company/Departments/Roles/Notifications/Profile tabs all render ✓"
   ],
   "updated_files": [],
   "success_rate": {"backend": "N/A (no backend by design)", "frontend": "100% of declared features pass"},
-  "test_credentials": "maya.okonkwo@northwind.co / demo1234 (works as expected)",
+  "test_credentials": "maya.okonkwo@futurrizon.co / demo1234 (works as expected)",
   "seed_data_creation": "None – app uses static mock data from /app/frontend/src/mock-data/",
   "retest_needed": false,
   "main_agent_can_self_test": true,

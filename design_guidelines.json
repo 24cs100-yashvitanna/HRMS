@@ -105,7 +105,7 @@
     "1. Initialize a React app with Tailwind CSS and Radix UI (shadcn).",
     "2. Setup Lucide React for all iconography.",
     "3. Apply the HSL tokens exactly as specified in this JSON to the global CSS file to overwrite default Shadcn themes. Use Outfit and Manrope fonts.",
-    "4. Configure React Router for all requested modules: Auth, Dashboard, Employee Management, Attendance, Leave, Payroll, Recruitment, Performance, Reports, Settings.",
+    "4. Configure React Router for all requested modules: Auth, Dashboard, Employee Management, Attendance, Leave, Payroll, Performance, Reports, Settings.",
     "5. Build standard layout: Collapsible Sidebar + Top Navbar with Breadcrumbs. Add routing shell.",
     "6. Build purely visual Auth flow. Use one of the auth_hero images for a split-screen login layout.",
     "7. Implement dummy data stores (Zustand) with the provided avatar images for 30-50 employees.",

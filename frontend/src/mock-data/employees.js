@@ -59,7 +59,7 @@ function seededRandom(seed) {
 
 const pick = (arr, i) => arr[Math.floor(seededRandom(i) * arr.length)];
 
-export const EMPLOYEES = Array.from({ length: 47 }).map((_, i) => {
+const RAW_EMPLOYEES = Array.from({ length: 47 }).map((_, i) => {
   const seed = i + 1;
   const first = pick(FIRST, seed * 3 + 11);
   const last = pick(LAST, seed * 5 + 7);
@@ -75,7 +75,7 @@ export const EMPLOYEES = Array.from({ length: 47 }).map((_, i) => {
     name: `${first} ${last}`,
     firstName: first,
     lastName: last,
-    email: `${first}.${last}`.toLowerCase().replace(/[^a-z.]/g, '') + "@northwind.co",
+    email: `${first}.${last}`.toLowerCase().replace(/[^a-z.]/g, '') + "@futurrizon.co",
     phone: `+1 (415) ${100 + Math.floor(seededRandom(seed + 500) * 899)}-${1000 + Math.floor(seededRandom(seed + 600) * 8999)}`,
     avatar: AVATARS[i % AVATARS.length],
     department: dept.name,
@@ -88,8 +88,80 @@ export const EMPLOYEES = Array.from({ length: 47 }).map((_, i) => {
     birthday: `${1985 + Math.floor(seededRandom(seed + 700) * 15)}-${String(1 + Math.floor(seededRandom(seed + 800) * 12)).padStart(2,'0')}-${String(1 + Math.floor(seededRandom(seed + 900) * 27)).padStart(2,'0')}`,
     status: pick(STATUSES, seed + 41),
     salary,
-    currency: "USD",
+    currency: "INR",
     skills: ["Communication", "Leadership", "Strategy", "React", "Figma", "SQL"].filter((_, k) => seededRandom(seed + k * 13) > 0.55).slice(0, 4),
+  };
+});
+
+const REPORTING_MANAGER_INDEX = {
+  1: 0,
+  3: 0,
+  4: 1,
+  5: 1,
+  6: 0,
+  7: 6,
+  8: 6,
+  9: 3,
+  10: 3,
+  11: 10,
+  12: 10,
+  13: 1,
+  14: 13,
+  15: 13,
+  16: 13,
+  17: 13,
+  18: 13,
+  19: 13,
+  20: 13,
+  21: 10,
+  22: 13,
+  23: 13,
+  24: 6,
+  25: 6,
+  26: 6,
+  27: 1,
+  28: 1,
+  29: 3,
+  30: 3,
+  31: 13,
+  32: 13,
+  33: 13,
+  34: 10,
+  35: 10,
+  36: 6,
+  37: 6,
+  38: 13,
+  39: 13,
+  40: 13,
+  41: 1,
+  42: 1,
+  43: 3,
+  44: 3,
+  45: 13,
+  46: 13,
+};
+
+const ROLE_BY_INDEX = {
+  0: "admin",
+  1: "hr",
+  3: "hr",
+  6: "employee",
+  10: "employee",
+  13: "employee",
+};
+
+export const EMPLOYEES = RAW_EMPLOYEES.map((employee, index) => {
+  const managerIndex = REPORTING_MANAGER_INDEX[index];
+  const managerRecord = managerIndex == null ? null : RAW_EMPLOYEES[managerIndex];
+  const isManager = /manager|lead|head/i.test(employee.title);
+
+  return {
+    ...employee,
+    designation: employee.title,
+    isManager,
+    role: ROLE_BY_INDEX[index] || "employee",
+    reportingManagerId: managerRecord?.id || null,
+    reportingManagerName: managerRecord?.name || null,
   };
 });
 
@@ -102,5 +174,5 @@ export const CURRENT_USER = {
   department: "People Ops",
   departmentId: "people",
   role: "Administrator",
-  email: "maya.okonkwo@northwind.co",
+  email: "maya.okonkwo@futurrizon.co",
 };

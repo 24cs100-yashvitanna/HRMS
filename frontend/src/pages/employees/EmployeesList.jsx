@@ -16,11 +16,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EmployeeCard } from "@/pages/employees/_EmployeeCard";
-import { EMPLOYEES, DEPARTMENTS } from "@/mock-data";
+import { DEPARTMENTS } from "@/mock-data";
+import { usePeopleStore } from "@/store/peopleStore";
 import { initials, formatCurrency } from "@/utils/format";
 
 export default function EmployeesList() {
   const navigate = useNavigate();
+  const employees = usePeopleStore((s) => s.employees);
   const [view, setView] = useState("table");
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("all");
@@ -29,13 +31,13 @@ export default function EmployeesList() {
   const pageSize = 10;
 
   const filtered = useMemo(() => {
-    return EMPLOYEES.filter((e) => {
+    return employees.filter((e) => {
       if (search && !`${e.name} ${e.email} ${e.title}`.toLowerCase().includes(search.toLowerCase())) return false;
       if (dept !== "all" && e.departmentId !== dept) return false;
       if (status !== "all" && e.status !== status) return false;
       return true;
     });
-  }, [search, dept, status]);
+  }, [employees, search, dept, status]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -44,7 +46,7 @@ export default function EmployeesList() {
     <div className="space-y-6" data-testid="employees-page">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="overline">People · {filtered.length} of {EMPLOYEES.length}</p>
+          <p className="overline">People · {filtered.length} of {employees.length}</p>
           <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">Employee directory</h2>
           <p className="text-sm text-muted-foreground mt-1">Search, filter and manage your team in one place.</p>
         </div>

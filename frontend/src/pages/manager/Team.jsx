@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Users, CheckCircle2, Clock, Calendar, Check, X, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
@@ -15,26 +15,38 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 
-import { EMPLOYEES, ATTENDANCE, LEAVE_REQUESTS } from "@/mock-data";
+import { ATTENDANCE } from "@/mock-data";
 import { useAuthStore } from "@/store/authStore";
+import { usePeopleStore } from "@/store/peopleStore";
+import { scopeEmployeesToHierarchy, getDirectReports } from "@/utils/hierarchy";
+import { useLeaveWorkflowStore } from "@/store/leaveWorkflowStore";
+import { resolveActorFromUser, getApprovalStageLabel, getPendingApproverName } from "@/utils/leaveWorkflow";
 import { initials, formatDate } from "@/utils/format";
 
 export default function Team() {
   const user = useAuthStore((s) => s.user);
+  const employees = usePeopleStore((s) => s.employees);
+  const requests = useLeaveWorkflowStore((s) => s.requests);
+  const approveLeaveRequest = useLeaveWorkflowStore((s) => s.approveLeaveRequest);
+  const rejectLeaveRequest = useLeaveWorkflowStore((s) => s.rejectLeaveRequest);
+  const hydrateFromHierarchy = useLeaveWorkflowStore((s) => s.hydrateFromHierarchy);
   const navigate = useNavigate();
   const [approveOpen, setApproveOpen] = useState(false);
   const [target, setTarget] = useState(null);
   const [comment, setComment] = useState("");
+  const actor = useMemo(() => resolveActorFromUser(user, employees), [user, employees]);
 
-  // Simulated team: same department as the logged-in user
-  const team = useMemo(() => EMPLOYEES.filter(e => e.departmentId === user?.departmentId).slice(0, 10), [user]);
+  useEffect(() => {
+    if (employees.length) hydrateFromHierarchy(employees);
+  }, [employees, hydrateFromHierarchy]);
+
+  const team = useMemo(() => scopeEmployeesToHierarchy(employees, user), [employees, user]);
+  const directReports = useMemo(() => getDirectReports(employees, user), [employees, user]);
   const teamIds = team.map(t => t.id);
 
   const today = new Date().toISOString().slice(0, 10);
   const todayAtt = ATTENDANCE.filter(a => a.date === today && teamIds.includes(a.employeeId));
-  const pendingLeaves = LEAVE_REQUESTS.filter(r => r.status === "Pending");
-  // Treat all pending leaves as belonging to this team for the demo
-  const teamLeaves = pendingLeaves.slice(0, 6);
+  const teamLeaves = requests.filter((request) => request.status === "Pending" && request.pendingApproverId === actor?.id && teamIds.includes(request.employeeId));
 
   const present = todayAtt.filter(r => r.status === "Present" || r.status === "Remote").length;
   const late = todayAtt.filter(r => r.status === "Late").length;
@@ -42,9 +54,20 @@ export default function Team() {
 
   const openApprove = (req, action) => { setTarget({ req, action }); setApproveOpen(true); setComment(""); };
   const confirm = () => {
-    toast.success(target.action === "approve" ? "Leave approved" : "Leave rejected", {
-      description: comment ? `Comment: ${comment}` : target.req.employeeName,
-    });
+    if (!actor) {
+      toast.error("Approver profile not found in hierarchy.");
+      setApproveOpen(false);
+      return;
+    }
+    const updated = target.action === "approve"
+      ? approveLeaveRequest({ requestId: target.req.id, actor, comment })
+      : rejectLeaveRequest({ requestId: target.req.id, actor, comment });
+    if (updated) {
+      const description = target.action === "approve"
+        ? updated.status === "Approved" ? "Request completed" : `Forwarded to ${getPendingApproverName(updated, employees)}`
+        : comment || "Rejected";
+      toast.success(target.action === "approve" ? "Leave approved" : "Leave rejected", { description });
+    }
     setApproveOpen(false);
   };
 
@@ -53,7 +76,7 @@ export default function Team() {
       <div>
         <p className="overline">Manager · Team operations</p>
         <h2 className="font-display text-3xl font-semibold tracking-tight mt-1">My team</h2>
-        <p className="text-sm text-muted-foreground mt-1">{user?.department} · {team.length} direct & extended reports</p>
+        <p className="text-sm text-muted-foreground mt-1">{user?.department} · {directReports.length} direct reports · {team.length} people in scope</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -158,6 +181,7 @@ export default function Team() {
               <div className="flex-1 min-w-[200px]">
                 <div className="font-medium">{r.employeeName} · <span className="text-muted-foreground font-normal">{r.type}</span></div>
                 <div className="text-xs text-muted-foreground">{formatDate(r.startDate)} → {formatDate(r.endDate)} · {r.days} day{r.days>1?'s':''} · {r.reason}</div>
+                <div className="text-[11px] text-muted-foreground mt-1">{getApprovalStageLabel(r, employees)}</div>
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={() => openApprove(r, "reject")} data-testid={`team-reject-${r.id}`}><X className="h-4 w-4 mr-1" /> Reject</Button>

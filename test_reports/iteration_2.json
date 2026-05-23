@@ -1,5 +1,5 @@
 {
-  "summary": "Frontend-only role-based login testing (Iteration 2 of Northwind HR). Verified all declared features across Admin / HR / Employee / Manager roles: login page role tabs + email pre-fill + manager-toggle, role badges in sidebar (ADMIN/HR/EMPLOYEE/MANAGER), role-filtered sidebar items, role guards (HR & Employee redirected from forbidden routes to /dashboard), new pages (Departments/Designations/Policies/Announcements/Onboarding/MyProfile/Team) render, role-aware existing pages (Dashboard/Attendance/Leave/Payroll) render correct UI per role, topbar 'Add Employee' visible only for admin/hr, and logout works for all roles. Total 78/79 automated checks passed initially. Found and FIXED 1 critical bug: Leave.jsx was crashing for ALL roles due to missing `useAuthStore` import. After fix, all 79/79 checks pass.",
+  "summary": "Frontend-only role-based login testing (Iteration 2 of Futurrizon HR). Verified all declared features across Admin / HR / Employee / Manager roles: login page role tabs + email pre-fill + manager-toggle, role badges in sidebar (ADMIN/HR/EMPLOYEE/MANAGER), role-filtered sidebar items, role guards (HR & Employee redirected from forbidden routes to /dashboard), new pages (Departments/Designations/Policies/Announcements/Onboarding/MyProfile/Team) render, role-aware existing pages (Dashboard/Attendance/Leave/Payroll) render correct UI per role, topbar 'Add Employee' visible only for admin/hr, and logout works for all roles. Total 78/79 automated checks passed initially. Found and FIXED 1 critical bug: Leave.jsx was crashing for ALL roles due to missing `useAuthStore` import. After fix, all 79/79 checks pass.",
   "backend_issues": {"critical": [], "minor": []},
   "frontend_issues": {
     "ui_bugs": [],
@@ -40,7 +40,7 @@
     "/app/frontend/src/pages/leave/Leave.jsx (added missing `useAuthStore` import)"
   ],
   "success_rate": {"backend": "N/A (no backend by design)", "frontend": "100% (79/79) after fixing 1 missing-import bug"},
-  "test_credentials": "Admin: admin@northwind.co / demo1234 | HR: hr@northwind.co / demo1234 | Employee: employee@northwind.co / demo1234 | Manager: Employee tab + check manager-toggle → manager@northwind.co / demo1234. All work.",
+  "test_credentials": "Admin: admin@futurrizon.co / demo1234 | HR: hr@futurrizon.co / demo1234 | Employee: employee@futurrizon.co / demo1234 | Manager: Employee tab + check manager-toggle → manager@futurrizon.co / demo1234. All work.",
   "seed_data_creation": "None — app uses static mock data.",
   "retest_needed": false,
   "main_agent_can_self_test": true,

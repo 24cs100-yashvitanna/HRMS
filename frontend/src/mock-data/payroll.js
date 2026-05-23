@@ -48,7 +48,7 @@ export const SALARY_STRUCTURE = [
   { component: "Base Salary", type: "Earning", percent: "—", note: "Fixed monthly base" },
   { component: "Performance Bonus", type: "Earning", percent: "Up to 15%", note: "Quarterly, performance-based" },
   { component: "Housing Allowance", type: "Earning", percent: "10%", note: "Of base salary" },
-  { component: "Transport", type: "Earning", percent: "Flat $250", note: "Monthly transport stipend" },
+  { component: "Transport", type: "Earning", percent: "Flat ₹250", note: "Monthly transport stipend" },
   { component: "Income Tax", type: "Deduction", percent: "22%", note: "Federal income tax" },
   { component: "Health Insurance", type: "Deduction", percent: "4%", note: "Group health plan" },
   { component: "Retirement (401k)", type: "Deduction", percent: "5%", note: "Employer-matched up to 4%" },
