@@ -3,6 +3,8 @@ import { useAuthStore } from "@/store/authStore";
 
 export default function AuthLayout() {
   const isAuth = useAuthStore((s) => s.isAuthenticated);
+  const isAuthLoading = useAuthStore((s) => s.isAuthLoading);
+  if (isAuthLoading) return null;
   if (isAuth) return <Navigate to="/dashboard" replace />;
 
   return (

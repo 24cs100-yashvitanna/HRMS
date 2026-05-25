@@ -54,14 +54,21 @@ export default function Login() {
     values: { email: account.email, password: "demo1234" },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     setLoading(true);
-    setTimeout(() => {
+
+    try {
       const accountKey = role === "employee" && useManagerAccount ? "manager" : role;
-      login({ role, email: data.email, accountKey });
+      await login({ email: data.email, password: data.password, role, accountKey });
       toast.success(`Welcome, ${account.name}`, { description: `Signed in as ${ROLE_META[role].title}` });
       navigate("/dashboard");
-    }, 600);
+    } catch (error) {
+      toast.error("Unable to sign in", {
+        description: error?.response?.data?.message || "Check your email and password, then try again.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleRoleChange = (val) => {

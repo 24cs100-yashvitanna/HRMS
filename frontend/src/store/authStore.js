@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { authApiService } from "@/services/authApiService";
+import { clearStoredToken, getStoredToken, setStoredToken } from "@/services/apiClient";
 import { employeeService } from "@/services/employeeService";
 
 const CURRENT_USER = employeeService.getCurrentUser();
@@ -99,22 +101,78 @@ export const MANAGER_DESIGNATIONS = ["Team Lead", "Engineering Manager", "Manage
 
 export const isManager = (user) => !!user && MANAGER_DESIGNATIONS.includes(user.designation);
 
+const normalizeBackendUser = (employee) => ({
+  email: employee.email,
+  name: employee.name,
+  role: employee.role || "employee",
+  title: employee.role || "Employee",
+  designation: employee.role || "Employee",
+  department: "HRMS",
+  departmentId: "hrms",
+  avatar: CURRENT_USER.avatar,
+  phone: "",
+  location: "",
+  employeeId: employee.id,
+  createdAt: employee.createdAt,
+});
+
 export const useAuthStore = create(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       isAuthenticated: false,
+      isAuthLoading: false,
+      token: getStoredToken(),
       // role can be "admin" | "hr" | "employee"
-      login: ({ role = "admin", email, accountKey } = {}) => {
-        // accountKey overrides role - choose explicit demo account
-        const account = (accountKey && DEMO_ACCOUNTS[accountKey]) || DEMO_ACCOUNTS[role] || DEMO_ACCOUNTS.admin;
+      login: async ({ email, password } = {}) => {
+        const result = await authApiService.login({ email, password });
+        setStoredToken(result.token);
         set({
-          user: { ...account, email: email || account.email },
+          user: normalizeBackendUser(result.employee),
+          token: result.token,
           isAuthenticated: true,
         });
       },
-      logout: () => set({ user: null, isAuthenticated: false }),
+      restoreSession: async () => {
+        const token = getStoredToken();
+
+        if (!token) {
+          set({ user: null, token: null, isAuthenticated: false, isAuthLoading: false });
+          return;
+        }
+
+        set({ isAuthLoading: true, token });
+
+        try {
+          const employee = await authApiService.getCurrentUser();
+          set({
+            user: normalizeBackendUser(employee),
+            token,
+            isAuthenticated: true,
+            isAuthLoading: false,
+          });
+        } catch (error) {
+          clearStoredToken();
+          set({
+            user: null,
+            token: null,
+            isAuthenticated: false,
+            isAuthLoading: false,
+          });
+        }
+      },
+      logout: () => {
+        clearStoredToken();
+        set({ user: null, token: null, isAuthenticated: false, isAuthLoading: false });
+      },
     }),
-    { name: "nw-auth" }
+    {
+      name: "nw-auth",
+      partialize: (state) => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+        token: state.token,
+      }),
+    }
   )
 );

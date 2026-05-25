@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import AppLayout from "@/layouts/AppLayout";
@@ -30,7 +31,9 @@ import Team from "@/pages/manager/Team";
 
 function RequireAuth() {
 	const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+	const isAuthLoading = useAuthStore((state) => state.isAuthLoading);
 
+	if (isAuthLoading) return null;
 	if (!isAuthenticated) return <Navigate to="/login" replace />;
 	return <AppLayout />;
 }
@@ -67,6 +70,12 @@ function PerformanceRoute({ children }) {
 }
 
 export default function App() {
+	const restoreSession = useAuthStore((state) => state.restoreSession);
+
+	useEffect(() => {
+		restoreSession();
+	}, [restoreSession]);
+
 	return (
 		<BrowserRouter>
 			<Routes>
