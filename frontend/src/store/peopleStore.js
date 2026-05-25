@@ -106,6 +106,12 @@ export const usePeopleStore = create(
           email: localEmployee.email,
           password: input.password || DEFAULT_EMPLOYEE_PASSWORD,
           role: localEmployee.role,
+          department: localEmployee.department,
+          phone: localEmployee.phone,
+          designation: localEmployee.designation,
+          avatar: localEmployee.avatar,
+          joiningDate: localEmployee.joinedAt,
+          status: localEmployee.status,
         }, localEmployee);
 
         const created = {
@@ -129,6 +135,12 @@ export const usePeopleStore = create(
         if (updates.email !== undefined) backendUpdates.email = updates.email;
         if (updates.role !== undefined) backendUpdates.role = updates.role;
         if (updates.password !== undefined) backendUpdates.password = updates.password;
+        if (updates.department !== undefined) backendUpdates.department = updates.department;
+        if (updates.phone !== undefined) backendUpdates.phone = updates.phone;
+        if (updates.designation !== undefined) backendUpdates.designation = updates.designation;
+        if (updates.avatar !== undefined) backendUpdates.avatar = updates.avatar;
+        if (updates.joinedAt !== undefined) backendUpdates.joiningDate = updates.joinedAt;
+        if (updates.status !== undefined) backendUpdates.status = updates.status;
 
         const currentEmployee = get().getEmployeeById(employeeId);
         const backendEmployee = await employeeService.updateEmployee(employeeId, backendUpdates, {

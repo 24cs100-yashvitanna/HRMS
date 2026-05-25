@@ -4,6 +4,10 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { initials } from "@/utils/format";
 
+function avatarSrc(avatar) {
+  return typeof avatar === "string" && avatar.trim() ? avatar : undefined;
+}
+
 export function EmployeeCard({ employee: e }) {
   return (
     <Link
@@ -13,7 +17,7 @@ export function EmployeeCard({ employee: e }) {
     >
       <div className="flex items-start gap-3">
         <Avatar className="h-12 w-12">
-          <AvatarImage src={e.avatar} />
+          <AvatarImage src={avatarSrc(e.avatar)} />
           <AvatarFallback>{initials(e.name)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">

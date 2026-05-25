@@ -29,8 +29,15 @@ const schema = z.object({
   location: z.string().trim().min(2, "Location must be at least 2 characters"),
   startDate: z.string().min(4, "Select a start date"),
   salary: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Enter a valid salary"),
+  avatar: z.string().trim().optional().refine((value) => !value || /^https?:\/\/\S+$/i.test(value), "Enter a valid avatar URL"),
   reportingManagerId: z.string().optional(),
 });
+
+function getErrorDescription(error) {
+  const details = error?.response?.data?.errors;
+  if (Array.isArray(details) && details.length) return details.join(", ");
+  return error?.response?.data?.message || "Please try again after checking the backend connection.";
+}
 
 export default function AddEmployee() {
   const navigate = useNavigate();
@@ -61,6 +68,7 @@ export default function AddEmployee() {
         location: data.location.trim(),
         joinedAt: data.startDate,
         salary: data.salary,
+        avatar: data.avatar?.trim() || undefined,
         reportingManagerId: data.reportingManagerId === "__none__" ? null : data.reportingManagerId || null,
       });
 
@@ -68,7 +76,7 @@ export default function AddEmployee() {
       navigate(`/employees/${created.id}`);
     } catch (error) {
       toast.error("Unable to add employee", {
-        description: error?.response?.data?.message || "Please try again after checking the backend connection.",
+        description: getErrorDescription(error),
       });
     } finally {
       setIsSubmitting(false);
@@ -108,6 +116,7 @@ export default function AddEmployee() {
             {fld("Last name", "lastName", "text", "e.g. Vela")}
             {fld("Work email", "email", "email", "name@futurrizon.co")}
             {fld("Phone", "phone", "tel", "+1 (555) 123-4567")}
+            {fld("Avatar URL", "avatar", "url", "https://example.com/avatar.jpg")}
           </CardContent>
         </AppCard>
 
@@ -169,7 +178,7 @@ export default function AddEmployee() {
         </AppCard>
 
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => navigate("/employees")} data-testid="add-cancel-btn">Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => navigate("/employees")} disabled={isSubmitting} data-testid="add-cancel-btn">Cancel</Button>
           <Button type="submit" disabled={isSubmitting} data-testid="add-submit-btn"><UserPlus className="h-4 w-4 mr-1.5" /> {isSubmitting ? "Adding..." : "Add Employee"}</Button>
         </div>
       </form>

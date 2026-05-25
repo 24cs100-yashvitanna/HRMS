@@ -8,10 +8,16 @@ datasource db {
 }
 
 model Employee {
-  id        Int      @id @default(autoincrement())
-  name      String
-  email     String   @unique
-  password  String
-  role      String   @default("employee")
-  createdAt DateTime @default(now())
+  id          Int       @id @default(autoincrement())
+  name        String
+  email       String    @unique
+  password    String
+  role        String    @default("employee")
+  department  String?
+  phone       String?
+  designation String?
+  avatar      String?
+  joiningDate DateTime?
+  status      String?
+  createdAt   DateTime  @default(now())
 }

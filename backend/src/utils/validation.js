@@ -8,6 +8,18 @@ const isValidEmail = (email) => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 };
 
+const validateOptionalString = (errors, value, message) => {
+  if (value !== undefined && value !== null && typeof value !== "string") {
+    errors.push(message);
+  }
+};
+
+const validateOptionalDate = (errors, value, message) => {
+  if (value !== undefined && value !== null && Number.isNaN(new Date(value).getTime())) {
+    errors.push(message);
+  }
+};
+
 const validateAuthInput = ({ name, email, password }, options = {}) => {
   const errors = [];
 
@@ -50,7 +62,21 @@ const validateEmployeeUpdateInput = ({ name, email, password }) => {
   return errors;
 };
 
+const validateEmployeeProfileInput = ({ department, phone, designation, avatar, joiningDate, status }) => {
+  const errors = [];
+
+  validateOptionalString(errors, department, "Department must be a string");
+  validateOptionalString(errors, phone, "Phone must be a string");
+  validateOptionalString(errors, designation, "Designation must be a string");
+  validateOptionalString(errors, avatar, "Avatar must be a string");
+  validateOptionalString(errors, status, "Status must be a string");
+  validateOptionalDate(errors, joiningDate, "Joining date must be a valid date");
+
+  return errors;
+};
+
 module.exports = {
   validateAuthInput,
   validateEmployeeUpdateInput,
+  validateEmployeeProfileInput,
 };

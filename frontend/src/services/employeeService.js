@@ -3,6 +3,11 @@ import { CURRENT_USER, DEPARTMENTS, EMPLOYEES, ROLES } from "@/mock-data";
 
 const getFallbackEmployee = (index = 0) => EMPLOYEES[index % EMPLOYEES.length] || {};
 
+const findDepartmentId = (departmentName, fallback) => {
+  if (!departmentName) return fallback.departmentId;
+  return DEPARTMENTS.find((department) => department.name === departmentName)?.id || fallback.departmentId;
+};
+
 const mapBackendEmployee = (employee, fallback = getFallbackEmployee()) => ({
   ...fallback,
   id: String(employee.id),
@@ -10,9 +15,15 @@ const mapBackendEmployee = (employee, fallback = getFallbackEmployee()) => ({
   name: employee.name,
   email: employee.email,
   role: employee.role || "employee",
-  title: fallback.title || employee.role || "Employee",
-  designation: fallback.designation || fallback.title || employee.role || "Employee",
-  joinedAt: employee.createdAt?.slice(0, 10) || fallback.joinedAt,
+  phone: employee.phone || fallback.phone,
+  avatar: employee.avatar || fallback.avatar,
+  department: employee.department || fallback.department,
+  departmentId: findDepartmentId(employee.department, fallback),
+  title: employee.designation || fallback.title || employee.role || "Employee",
+  designation: employee.designation || fallback.designation || fallback.title || employee.role || "Employee",
+  joinedAt: employee.joiningDate?.slice(0, 10) || employee.createdAt?.slice(0, 10) || fallback.joinedAt,
+  joiningDate: employee.joiningDate,
+  status: employee.status || fallback.status,
   createdAt: employee.createdAt,
 });
 
@@ -36,6 +47,12 @@ export const employeeService = {
       email: input.email,
       password: input.password,
       role: input.role,
+      department: input.department,
+      phone: input.phone,
+      designation: input.designation,
+      avatar: input.avatar,
+      joiningDate: input.joiningDate,
+      status: input.status,
     });
     return mapBackendEmployee(response.data.data.employee, fallback);
   },

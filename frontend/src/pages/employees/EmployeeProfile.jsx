@@ -37,8 +37,19 @@ const editSchema = z.object({
   location: z.string().trim().min(2, "Location must be at least 2 characters"),
   startDate: z.string().min(4, "Select a start date"),
   salary: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Enter a valid salary"),
+  avatar: z.string().trim().optional().refine((value) => !value || /^https?:\/\/\S+$/i.test(value), "Enter a valid avatar URL"),
   reportingManagerId: z.string().optional(),
 });
+
+function avatarSrc(avatar) {
+  return typeof avatar === "string" && avatar.trim() ? avatar : undefined;
+}
+
+function getErrorDescription(error) {
+  const details = error?.response?.data?.errors;
+  if (Array.isArray(details) && details.length) return details.join(", ");
+  return error?.response?.data?.message || "Please check the employee details and try again.";
+}
 
 function splitEmployeeName(employee) {
   if (employee.firstName || employee.lastName) {
@@ -67,6 +78,7 @@ function getEditDefaults(employee) {
     location: employee.location || "",
     startDate: employee.joinedAt || "",
     salary: employee.salary ? String(employee.salary) : "0",
+    avatar: employee.avatar || "",
     reportingManagerId: employee.reportingManagerId || "__none__",
   };
 }
@@ -139,9 +151,10 @@ export default function EmployeeProfile() {
         location: data.location.trim(),
         joinedAt: data.startDate,
         salary: Number(data.salary),
+        avatar: data.avatar?.trim() || null,
         reportingManagerId: data.reportingManagerId === "__none__" ? null : data.reportingManagerId || null,
         reportingManagerName: reportingManager?.name || null,
-        manager: reportingManager?.name || "â€”",
+        manager: reportingManager?.name || "—",
         isManager: /manager|lead|head/i.test(designation),
       });
 
@@ -149,7 +162,7 @@ export default function EmployeeProfile() {
       setEditOpen(false);
     } catch (error) {
       toast.error("Unable to update employee", {
-        description: error?.response?.data?.message || "Please check the employee details and try again.",
+        description: getErrorDescription(error),
       });
     } finally {
       setIsSubmitting(false);
@@ -175,7 +188,7 @@ export default function EmployeeProfile() {
         <div className="flex flex-wrap items-start gap-5 justify-between">
           <div className="flex items-start gap-5 flex-1 min-w-0">
             <Avatar className="h-20 w-20 ring-2 ring-border">
-              <AvatarImage src={e.avatar} />
+              <AvatarImage src={avatarSrc(e.avatar)} />
               <AvatarFallback className="text-xl">{initials(e.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
@@ -213,6 +226,7 @@ export default function EmployeeProfile() {
                 {fld("Last name", "lastName", "text", "e.g. Vela")}
                 {fld("Work email", "email", "email", "name@futurrizon.co")}
                 {fld("Phone", "phone", "tel", "+1 (555) 123-4567")}
+                {fld("Avatar URL", "avatar", "url", "https://example.com/avatar.jpg")}
               </CardContent>
             </Card>
 
@@ -274,7 +288,7 @@ export default function EmployeeProfile() {
             </Card>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditOpen(false)} data-testid="edit-cancel-btn">Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setEditOpen(false)} disabled={isSubmitting} data-testid="edit-cancel-btn">Cancel</Button>
               <Button type="submit" disabled={isSubmitting} data-testid="edit-submit-btn">
                 {isSubmitting ? "Saving..." : "Save changes"}
               </Button>

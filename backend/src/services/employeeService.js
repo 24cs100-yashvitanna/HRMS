@@ -9,7 +9,34 @@ const employeeSelect = {
   name: true,
   email: true,
   role: true,
+  department: true,
+  phone: true,
+  designation: true,
+  avatar: true,
+  joiningDate: true,
+  status: true,
   createdAt: true,
+};
+
+const optionalString = (value) => {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  return value.trim();
+};
+
+const optionalDate = (value) => {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  return new Date(value);
+};
+
+const assignProfileFields = (target, data) => {
+  if (data.department !== undefined) target.department = optionalString(data.department);
+  if (data.phone !== undefined) target.phone = optionalString(data.phone);
+  if (data.designation !== undefined) target.designation = optionalString(data.designation);
+  if (data.avatar !== undefined) target.avatar = optionalString(data.avatar);
+  if (data.joiningDate !== undefined) target.joiningDate = optionalDate(data.joiningDate);
+  if (data.status !== undefined) target.status = optionalString(data.status);
 };
 
 const getEmployees = async () => {
@@ -26,16 +53,19 @@ const getEmployeeById = async (id) => {
   });
 };
 
-const createEmployee = async ({ name, email, password, role }) => {
+const createEmployee = async ({ name, email, password, role, department, phone, designation, avatar, joiningDate, status }) => {
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+  const data = {
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    password: hashedPassword,
+    role: role || "employee",
+  };
+
+  assignProfileFields(data, { department, phone, designation, avatar, joiningDate, status });
 
   return prisma.employee.create({
-    data: {
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      password: hashedPassword,
-      role: role || "employee",
-    },
+    data,
     select: employeeSelect,
   });
 };
@@ -58,6 +88,8 @@ const updateEmployee = async (id, data) => {
   if (data.password !== undefined) {
     updateData.password = await bcrypt.hash(data.password, SALT_ROUNDS);
   }
+
+  assignProfileFields(updateData, data);
 
   return prisma.employee.update({
     where: { id },

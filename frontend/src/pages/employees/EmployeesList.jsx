@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, LayoutGrid, List, Download, MoreHorizontal } from "lucide-react";
+import { AlertCircle, Plus, LayoutGrid, List, Download, MoreHorizontal, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -23,6 +23,26 @@ import { usePeopleStore } from "@/store/peopleStore";
 import { initials, formatCurrency } from "@/utils/format";
 
 const DEPARTMENTS = employeeService.getDepartments();
+const EMPTY_EMPLOYEES = Array.from({ length: 5 });
+
+function avatarSrc(avatar) {
+  return typeof avatar === "string" && avatar.trim() ? avatar : undefined;
+}
+
+function employeeSearchText(employee) {
+  return [
+    employee.name,
+    employee.email,
+    employee.title,
+    employee.designation,
+    employee.department,
+    employee.phone,
+    employee.status,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
 
 export default function EmployeesList() {
   const navigate = useNavigate();
@@ -41,17 +61,33 @@ export default function EmployeesList() {
     fetchEmployees();
   }, [fetchEmployees]);
 
+  const normalizedSearch = search.trim().toLowerCase();
   const filtered = useMemo(() => {
     return employees.filter((e) => {
-      if (search && !`${e.name} ${e.email} ${e.title}`.toLowerCase().includes(search.toLowerCase())) return false;
+      if (normalizedSearch && !employeeSearchText(e).includes(normalizedSearch)) return false;
       if (dept !== "all" && e.departmentId !== dept) return false;
       if (status !== "all" && e.status !== status) return false;
       return true;
     });
-  }, [employees, search, dept, status]);
+  }, [employees, normalizedSearch, dept, status]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const hasFilters = !!normalizedSearch || dept !== "all" || status !== "all";
+  const showInitialLoading = isLoading && employees.length === 0;
+  const showingFrom = filtered.length ? (page - 1) * pageSize + 1 : 0;
+  const showingTo = Math.min(page * pageSize, filtered.length);
+
+  useEffect(() => {
+    setPage((current) => Math.min(current, totalPages));
+  }, [totalPages]);
+
+  const clearFilters = () => {
+    setSearch("");
+    setDept("all");
+    setStatus("all");
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6" data-testid="employees-page">
@@ -104,11 +140,23 @@ export default function EmployeesList() {
         </div>
       </FilterBar>
 
+      {error && (
+        <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm" data-testid="employees-sync-error">
+          <div className="flex items-start gap-2 text-destructive">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <Button variant="outline" size="sm" onClick={fetchEmployees} disabled={isLoading}>
+            <RefreshCw className="h-4 w-4 mr-1.5" /> Retry
+          </Button>
+        </div>
+      )}
+
       {view === "table" ? (
         <DataTableShell
           footer={
             <div className="border-t border-border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-muted-foreground">
-              <div>Showing <span className="text-foreground font-medium">{(page-1)*pageSize + 1}–{Math.min(page*pageSize, filtered.length)}</span> of {filtered.length}</div>
+              <div>Showing <span className="text-foreground font-medium">{showingFrom}–{showingTo}</span> of {filtered.length}</div>
               <div className="flex items-center gap-1">
                 <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))} data-testid="emp-prev-page">Previous</Button>
                 <span className="px-3 text-foreground font-medium">Page {page} / {totalPages}</span>
@@ -130,12 +178,36 @@ export default function EmployeesList() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paged.map(e => (
+              {showInitialLoading && EMPTY_EMPLOYEES.map((_, index) => (
+                <TableRow key={`loading-${index}`}>
+                  <TableCell><div className="h-10 bg-muted rounded-md animate-pulse" /></TableCell>
+                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
+                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
+                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
+                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
+                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
+                  <TableCell />
+                </TableRow>
+              ))}
+              {!showInitialLoading && paged.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7}>
+                    <div className="py-10 text-center">
+                      <div className="font-medium text-sm">{hasFilters ? "No employees match your filters" : "No employees found"}</div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {hasFilters ? "Clear search or filters to see more people." : "Add an employee to start building the directory."}
+                      </div>
+                      {hasFilters && <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>Clear filters</Button>}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+              {!showInitialLoading && paged.map(e => (
                 <TableRow key={e.id} className="cursor-pointer group" onClick={() => navigate(`/employees/${e.id}`)} data-testid={`employee-row-${e.id}`}>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar className="h-9 w-9">
-                        <AvatarImage src={e.avatar} />
+                        <AvatarImage src={avatarSrc(e.avatar)} />
                         <AvatarFallback>{initials(e.name)}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0">
@@ -172,7 +244,26 @@ export default function EmployeesList() {
         </DataTableShell>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {paged.map(e => <EmployeeCard key={e.id} employee={e} />)}
+          {showInitialLoading && EMPTY_EMPLOYEES.map((_, index) => (
+            <div key={`grid-loading-${index}`} className="bg-card border border-border rounded-xl p-5">
+              <div className="h-12 bg-muted rounded-md animate-pulse" />
+              <div className="mt-4 space-y-2">
+                <div className="h-4 bg-muted rounded-md animate-pulse" />
+                <div className="h-4 bg-muted rounded-md animate-pulse" />
+                <div className="h-4 bg-muted rounded-md animate-pulse" />
+              </div>
+            </div>
+          ))}
+          {!showInitialLoading && paged.length === 0 && (
+            <div className="sm:col-span-2 lg:col-span-3 xl:col-span-4 bg-card border border-border rounded-xl p-8 text-center">
+              <div className="font-medium text-sm">{hasFilters ? "No employees match your filters" : "No employees found"}</div>
+              <div className="text-xs text-muted-foreground mt-1">
+                {hasFilters ? "Clear search or filters to see more people." : "Add an employee to start building the directory."}
+              </div>
+              {hasFilters && <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>Clear filters</Button>}
+            </div>
+          )}
+          {!showInitialLoading && paged.map(e => <EmployeeCard key={e.id} employee={e} />)}
         </div>
       )}
     </div>

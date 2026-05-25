@@ -1,6 +1,6 @@
 const employeeService = require("../services/employeeService");
 const { sendError, sendSuccess } = require("../utils/apiResponse");
-const { validateAuthInput, validateEmployeeUpdateInput } = require("../utils/validation");
+const { validateAuthInput, validateEmployeeProfileInput, validateEmployeeUpdateInput } = require("../utils/validation");
 
 const parseEmployeeId = (id) => {
   const employeeId = Number(id);
@@ -39,14 +39,28 @@ const getEmployeeById = async (req, res, next) => {
 
 const createEmployee = async (req, res, next) => {
   try {
-    const { name, email, password, role } = req.body;
-    const errors = validateAuthInput({ name, email, password }, { requireName: true });
+    const { name, email, password, role, department, phone, designation, avatar, joiningDate, status } = req.body;
+    const errors = [
+      ...validateAuthInput({ name, email, password }, { requireName: true }),
+      ...validateEmployeeProfileInput({ department, phone, designation, avatar, joiningDate, status }),
+    ];
 
     if (errors.length > 0) {
       return sendError(res, 400, "Validation failed", errors);
     }
 
-    const employee = await employeeService.createEmployee({ name, email, password, role });
+    const employee = await employeeService.createEmployee({
+      name,
+      email,
+      password,
+      role,
+      department,
+      phone,
+      designation,
+      avatar,
+      joiningDate,
+      status,
+    });
 
     return sendSuccess(res, 201, "Employee created successfully", { employee });
   } catch (error) {
@@ -73,7 +87,10 @@ const updateEmployee = async (req, res, next) => {
       return sendError(res, 404, "Employee not found");
     }
 
-    const errors = validateEmployeeUpdateInput(req.body);
+    const errors = [
+      ...validateEmployeeUpdateInput(req.body),
+      ...validateEmployeeProfileInput(req.body),
+    ];
 
     if (errors.length > 0) {
       return sendError(res, 400, "Validation failed", errors);
