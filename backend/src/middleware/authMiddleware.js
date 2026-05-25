@@ -2,16 +2,14 @@ const jwt = require("jsonwebtoken");
 
 const env = require("../config/env");
 const authService = require("../services/authService");
+const { sendError } = require("../utils/apiResponse");
 
 const protect = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "Authorization token is required",
-      });
+      return sendError(res, 401, "Authorization token is required");
     }
 
     const token = authHeader.split(" ")[1];
@@ -19,19 +17,13 @@ const protect = async (req, res, next) => {
     const employee = await authService.getEmployeeById(decoded.id);
 
     if (!employee) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid authorization token",
-      });
+      return sendError(res, 401, "Invalid authorization token");
     }
 
     req.employee = employee;
     return next();
   } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or expired authorization token",
-    });
+    return sendError(res, 401, "Invalid or expired authorization token");
   }
 };
 

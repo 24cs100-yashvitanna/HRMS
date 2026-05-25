@@ -1,8 +1,7 @@
+const { sendError } = require("../utils/apiResponse");
+
 const notFound = (req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route not found: ${req.originalUrl}`,
-  });
+  return sendError(res, 404, `Route not found: ${req.originalUrl}`);
 };
 
 module.exports = notFound;

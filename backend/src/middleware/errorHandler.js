@@ -1,10 +1,9 @@
+const { sendError } = require("../utils/apiResponse");
+
 const errorHandler = (err, req, res, next) => {
   const statusCode = err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
 
-  res.status(statusCode).json({
-    success: false,
-    message: err.message || "Internal server error",
-  });
+  return sendError(res, statusCode, err.message || "Internal server error");
 };
 
 module.exports = errorHandler;

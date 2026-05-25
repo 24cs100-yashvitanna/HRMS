@@ -1,4 +1,6 @@
 const employeeService = require("../services/employeeService");
+const { sendError, sendSuccess } = require("../utils/apiResponse");
+const { validateAuthInput, validateEmployeeUpdateInput } = require("../utils/validation");
 
 const parseEmployeeId = (id) => {
   const employeeId = Number(id);
@@ -9,11 +11,7 @@ const getEmployees = async (req, res, next) => {
   try {
     const employees = await employeeService.getEmployees();
 
-    return res.status(200).json({
-      success: true,
-      message: "Employees fetched successfully",
-      data: { employees },
-    });
+    return sendSuccess(res, 200, "Employees fetched successfully", { employees });
   } catch (error) {
     return next(error);
   }
@@ -24,26 +22,16 @@ const getEmployeeById = async (req, res, next) => {
     const employeeId = parseEmployeeId(req.params.id);
 
     if (!employeeId) {
-      return res.status(400).json({
-        success: false,
-        message: "Valid employee id is required",
-      });
+      return sendError(res, 400, "Valid employee id is required");
     }
 
     const employee = await employeeService.getEmployeeById(employeeId);
 
     if (!employee) {
-      return res.status(404).json({
-        success: false,
-        message: "Employee not found",
-      });
+      return sendError(res, 404, "Employee not found");
     }
 
-    return res.status(200).json({
-      success: true,
-      message: "Employee fetched successfully",
-      data: { employee },
-    });
+    return sendSuccess(res, 200, "Employee fetched successfully", { employee });
   } catch (error) {
     return next(error);
   }
@@ -52,28 +40,15 @@ const getEmployeeById = async (req, res, next) => {
 const createEmployee = async (req, res, next) => {
   try {
     const { name, email, password, role } = req.body;
+    const errors = validateAuthInput({ name, email, password }, { requireName: true });
 
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Name, email, and password are required",
-      });
-    }
-
-    if (password.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: "Password must be at least 6 characters",
-      });
+    if (errors.length > 0) {
+      return sendError(res, 400, "Validation failed", errors);
     }
 
     const employee = await employeeService.createEmployee({ name, email, password, role });
 
-    return res.status(201).json({
-      success: true,
-      message: "Employee created successfully",
-      data: { employee },
-    });
+    return sendSuccess(res, 201, "Employee created successfully", { employee });
   } catch (error) {
     if (error.code === "P2002") {
       error.statusCode = 409;
@@ -89,35 +64,24 @@ const updateEmployee = async (req, res, next) => {
     const employeeId = parseEmployeeId(req.params.id);
 
     if (!employeeId) {
-      return res.status(400).json({
-        success: false,
-        message: "Valid employee id is required",
-      });
+      return sendError(res, 400, "Valid employee id is required");
     }
 
     const existingEmployee = await employeeService.getEmployeeById(employeeId);
 
     if (!existingEmployee) {
-      return res.status(404).json({
-        success: false,
-        message: "Employee not found",
-      });
+      return sendError(res, 404, "Employee not found");
     }
 
-    if (req.body.password !== undefined && req.body.password.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: "Password must be at least 6 characters",
-      });
+    const errors = validateEmployeeUpdateInput(req.body);
+
+    if (errors.length > 0) {
+      return sendError(res, 400, "Validation failed", errors);
     }
 
     const employee = await employeeService.updateEmployee(employeeId, req.body);
 
-    return res.status(200).json({
-      success: true,
-      message: "Employee updated successfully",
-      data: { employee },
-    });
+    return sendSuccess(res, 200, "Employee updated successfully", { employee });
   } catch (error) {
     if (error.code === "P2002") {
       error.statusCode = 409;
