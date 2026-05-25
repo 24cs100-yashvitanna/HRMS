@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { useMemo, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -13,22 +14,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { employeeService } from "@/services/employeeService";
 import { usePeopleStore } from "@/store/peopleStore";
 import { getManagerOptions } from "@/utils/hierarchy";
-import { useMemo } from "react";
 
 const DEPARTMENTS = employeeService.getDepartments();
 
 const schema = z.object({
-  firstName: z.string().min(2),
-  lastName: z.string().min(2),
-  email: z.string().email(),
-  phone: z.string().min(7),
-  department: z.string().min(1),
-  designation: z.string().min(2),
-  role: z.string().min(1),
-  employmentType: z.string().min(1),
-  location: z.string().min(2),
-  startDate: z.string().min(4),
-  salary: z.string().min(1),
+  firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
+  lastName: z.string().trim().min(2, "Last name must be at least 2 characters"),
+  email: z.string().trim().email("Enter a valid work email"),
+  phone: z.string().trim().min(7, "Phone must be at least 7 characters"),
+  department: z.string().min(1, "Select a department"),
+  designation: z.string().trim().min(2, "Designation must be at least 2 characters"),
+  role: z.string().min(1, "Select an access role"),
+  employmentType: z.string().min(1, "Select employment type"),
+  location: z.string().trim().min(2, "Location must be at least 2 characters"),
+  startDate: z.string().min(4, "Select a start date"),
+  salary: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Enter a valid salary"),
   reportingManagerId: z.string().optional(),
 });
 
@@ -36,6 +36,7 @@ export default function AddEmployee() {
   const navigate = useNavigate();
   const employees = usePeopleStore((s) => s.employees);
   const addEmployee = usePeopleStore((s) => s.addEmployee);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { employmentType: "Full-time", department: "", role: "employee", reportingManagerId: "" },
@@ -44,24 +45,34 @@ export default function AddEmployee() {
   const selectedDepartment = watch("department");
   const managerOptions = useMemo(() => getManagerOptions(employees, selectedDepartment || null), [employees, selectedDepartment]);
 
-  const onSubmit = (data) => {
-    const created = addEmployee({
-      firstName: data.firstName,
-      lastName: data.lastName,
-      email: data.email,
-      phone: data.phone,
-      departmentId: data.department,
-      designation: data.designation,
-      role: data.role,
-      employmentType: data.employmentType,
-      location: data.location,
-      joinedAt: data.startDate,
-      salary: data.salary,
-      reportingManagerId: data.reportingManagerId === "__none__" ? null : data.reportingManagerId || null,
-    });
+  const onSubmit = async (data) => {
+    setIsSubmitting(true);
 
-    toast.success("Employee added", { description: `${created.name} was added to ${created.department}.` });
-    navigate(`/employees/${created.id}`);
+    try {
+      const created = await addEmployee({
+        firstName: data.firstName.trim(),
+        lastName: data.lastName.trim(),
+        email: data.email.trim(),
+        phone: data.phone.trim(),
+        departmentId: data.department,
+        designation: data.designation.trim(),
+        role: data.role,
+        employmentType: data.employmentType,
+        location: data.location.trim(),
+        joinedAt: data.startDate,
+        salary: data.salary,
+        reportingManagerId: data.reportingManagerId === "__none__" ? null : data.reportingManagerId || null,
+      });
+
+      toast.success("Employee added", { description: `${created.name} was added to ${created.department}.` });
+      navigate(`/employees/${created.id}`);
+    } catch (error) {
+      toast.error("Unable to add employee", {
+        description: error?.response?.data?.message || "Please try again after checking the backend connection.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const fld = (label, name, type = "text", placeholder = "") => (
@@ -159,7 +170,7 @@ export default function AddEmployee() {
 
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <Button type="button" variant="outline" onClick={() => navigate("/employees")} data-testid="add-cancel-btn">Cancel</Button>
-          <Button type="submit" data-testid="add-submit-btn"><UserPlus className="h-4 w-4 mr-1.5" /> Add Employee</Button>
+          <Button type="submit" disabled={isSubmitting} data-testid="add-submit-btn"><UserPlus className="h-4 w-4 mr-1.5" /> {isSubmitting ? "Adding..." : "Add Employee"}</Button>
         </div>
       </form>
     </div>

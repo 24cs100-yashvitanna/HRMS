@@ -1,20 +1,75 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { toast } from "sonner";
 import { ArrowLeft, Mail, Phone, MapPin, Calendar, Briefcase, Building, Users, FileText, Activity, Download, Edit3 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 
 import { employeeService } from "@/services/employeeService";
 import { usePeopleStore } from "@/store/peopleStore";
-import { getDirectReports, getReportingPath } from "@/utils/hierarchy";
+import { getDirectReports, getManagerOptions, getReportingPath } from "@/utils/hierarchy";
 import { initials, formatCurrency, formatDate } from "@/utils/format";
 
 const EMPLOYEES = employeeService.getEmployees();
+const DEPARTMENTS = employeeService.getDepartments();
+
+const editSchema = z.object({
+  firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
+  lastName: z.string().trim().min(2, "Last name must be at least 2 characters"),
+  email: z.string().trim().email("Enter a valid work email"),
+  phone: z.string().trim().min(7, "Phone must be at least 7 characters"),
+  department: z.string().min(1, "Select a department"),
+  designation: z.string().trim().min(2, "Designation must be at least 2 characters"),
+  role: z.string().min(1, "Select an access role"),
+  employmentType: z.string().min(1, "Select employment type"),
+  location: z.string().trim().min(2, "Location must be at least 2 characters"),
+  startDate: z.string().min(4, "Select a start date"),
+  salary: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Enter a valid salary"),
+  reportingManagerId: z.string().optional(),
+});
+
+function splitEmployeeName(employee) {
+  if (employee.firstName || employee.lastName) {
+    return {
+      firstName: employee.firstName || employee.name?.split(" ")[0] || "",
+      lastName: employee.lastName || employee.name?.split(" ").slice(1).join(" ") || "",
+    };
+  }
+
+  const [firstName = "", ...rest] = (employee.name || "").split(" ");
+  return { firstName, lastName: rest.join(" ") };
+}
+
+function getEditDefaults(employee) {
+  const name = splitEmployeeName(employee);
+
+  return {
+    firstName: name.firstName,
+    lastName: name.lastName,
+    email: employee.email || "",
+    phone: employee.phone || "",
+    department: employee.departmentId || "",
+    designation: employee.designation || employee.title || "",
+    role: employee.role || "employee",
+    employmentType: employee.employmentType || "Full-time",
+    location: employee.location || "",
+    startDate: employee.joinedAt || "",
+    salary: employee.salary ? String(employee.salary) : "0",
+    reportingManagerId: employee.reportingManagerId || "__none__",
+  };
+}
 
 const DOCUMENTS = [
   { name: "Offer Letter.pdf", size: "224 KB", date: "2024-01-15", type: "Onboarding" },
@@ -36,10 +91,78 @@ export default function EmployeeProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const employees = usePeopleStore((s) => s.employees);
+  const fetchEmployeeById = usePeopleStore((s) => s.fetchEmployeeById);
+  const updateEmployee = usePeopleStore((s) => s.updateEmployee);
+  const [editOpen, setEditOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const e = employees.find(x => x.id === id) || EMPLOYEES[0];
   const manager = e.reportingManagerId ? employees.find((employee) => employee.id === e.reportingManagerId) : null;
   const directReports = getDirectReports(employees, e);
   const reportingPath = getReportingPath(employees, e);
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm({
+    resolver: zodResolver(editSchema),
+    defaultValues: getEditDefaults(e),
+  });
+  const selectedDepartment = watch("department");
+  const managerOptions = useMemo(
+    () => getManagerOptions(employees, selectedDepartment || null).filter((option) => option.value !== e.id),
+    [employees, selectedDepartment, e.id]
+  );
+
+  useEffect(() => {
+    fetchEmployeeById(id);
+  }, [fetchEmployeeById, id]);
+
+  useEffect(() => {
+    if (editOpen) reset(getEditDefaults(e));
+  }, [e, editOpen, reset]);
+
+  const onEditSubmit = async (data) => {
+    setIsSubmitting(true);
+
+    try {
+      const department = DEPARTMENTS.find((item) => item.id === data.department) || DEPARTMENTS[0];
+      const reportingManager = employees.find((employee) => employee.id === data.reportingManagerId) || null;
+      const designation = data.designation.trim();
+      const updated = await updateEmployee(e.id, {
+        firstName: data.firstName.trim(),
+        lastName: data.lastName.trim(),
+        name: `${data.firstName.trim()} ${data.lastName.trim()}`,
+        email: data.email.trim(),
+        phone: data.phone.trim(),
+        departmentId: data.department,
+        department: department.name,
+        designation,
+        title: designation,
+        role: data.role,
+        employmentType: data.employmentType,
+        location: data.location.trim(),
+        joinedAt: data.startDate,
+        salary: Number(data.salary),
+        reportingManagerId: data.reportingManagerId === "__none__" ? null : data.reportingManagerId || null,
+        reportingManagerName: reportingManager?.name || null,
+        manager: reportingManager?.name || "â€”",
+        isManager: /manager|lead|head/i.test(designation),
+      });
+
+      toast.success("Employee updated", { description: `${updated.name} was saved successfully.` });
+      setEditOpen(false);
+    } catch (error) {
+      toast.error("Unable to update employee", {
+        description: error?.response?.data?.message || "Please check the employee details and try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const fld = (label, name, type = "text", placeholder = "") => (
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
+      <Input type={type} placeholder={placeholder} {...register(name)} data-testid={`edit-${name}`} />
+      {errors[name] && <p className="text-xs text-destructive">{errors[name].message}</p>}
+    </div>
+  );
 
   return (
     <div className="space-y-6" data-testid="employee-profile-page">
@@ -71,10 +194,94 @@ export default function EmployeeProfile() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" data-testid="profile-message-btn">Message</Button>
-            <Button data-testid="profile-edit-btn"><Edit3 className="h-4 w-4 mr-1.5" /> Edit</Button>
+            <Button onClick={() => setEditOpen(true)} data-testid="profile-edit-btn"><Edit3 className="h-4 w-4 mr-1.5" /> Edit</Button>
           </div>
         </div>
       </div>
+
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display">Edit employee</DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit(onEditSubmit)} className="space-y-5">
+            <Card className="border-border rounded-xl shadow-none">
+              <CardHeader><CardTitle className="font-display text-base">Personal information</CardTitle></CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {fld("First name", "firstName", "text", "e.g. Avery")}
+                {fld("Last name", "lastName", "text", "e.g. Vela")}
+                {fld("Work email", "email", "email", "name@futurrizon.co")}
+                {fld("Phone", "phone", "tel", "+1 (555) 123-4567")}
+              </CardContent>
+            </Card>
+
+            <Card className="border-border rounded-xl shadow-none">
+              <CardHeader><CardTitle className="font-display text-base">Role & employment</CardTitle></CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Department</label>
+                  <Select value={watch("department")} onValueChange={(v) => setValue("department", v, { shouldValidate: true })}>
+                    <SelectTrigger data-testid="edit-department"><SelectValue placeholder="Select department" /></SelectTrigger>
+                    <SelectContent>{DEPARTMENTS.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                  {errors.department && <p className="text-xs text-destructive">{errors.department.message}</p>}
+                </div>
+                {fld("Designation", "designation", "text", "e.g. Product Designer")}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Access role</label>
+                  <Select value={watch("role")} onValueChange={(v) => setValue("role", v, { shouldValidate: true })}>
+                    <SelectTrigger data-testid="edit-role"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="employee">Employee</SelectItem>
+                      <SelectItem value="hr">HR</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {errors.role && <p className="text-xs text-destructive">{errors.role.message}</p>}
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Employment type</label>
+                  <Select value={watch("employmentType")} onValueChange={(v) => setValue("employmentType", v, { shouldValidate: true })}>
+                    <SelectTrigger data-testid="edit-emp-type"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Full-time">Full-time</SelectItem>
+                      <SelectItem value="Part-time">Part-time</SelectItem>
+                      <SelectItem value="Contract">Contract</SelectItem>
+                      <SelectItem value="Intern">Intern</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reporting manager</label>
+                  <Select value={watch("reportingManagerId")} onValueChange={(v) => setValue("reportingManagerId", v, { shouldValidate: true })}>
+                    <SelectTrigger data-testid="edit-reporting-manager"><SelectValue placeholder="Select manager" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">No manager / top level</SelectItem>
+                      {managerOptions.map((managerOption) => (
+                        <SelectItem key={managerOption.value} value={managerOption.value}>
+                          {managerOption.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-muted-foreground">Choose the reporting manager for hierarchy-based approvals and team visibility.</p>
+                </div>
+                {fld("Location", "location", "text", "e.g. Berlin, DE")}
+                {fld("Start date", "startDate", "date")}
+                {fld("Annual salary (INR)", "salary", "number", "850000")}
+              </CardContent>
+            </Card>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditOpen(false)} data-testid="edit-cancel-btn">Cancel</Button>
+              <Button type="submit" disabled={isSubmitting} data-testid="edit-submit-btn">
+                {isSubmitting ? "Saving..." : "Save changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Tabs defaultValue="overview" className="space-y-5">
         <TabsList className="bg-muted/50">

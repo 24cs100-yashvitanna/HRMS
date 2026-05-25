@@ -6,6 +6,7 @@ import { getEmployeeIdentity } from "@/utils/hierarchy";
 
 const INITIAL_EMPLOYEES = employeeService.getEmployees();
 const DEPARTMENTS = employeeService.getDepartments();
+const DEFAULT_EMPLOYEE_PASSWORD = "password123";
 
 function buildEmployeeRecord(input, existingEmployees) {
   const firstName = input.firstName?.trim() || "New";
@@ -53,27 +54,96 @@ export const usePeopleStore = create(
   persist(
     (set, get) => ({
       employees: seededEmployees,
-      addEmployee: (input) => {
-        let created = null;
+      isLoading: false,
+      error: null,
+      fetchEmployees: async () => {
+        set({ isLoading: true, error: null });
 
-        set((state) => {
-          created = buildEmployeeRecord(input, state.employees);
-          return {
-            employees: [created, ...state.employees],
+        try {
+          const employees = await employeeService.fetchEmployees();
+          set({
+            employees: employees.map((employee) => ({
+              ...employee,
+              ...getEmployeeIdentity(employee),
+            })),
+            isLoading: false,
+          });
+        } catch (error) {
+          set({
+            isLoading: false,
+            error: error?.response?.data?.message || "Unable to load employees from backend",
+          });
+        }
+      },
+      fetchEmployeeById: async (employeeId) => {
+        try {
+          const employee = await employeeService.fetchEmployeeById(employeeId);
+          const normalizedEmployee = {
+            ...employee,
+            ...getEmployeeIdentity(employee),
           };
-        });
+
+          set((state) => {
+            const exists = state.employees.some((item) => item.id === normalizedEmployee.id);
+            return {
+              employees: exists
+                ? state.employees.map((item) => (item.id === normalizedEmployee.id ? { ...item, ...normalizedEmployee } : item))
+                : [normalizedEmployee, ...state.employees],
+              error: null,
+            };
+          });
+
+          return normalizedEmployee;
+        } catch (error) {
+          set({ error: error?.response?.data?.message || "Unable to load employee from backend" });
+          return get().getEmployeeById(employeeId);
+        }
+      },
+      addEmployee: async (input) => {
+        const localEmployee = buildEmployeeRecord(input, get().employees);
+        const backendEmployee = await employeeService.createEmployee({
+          name: localEmployee.name,
+          email: localEmployee.email,
+          password: input.password || DEFAULT_EMPLOYEE_PASSWORD,
+          role: localEmployee.role,
+        }, localEmployee);
+
+        const created = {
+          ...localEmployee,
+          ...backendEmployee,
+          id: backendEmployee.id,
+          code: localEmployee.code,
+        };
+
+        set((state) => ({
+          employees: [created, ...state.employees],
+          error: null,
+        }));
 
         return created;
       },
-      updateEmployee: (employeeId, updates) => {
-        let updated = null;
+      updateEmployee: async (employeeId, updates) => {
+        const backendUpdates = {};
+
+        if (updates.name !== undefined) backendUpdates.name = updates.name;
+        if (updates.email !== undefined) backendUpdates.email = updates.email;
+        if (updates.role !== undefined) backendUpdates.role = updates.role;
+        if (updates.password !== undefined) backendUpdates.password = updates.password;
+
+        const currentEmployee = get().getEmployeeById(employeeId);
+        const backendEmployee = await employeeService.updateEmployee(employeeId, backendUpdates, {
+          ...currentEmployee,
+          ...updates,
+        });
+        let updated = backendEmployee;
 
         set((state) => ({
           employees: state.employees.map((employee) => {
             if (employee.id !== employeeId) return employee;
-            updated = { ...employee, ...updates };
+            updated = { ...employee, ...backendEmployee, ...updates, id: backendEmployee.id };
             return updated;
           }),
+          error: null,
         }));
 
         return updated;
@@ -81,6 +151,9 @@ export const usePeopleStore = create(
       getEmployeeById: (employeeId) => get().employees.find((employee) => employee.id === employeeId),
       getEmployeeByEmail: (email) => get().employees.find((employee) => employee.email === email),
     }),
-    { name: "futurrizon-people" }
+    {
+      name: "futurrizon-people",
+      partialize: (state) => ({ employees: state.employees }),
+    }
   )
 );

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, LayoutGrid, List, Download, MoreHorizontal } from "lucide-react";
 
@@ -27,12 +27,19 @@ const DEPARTMENTS = employeeService.getDepartments();
 export default function EmployeesList() {
   const navigate = useNavigate();
   const employees = usePeopleStore((s) => s.employees);
+  const isLoading = usePeopleStore((s) => s.isLoading);
+  const error = usePeopleStore((s) => s.error);
+  const fetchEmployees = usePeopleStore((s) => s.fetchEmployees);
   const [view, setView] = useState("table");
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("all");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
   const pageSize = 10;
+
+  useEffect(() => {
+    fetchEmployees();
+  }, [fetchEmployees]);
 
   const filtered = useMemo(() => {
     return employees.filter((e) => {
@@ -51,7 +58,7 @@ export default function EmployeesList() {
       <PageHeader
         overline={`People · ${filtered.length} of ${employees.length}`}
         title="Employee directory"
-        description="Search, filter and manage your team in one place."
+        description={isLoading ? "Loading employees from backend..." : error ? "Showing saved employee data. Backend sync is unavailable." : "Search, filter and manage your team in one place."}
         actions={
           <div className="flex w-full sm:w-auto items-center gap-2">
             <Button variant="outline" className="flex-1 sm:flex-none" data-testid="employees-export-btn"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
