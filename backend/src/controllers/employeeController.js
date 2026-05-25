@@ -39,7 +39,7 @@ const getEmployeeById = async (req, res, next) => {
 
 const createEmployee = async (req, res, next) => {
   try {
-    const { name, email, password, role, department, phone, designation, avatar, joiningDate, status } = req.body;
+    const { name, email, password, role, department, phone, designation, avatar, joiningDate, status, departmentId, designationId, reportingManagerId } = req.body;
     const errors = [
       ...validateAuthInput({ name, email, password }, { requireName: true }),
       ...validateEmployeeProfileInput({ department, phone, designation, avatar, joiningDate, status }),
@@ -55,11 +55,14 @@ const createEmployee = async (req, res, next) => {
       password,
       role,
       department,
+      departmentId,
       phone,
       designation,
+      designationId,
       avatar,
       joiningDate,
       status,
+      reportingManagerId,
     });
 
     return sendSuccess(res, 201, "Employee created successfully", { employee });

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore, DEMO_ACCOUNTS } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 
@@ -64,7 +65,7 @@ export default function Login() {
       navigate("/dashboard");
     } catch (error) {
       toast.error("Unable to sign in", {
-        description: error?.response?.data?.message || "Check your email and password, then try again.",
+        description: getApiErrorMessage(error, "Check your email and password, then try again."),
       });
     } finally {
       setLoading(false);

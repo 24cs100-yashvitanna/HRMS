@@ -51,6 +51,8 @@ export default function Topbar() {
   const crumbs = location.pathname.split("/").filter(Boolean);
 
   const handleLogout = () => { logout(); navigate("/login"); };
+  const canOpenReports = user?.role === "admin" || user?.role === "hr";
+  const canOpenSettings = user?.role === "admin";
 
   return (
     <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border" data-testid="app-topbar">
@@ -153,10 +155,10 @@ export default function Topbar() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate("/settings")}>Profile settings</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate("/settings")}>Preferences</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate("/reports")}>My reports</DropdownMenuItem>
-            <DropdownMenuSeparator />
+            {canOpenSettings && <DropdownMenuItem onClick={() => navigate("/settings")}>Profile settings</DropdownMenuItem>}
+            {canOpenSettings && <DropdownMenuItem onClick={() => navigate("/settings")}>Preferences</DropdownMenuItem>}
+            {canOpenReports && <DropdownMenuItem onClick={() => navigate("/reports")}>My reports</DropdownMenuItem>}
+            {(canOpenSettings || canOpenReports) && <DropdownMenuSeparator />}
             <DropdownMenuItem className="text-destructive" onClick={handleLogout} data-testid="user-menu-logout">
               Sign out
             </DropdownMenuItem>

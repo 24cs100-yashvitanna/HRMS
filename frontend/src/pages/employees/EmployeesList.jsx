@@ -14,6 +14,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/StatusBadge";
+import { EmptyState } from "@/components/EmptyState";
 import { DataTableShell } from "@/components/data/DataTableShell";
 import { FilterBar, SearchField } from "@/components/data/FilterBar";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -192,12 +193,12 @@ export default function EmployeesList() {
               {!showInitialLoading && paged.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7}>
-                    <div className="py-10 text-center">
-                      <div className="font-medium text-sm">{hasFilters ? "No employees match your filters" : "No employees found"}</div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        {hasFilters ? "Clear search or filters to see more people." : "Add an employee to start building the directory."}
-                      </div>
-                      {hasFilters && <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>Clear filters</Button>}
+                    <div className="py-8">
+                      <EmptyState
+                        title={hasFilters ? "No employees match your filters" : "No employees found"}
+                        description={hasFilters ? "Clear search or filters to see more people." : "Add an employee to start building the directory."}
+                        action={hasFilters ? <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button> : null}
+                      />
                     </div>
                   </TableCell>
                 </TableRow>
@@ -255,12 +256,12 @@ export default function EmployeesList() {
             </div>
           ))}
           {!showInitialLoading && paged.length === 0 && (
-            <div className="sm:col-span-2 lg:col-span-3 xl:col-span-4 bg-card border border-border rounded-xl p-8 text-center">
-              <div className="font-medium text-sm">{hasFilters ? "No employees match your filters" : "No employees found"}</div>
-              <div className="text-xs text-muted-foreground mt-1">
-                {hasFilters ? "Clear search or filters to see more people." : "Add an employee to start building the directory."}
-              </div>
-              {hasFilters && <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>Clear filters</Button>}
+            <div className="sm:col-span-2 lg:col-span-3 xl:col-span-4">
+              <EmptyState
+                title={hasFilters ? "No employees match your filters" : "No employees found"}
+                description={hasFilters ? "Clear search or filters to see more people." : "Add an employee to start building the directory."}
+                action={hasFilters ? <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button> : null}
+              />
             </div>
           )}
           {!showInitialLoading && paged.map(e => <EmployeeCard key={e.id} employee={e} />)}

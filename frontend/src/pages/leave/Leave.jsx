@@ -1,9 +1,9 @@
-import { useState, useMemo, useEffect } from "react";
-import { CalendarPlus, Search, Check, X, Filter, Calendar } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarPlus, Check, Loader2, RefreshCw, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,121 +11,174 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
+import { EmptyState } from "@/components/EmptyState";
 
 import { leaveService } from "@/services/leaveService";
-import { initials, formatDate } from "@/utils/format";
+import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore } from "@/store/authStore";
-import { usePeopleStore } from "@/store/peopleStore";
-import { scopeEmployeesToHierarchy, getDirectReports } from "@/utils/hierarchy";
-import { useLeaveWorkflowStore } from "@/store/leaveWorkflowStore";
-import { resolveActorFromUser, getApprovalStageLabel, getPendingApproverName } from "@/utils/leaveWorkflow";
-import {
-  BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
-} from "recharts";
+import { formatDate, initials } from "@/utils/format";
 
-const LEAVE_BALANCES = leaveService.getLeaveBalances();
 const LEAVE_TYPES = leaveService.getLeaveTypes();
-const LEAVE_TREND = leaveService.getLeaveTrend();
 
 const schema = z.object({
-  type: z.string().min(1),
-  startDate: z.string().min(4),
-  endDate: z.string().min(4),
-  reason: z.string().min(5),
+  type: z.string().min(1, "Leave type is required"),
+  startDate: z.string().min(4, "Start date is required"),
+  endDate: z.string().min(4, "End date is required"),
+  reason: z.string().min(5, "Reason must be at least 5 characters"),
 });
 
+const typeMeta = LEAVE_TYPES.reduce((accumulator, type) => {
+  accumulator[type.id] = type;
+  return accumulator;
+}, {});
+
+const normalizeText = (value) => String(value || "").trim().toLowerCase();
+
+const formatLeaveDate = (value) => {
+  if (!value) return "—";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split("-");
+    return `${day}/${month}/${year}`;
+  }
+  return formatDate(value);
+};
+
+const emptyStats = { total: 0, pending: 0, approved: 0, rejected: 0 };
+
 export default function Leave() {
-  const user = useAuthStore((s) => s.user);
-  const employees = usePeopleStore((s) => s.employees);
-  const requests = useLeaveWorkflowStore((s) => s.requests);
-  const hydrateFromHierarchy = useLeaveWorkflowStore((s) => s.hydrateFromHierarchy);
-  const submitLeaveRequest = useLeaveWorkflowStore((s) => s.submitLeaveRequest);
-  const approveLeaveRequest = useLeaveWorkflowStore((s) => s.approveLeaveRequest);
-  const rejectLeaveRequest = useLeaveWorkflowStore((s) => s.rejectLeaveRequest);
-  const isEmployee = user?.role === "employee";
-  const actor = useMemo(() => resolveActorFromUser(user, employees), [user, employees]);
-  const actorId = actor?.id || null;
+  const user = useAuthStore((state) => state.user);
+  const isAdminView = user?.role === "admin" || user?.role === "hr";
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [actionLoadingId, setActionLoadingId] = useState(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState("requests");
 
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { type: "annual" },
   });
 
-  const hierarchyScope = scopeEmployeesToHierarchy(employees, user);
-  const hierarchyIds = hierarchyScope.map((employee) => employee.id);
-  const pendingApprovals = useMemo(() => requests.filter((request) => request.status === "Pending" && request.pendingApproverId === actorId), [requests, actorId]);
-  const teamVisible = user?.role === "admin" || user?.role === "hr" || getDirectReports(employees, user).length > 0 || pendingApprovals.length > 0;
+  const loadRequests = async () => {
+    setLoading(true);
+    try {
+      const leaveRequests = await leaveService.fetchLeaveRequests();
+      setRequests(
+        [...leaveRequests].sort((left, right) => {
+          const dateDiff = String(right.createdAt || "").localeCompare(String(left.createdAt || ""));
+          if (dateDiff !== 0) return dateDiff;
+          return Number(right.id) - Number(left.id);
+        })
+      );
+    } catch (error) {
+      toast.error("Unable to load leave requests", {
+        description: getApiErrorMessage(error),
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    if (employees.length) hydrateFromHierarchy(employees);
-  }, [employees, hydrateFromHierarchy]);
+    loadRequests();
+  }, []);
 
-  // Employees only see their own requests; reporting managers and HR see their hierarchy scope.
-  const baseRequests = isEmployee && !teamVisible
-    ? requests.filter(r => r.employeeId === user?.employeeId)
-    : requests.filter(r => hierarchyIds.includes(r.employeeId) || r.employeeId === actorId);
+  const filteredRequests = useMemo(() => {
+    const base = isAdminView ? requests : requests.filter((request) => String(request.employeeId) === String(user?.employeeId));
 
-  const filtered = useMemo(() => baseRequests.filter(r => {
-    if (statusFilter !== "all" && r.status !== statusFilter) return false;
-    if (search && !`${r.employeeName} ${r.type}`.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  }), [search, statusFilter, baseRequests]);
+    return base.filter((request) => {
+      if (statusFilter !== "all" && request.status !== statusFilter) return false;
+      if (!normalizeText(search)) return true;
 
-  const pending = pendingApprovals;
-
-  const onSubmit = (data) => {
-    if (!actor) {
-      toast.error("Your employee profile is missing from the hierarchy.");
-      return;
-    }
-
-    const created = submitLeaveRequest({
-      employee: actor,
-      type: data.type,
-      startDate: data.startDate,
-      endDate: data.endDate,
-      reason: data.reason,
-      employees,
+      const term = normalizeText(search);
+      return [request.employeeName, request.type, request.reason, request.status, request.approverName, request.department]
+        .filter(Boolean)
+        .some((value) => normalizeText(value).includes(term));
     });
+  }, [requests, isAdminView, user?.employeeId, statusFilter, search]);
 
-    const pendingName = created?.pendingApproverId ? getPendingApproverName(created, employees) : "Auto approved";
-    toast.success("Leave request submitted", { description: `${data.startDate} → ${data.endDate} · Pending: ${pendingName}` });
-    reset();
-    setOpen(false);
+  const pendingRequests = useMemo(() => filteredRequests.filter((request) => request.status === "Pending"), [filteredRequests]);
+  const stats = useMemo(() => filteredRequests.reduce((accumulator, request) => {
+    accumulator.total += 1;
+    const key = normalizeText(request.status);
+    accumulator[key] = (accumulator[key] || 0) + 1;
+    return accumulator;
+  }, { ...emptyStats }), [filteredRequests]);
+
+  const onSubmit = async (data) => {
+    try {
+      await leaveService.createLeaveRequest(data);
+      toast.success("Leave request submitted", {
+        description: `${formatLeaveDate(data.startDate)} → ${formatLeaveDate(data.endDate)}`,
+      });
+      reset({ type: watch("type") || "annual", startDate: "", endDate: "", reason: "" });
+      setDialogOpen(false);
+      await loadRequests();
+    } catch (error) {
+      toast.error("Unable to submit leave request", {
+        description: getApiErrorMessage(error, "Please check the form and try again."),
+      });
+    }
+  };
+
+  const handleDecision = async (requestId, decision) => {
+    setActionLoadingId(requestId);
+
+    try {
+      if (decision === "approve") {
+        await leaveService.approveLeaveRequest(requestId, "Approved");
+        toast.success("Leave approved");
+      } else {
+        await leaveService.rejectLeaveRequest(requestId, "Rejected");
+        toast.error("Leave rejected");
+      }
+      await loadRequests();
+    } catch (error) {
+      toast.error("Unable to update leave request", {
+        description: getApiErrorMessage(error),
+      });
+    } finally {
+      setActionLoadingId(null);
+    }
   };
 
   return (
     <div className="space-y-6" data-testid="leave-page">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="overline">{isEmployee ? "My time off" : "People · Time off"}</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">{isEmployee ? "My leave" : "Leave management"}</h2>
-          <p className="text-sm text-muted-foreground mt-1">{isEmployee ? "View balance, apply leave, and track your requests." : "Submit, track, and approve time off requests."}</p>
+          <p className="overline">{isAdminView ? "People · Time off" : "My time off"}</p>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
+            {isAdminView ? "Leave management" : "My leave"}
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            {isAdminView ? "Review leave requests and approve or reject them." : "Submit leave requests and track their status."}
+          </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button data-testid="new-leave-btn"><CalendarPlus className="h-4 w-4 mr-1.5" /> Request leave</Button>
+            <Button data-testid="new-leave-btn" className="sm:min-w-36">
+              <CalendarPlus className="h-4 w-4 mr-1.5" /> Request leave
+            </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle className="font-display">Request time off</DialogTitle>
-              <DialogDescription>Submit a leave request for manager approval.</DialogDescription>
+              <DialogDescription>Submit a leave request for review.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Leave type</label>
-                <Select value={watch("type")} onValueChange={(v) => setValue("type", v, { shouldValidate: true })}>
+                <Select value={watch("type")} onValueChange={(value) => setValue("type", value, { shouldValidate: true })}>
                   <SelectTrigger data-testid="leave-type-select"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {LEAVE_TYPES.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                    {LEAVE_TYPES.map((type) => <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -133,10 +186,12 @@ export default function Leave() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Start date</label>
                   <Input type="date" {...register("startDate")} data-testid="leave-start" />
+                  {errors.startDate && <p className="text-xs text-destructive">{errors.startDate.message}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">End date</label>
                   <Input type="date" {...register("endDate")} data-testid="leave-end" />
+                  {errors.endDate && <p className="text-xs text-destructive">{errors.endDate.message}</p>}
                 </div>
               </div>
               <div className="space-y-1.5">
@@ -145,7 +200,7 @@ export default function Leave() {
                 {errors.reason && <p className="text-xs text-destructive">{errors.reason.message}</p>}
               </div>
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
                 <Button type="submit" data-testid="leave-submit-btn">Submit request</Button>
               </DialogFooter>
             </form>
@@ -153,168 +208,166 @@ export default function Leave() {
         </Dialog>
       </div>
 
-      {/* Balance cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        {LEAVE_BALANCES.map(b => {
-          const used = b.used;
-          const total = b.total || 1;
-          const pct = Math.min(100, (used / total) * 100);
-          return (
-            <div key={b.id} className="bg-card border border-border rounded-xl p-4" data-testid={`balance-${b.id}`}>
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full" style={{ background: b.color }} />
-                <div className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">{b.name}</div>
-              </div>
-              <div className="mt-3 flex items-baseline gap-1">
-                <span className="kpi-number">{b.total - used}</span>
-                <span className="text-sm text-muted-foreground">/ {b.total} days</span>
-              </div>
-              <Progress value={pct} className="h-1.5 mt-3" />
-              <div className="text-[11px] text-muted-foreground mt-2">{used} used · {b.pending} pending</div>
-            </div>
-          );
-        })}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-border rounded-xl shadow-none"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Total</CardTitle></CardHeader><CardContent className="kpi-number">{stats.total}</CardContent></Card>
+        <Card className="border-border rounded-xl shadow-none"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Pending</CardTitle></CardHeader><CardContent className="kpi-number">{stats.pending}</CardContent></Card>
+        <Card className="border-border rounded-xl shadow-none"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Approved</CardTitle></CardHeader><CardContent className="kpi-number">{stats.approved}</CardContent></Card>
+        <Card className="border-border rounded-xl shadow-none"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Rejected</CardTitle></CardHeader><CardContent className="kpi-number">{stats.rejected}</CardContent></Card>
       </div>
 
-      <Tabs defaultValue="requests">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="bg-muted/50">
-          <TabsTrigger value="requests" data-testid="leave-tab-req">{isEmployee ? "My requests" : "Requests"}</TabsTrigger>
-          {teamVisible && <TabsTrigger value="approvals" data-testid="leave-tab-apv">Approvals <span className="ml-1.5 text-xs bg-accent/15 text-accent rounded-full px-1.5">{pending.length}</span></TabsTrigger>}
-          <TabsTrigger value="calendar" data-testid="leave-tab-cal">Team calendar</TabsTrigger>
-          {!isEmployee && <TabsTrigger value="analytics" data-testid="leave-tab-ana">Analytics</TabsTrigger>}
+          <TabsTrigger value="requests" data-testid="leave-tab-req">{isAdminView ? "Requests" : "My requests"}</TabsTrigger>
+          {isAdminView && <TabsTrigger value="approvals" data-testid="leave-tab-apv">Approvals</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="requests" className="mt-5 space-y-4">
-          <div className="bg-card border border-border rounded-xl p-3 flex flex-wrap gap-3 items-center">
-            <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
-              <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" className="pl-9" data-testid="leave-search" />
-            </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="Pending">Pending</SelectItem>
-                <SelectItem value="Approved">Approved</SelectItem>
-                <SelectItem value="Rejected">Rejected</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="bg-card border border-border rounded-xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <Table className="data-table">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Dates</TableHead>
-                    <TableHead>Days</TableHead>
-                    <TableHead>Workflow</TableHead>
-                    <TableHead>Reason</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map(r => (
-                    <TableRow key={r.id} data-testid={`leave-row-${r.id}`}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
-                          <div>
-                            <div className="font-medium text-sm">{r.employeeName}</div>
-                            <div className="text-xs text-muted-foreground">{r.department}</div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell><span className="text-sm flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: r.typeColor }} />{r.type}</span></TableCell>
-                      <TableCell className="text-sm whitespace-nowrap">{formatDate(r.startDate)} → {formatDate(r.endDate)}</TableCell>
-                      <TableCell className="font-mono text-sm">{r.days}d</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        <div>{getApprovalStageLabel(r, employees)}</div>
-                        <div>Pending: {getPendingApproverName(r, employees)}</div>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground truncate max-w-[220px]">{r.reason}</TableCell>
-                      <TableCell><StatusBadge status={r.status} /></TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="approvals" className="mt-5 space-y-3">
-          {!teamVisible ? (
-            <p className="text-sm text-muted-foreground p-4">Approval access is available to HR, Admin, and reporting managers with direct reports.</p>
-          ) : (
-            <>
-              {pending.map(r => (
-                <div key={r.id} className="bg-card border border-border rounded-xl p-4 flex flex-wrap items-center gap-4" data-testid={`approval-${r.id}`}>
-                  <Avatar className="h-10 w-10"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
-                  <div className="flex-1 min-w-[200px]">
-                    <div className="font-medium">{r.employeeName} · <span className="text-muted-foreground font-normal">{r.type}</span></div>
-                    <div className="text-xs text-muted-foreground">{formatDate(r.startDate)} → {formatDate(r.endDate)} · {r.days} day{r.days>1?'s':''} · {r.reason}</div>
-                    <div className="text-[11px] text-muted-foreground mt-1">{getApprovalStageLabel(r, employees)} · Next: {getPendingApproverName(r, employees)}</div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => {
-                      const updated = rejectLeaveRequest({ requestId: r.id, actor, comment: "Rejected by approver" });
-                      if (updated) toast.error("Leave rejected");
-                    }} data-testid={`reject-${r.id}`}><X className="h-4 w-4 mr-1" /> Reject</Button>
-                    <Button size="sm" onClick={() => {
-                      const updated = approveLeaveRequest({ requestId: r.id, actor, comment: "Approved by approver" });
-                      if (!updated) return;
-                      const finalMsg = updated.status === "Approved" ? "Leave fully approved" : `Forwarded to ${getPendingApproverName(updated, employees)}`;
-                      toast.success(finalMsg);
-                    }} data-testid={`approve-${r.id}`}><Check className="h-4 w-4 mr-1" /> Approve</Button>
-                  </div>
-                </div>
-              ))}
-              {pending.length === 0 && <p className="text-sm text-muted-foreground p-4">No pending approvals.</p>}
-            </>
-          )}
-        </TabsContent>
-
-        <TabsContent value="calendar" className="mt-5">
           <Card className="border-border rounded-xl shadow-none">
-            <CardHeader><CardTitle className="font-display text-base flex items-center gap-2"><Calendar className="h-4 w-4" /> Team on leave · Next 14 days</CardTitle></CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {requests.filter(r => r.status === "Approved").slice(0, 8).map(r => (
-                  <div key={r.id} className="flex items-center gap-3 p-2.5 border border-border rounded-md bg-muted/30">
-                    <Avatar className="h-8 w-8"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{r.employeeName}</div>
-                      <div className="text-xs text-muted-foreground">{r.type} · {formatDate(r.startDate)} → {formatDate(r.endDate)}</div>
-                    </div>
-                    <span className="text-xs font-mono px-2 py-1 rounded bg-card border border-border">{r.days}d</span>
-                  </div>
-                ))}
+            <CardContent className="pt-6 space-y-4">
+              <div className="bg-muted/40 border border-border rounded-xl p-3 flex flex-col gap-3 lg:flex-row lg:items-center">
+                <div className="relative w-full lg:flex-1 lg:min-w-[220px]">
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search requests…" className="pl-9" data-testid="leave-search" />
+                </div>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-full sm:w-[170px]" data-testid="leave-filter">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All statuses</SelectItem>
+                    <SelectItem value="Pending">Pending</SelectItem>
+                    <SelectItem value="Approved">Approved</SelectItem>
+                    <SelectItem value="Rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button variant="outline" onClick={loadRequests} disabled={loading} className="sm:ml-auto">
+                  {loading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1.5" />}
+                  Refresh
+                </Button>
+              </div>
+
+              <div className="overflow-x-auto rounded-lg border border-border">
+                <Table className="data-table">
+                  <TableHeader>
+                    <TableRow>
+                      {isAdminView && <TableHead>Employee</TableHead>}
+                      <TableHead>Type</TableHead>
+                      <TableHead>Dates</TableHead>
+                      <TableHead>Days</TableHead>
+                      <TableHead>Approver</TableHead>
+                      <TableHead>Reason</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {loading && Array.from({ length: 4 }).map((_, index) => (
+                      <TableRow key={`leave-skel-${index}`}>
+                        {isAdminView && <TableCell><div className="h-10 w-40 rounded-md bg-muted animate-pulse" /></TableCell>}
+                        <TableCell><div className="h-4 w-24 rounded bg-muted animate-pulse" /></TableCell>
+                        <TableCell><div className="h-4 w-32 rounded bg-muted animate-pulse" /></TableCell>
+                        <TableCell><div className="h-4 w-12 rounded bg-muted animate-pulse" /></TableCell>
+                        <TableCell><div className="h-4 w-28 rounded bg-muted animate-pulse" /></TableCell>
+                        <TableCell><div className="h-4 w-40 rounded bg-muted animate-pulse" /></TableCell>
+                        <TableCell><div className="h-6 w-20 rounded-full bg-muted animate-pulse" /></TableCell>
+                      </TableRow>
+                    ))}
+
+                    {!loading && filteredRequests.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={isAdminView ? 7 : 6}>
+                          <div className="py-8">
+                            <EmptyState
+                              title="No leave requests found"
+                              description={normalizeText(search) || statusFilter !== "all"
+                                ? "Try clearing filters to see more requests."
+                                : "Submit your first leave request to get started."}
+                              action={(normalizeText(search) || statusFilter !== "all") ? (
+                                <Button variant="outline" size="sm" onClick={() => { setSearch(""); setStatusFilter("all"); }}>
+                                  Clear filters
+                                </Button>
+                              ) : null}
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+
+                    {!loading && filteredRequests.map((request) => (
+                      <TableRow key={request.id} data-testid={`leave-row-${request.id}`}>
+                        {isAdminView && (
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-8 w-8">
+                                <AvatarImage src={request.avatar || undefined} />
+                                <AvatarFallback>{initials(request.employeeName)}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <div className="font-medium text-sm">{request.employeeName}</div>
+                                <div className="text-xs text-muted-foreground">{request.department || "—"}</div>
+                              </div>
+                            </div>
+                          </TableCell>
+                        )}
+                        <TableCell>
+                          <span className="text-sm flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full" style={{ background: typeMeta[request.type]?.color || "currentColor" }} />
+                            {typeMeta[request.type]?.name || request.type}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-sm whitespace-nowrap">{formatLeaveDate(request.startDate)} → {formatLeaveDate(request.endDate)}</TableCell>
+                        <TableCell className="font-mono text-sm">{request.days}d</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{request.approverName || "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground truncate max-w-[240px]">{request.reason}</TableCell>
+                        <TableCell><StatusBadge status={request.status} /></TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="analytics" className="mt-5">
-          <Card className="border-border rounded-xl shadow-none">
-            <CardHeader><CardTitle className="font-display text-base">Leave trend · last 6 months</CardTitle></CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={LEAVE_TREND}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="annual" stackId="a" fill="hsl(var(--chart-1))" />
-                  <Bar dataKey="sick" stackId="a" fill="hsl(var(--chart-2))" />
-                  <Bar dataKey="personal" stackId="a" fill="hsl(var(--chart-4))" radius={[4,4,0,0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </TabsContent>
+        {isAdminView && (
+          <TabsContent value="approvals" className="mt-5 space-y-3">
+            <Card className="border-border rounded-xl shadow-none">
+              <CardHeader>
+                <CardTitle className="font-display text-base">Pending approvals</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {pendingRequests.map((request) => (
+                  <div key={request.id} className="bg-card border border-border rounded-xl p-4 flex flex-col gap-4 lg:flex-row lg:items-center" data-testid={`approval-${request.id}`}>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar className="h-10 w-10">
+                        <AvatarImage src={request.avatar || undefined} />
+                        <AvatarFallback>{initials(request.employeeName)}</AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <div className="font-medium truncate">{request.employeeName} · {typeMeta[request.type]?.name || request.type}</div>
+                        <div className="text-xs text-muted-foreground truncate">{formatLeaveDate(request.startDate)} → {formatLeaveDate(request.endDate)} · {request.days} day{request.days === 1 ? "" : "s"}</div>
+                        <div className="text-xs text-muted-foreground truncate mt-1">{request.reason}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 lg:ml-auto">
+                      <Button variant="outline" size="sm" onClick={() => handleDecision(request.id, "reject")} disabled={actionLoadingId === request.id} data-testid={`reject-${request.id}`}>
+                        {actionLoadingId === request.id ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <X className="h-4 w-4 mr-1" />} Reject
+                      </Button>
+                      <Button size="sm" onClick={() => handleDecision(request.id, "approve")} disabled={actionLoadingId === request.id} data-testid={`approve-${request.id}`}>
+                        {actionLoadingId === request.id ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Check className="h-4 w-4 mr-1" />} Approve
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {pendingRequests.length === 0 && (
+                  <EmptyState
+                    title="No pending approvals"
+                    description="New leave requests that need action will appear here."
+                  />
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

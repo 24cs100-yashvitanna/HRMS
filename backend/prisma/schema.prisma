@@ -8,16 +8,92 @@ datasource db {
 }
 
 model Employee {
-  id          Int       @id @default(autoincrement())
-  name        String
-  email       String    @unique
-  password    String
-  role        String    @default("employee")
-  department  String?
-  phone       String?
-  designation String?
-  avatar      String?
-  joiningDate DateTime?
-  status      String?
-  createdAt   DateTime  @default(now())
+  id                 Int       @id @default(autoincrement())
+  name               String
+  email              String    @unique
+  password           String
+  role               String    @default("employee")
+  department         String?
+  phone              String?
+  designation        String?
+  avatar             String?
+  joiningDate        DateTime?
+  status             String?
+  departmentId       Int?
+  designationId      Int?
+  reportingManagerId Int?
+  createdAt          DateTime  @default(now())
+
+  orgDepartment      Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  jobDesignation     Designation?   @relation(fields: [designationId], references: [id], onDelete: SetNull)
+  reportingManager   Employee?      @relation("ReportingHierarchy", fields: [reportingManagerId], references: [id], onDelete: SetNull)
+  directReports      Employee[]     @relation("ReportingHierarchy")
+  headedDepartments  Department[]   @relation("DepartmentHead")
+
+  attendance         Attendance[]
+  leaveRequests      LeaveRequest[]
+  leaveApprovals     LeaveRequest[] @relation("LeaveApprovals")
+}
+
+model Department {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  headId    Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  head         Employee?      @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
+  employees    Employee[]
+  designations Designation[]
+}
+
+model Designation {
+  id           Int      @id @default(autoincrement())
+  name         String
+  departmentId Int?
+  isManager    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  employees  Employee[]
+
+  @@unique([name, departmentId])
+}
+
+model Attendance {
+  id         Int      @id @default(autoincrement())
+  employeeId Int
+  date       String
+  checkIn    DateTime?
+  checkOut   DateTime?
+  hours      Float    @default(0)
+  status     String   @default("Present")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, date])
+}
+
+model LeaveRequest {
+  id             Int       @id @default(autoincrement())
+  employeeId     Int
+  type           String
+  startDate      DateTime
+  endDate        DateTime
+  days           Int
+  reason         String
+  status         String    @default("Pending")
+  approverId     Int?
+  decisionComment String?
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  approver       Employee? @relation("LeaveApprovals", fields: [approverId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, status])
 }

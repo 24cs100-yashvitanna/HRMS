@@ -88,9 +88,9 @@ export default function App() {
 				<Route element={<RequireAuth />}>
 					<Route path="/" element={<Navigate to="/dashboard" replace />} />
 					<Route path="/dashboard" element={<Dashboard />} />
-					<Route path="/employees" element={<EmployeesList />} />
-					<Route path="/employees/new" element={<AddEmployee />} />
-					<Route path="/employees/:id" element={<EmployeeProfile />} />
+					<Route path="/employees" element={<RoleRoute allow={["admin", "hr"]}><EmployeesList /></RoleRoute>} />
+					<Route path="/employees/new" element={<RoleRoute allow={["admin", "hr"]}><AddEmployee /></RoleRoute>} />
+					<Route path="/employees/:id" element={<RoleRoute allow={["admin", "hr"]}><EmployeeProfile /></RoleRoute>} />
 					<Route path="/attendance" element={<Attendance />} />
 					<Route path="/leave" element={<Leave />} />
 					<Route path="/payroll" element={<Payroll />} />

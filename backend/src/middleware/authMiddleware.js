@@ -4,6 +4,14 @@ const env = require("../config/env");
 const authService = require("../services/authService");
 const { sendError } = require("../utils/apiResponse");
 
+const normalizeRole = (role) => {
+  if (typeof role !== "string") {
+    return "employee";
+  }
+
+  return role.trim().toLowerCase();
+};
+
 const protect = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
@@ -27,6 +35,23 @@ const protect = async (req, res, next) => {
   }
 };
 
+const authorizeRoles = (...allowedRoles) => {
+  const normalizedAllowedRoles = allowedRoles.map(normalizeRole);
+
+  return (req, res, next) => {
+    if (!req.employee) {
+      return sendError(res, 401, "Unauthorized");
+    }
+
+    if (!normalizedAllowedRoles.includes(normalizeRole(req.employee.role))) {
+      return sendError(res, 403, "You do not have permission to perform this action");
+    }
+
+    return next();
+  };
+};
+
 module.exports = {
   protect,
+  authorizeRoles,
 };

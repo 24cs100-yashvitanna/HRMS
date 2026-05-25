@@ -20,6 +20,14 @@ const validateOptionalDate = (errors, value, message) => {
   }
 };
 
+const validateOptionalId = (errors, value, message) => {
+  if (value === undefined || value === null || value === "") return;
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) {
+    errors.push(message);
+  }
+};
+
 const validateAuthInput = ({ name, email, password }, options = {}) => {
   const errors = [];
 
@@ -62,7 +70,7 @@ const validateEmployeeUpdateInput = ({ name, email, password }) => {
   return errors;
 };
 
-const validateEmployeeProfileInput = ({ department, phone, designation, avatar, joiningDate, status }) => {
+const validateEmployeeProfileInput = ({ department, phone, designation, avatar, joiningDate, status, departmentId, designationId, reportingManagerId }) => {
   const errors = [];
 
   validateOptionalString(errors, department, "Department must be a string");
@@ -71,6 +79,39 @@ const validateEmployeeProfileInput = ({ department, phone, designation, avatar, 
   validateOptionalString(errors, avatar, "Avatar must be a string");
   validateOptionalString(errors, status, "Status must be a string");
   validateOptionalDate(errors, joiningDate, "Joining date must be a valid date");
+  validateOptionalId(errors, departmentId, "Department id must be a positive integer");
+  validateOptionalId(errors, designationId, "Designation id must be a positive integer");
+  validateOptionalId(errors, reportingManagerId, "Reporting manager id must be a positive integer");
+
+  return errors;
+};
+
+const validateLeaveRequestInput = ({ type, startDate, endDate, reason }) => {
+  const errors = [];
+
+  if (!isNonEmptyString(type)) {
+    errors.push("Leave type is required");
+  }
+
+  if (!isNonEmptyString(startDate) || Number.isNaN(new Date(startDate).getTime())) {
+    errors.push("Valid start date is required");
+  }
+
+  if (!isNonEmptyString(endDate) || Number.isNaN(new Date(endDate).getTime())) {
+    errors.push("Valid end date is required");
+  }
+
+  if (isNonEmptyString(startDate) && isNonEmptyString(endDate)) {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && start > end) {
+      errors.push("Start date must be before or equal to end date");
+    }
+  }
+
+  if (!isNonEmptyString(reason) || reason.trim().length < 5) {
+    errors.push("Reason must be at least 5 characters");
+  }
 
   return errors;
 };
@@ -79,4 +120,6 @@ module.exports = {
   validateAuthInput,
   validateEmployeeUpdateInput,
   validateEmployeeProfileInput,
+  validateLeaveRequestInput,
+  validateOptionalId,
 };

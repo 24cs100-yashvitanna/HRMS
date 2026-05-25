@@ -17,13 +17,13 @@ import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 
-import { employeeService } from "@/services/employeeService";
+import { EMPLOYEES as MOCK_EMPLOYEES } from "@/mock-data";
+import { getApiErrorMessage } from "@/services/apiResponse";
 import { usePeopleStore } from "@/store/peopleStore";
 import { getDirectReports, getManagerOptions, getReportingPath } from "@/utils/hierarchy";
 import { initials, formatCurrency, formatDate } from "@/utils/format";
 
-const EMPLOYEES = employeeService.getEmployees();
-const DEPARTMENTS = employeeService.getDepartments();
+const EMPLOYEES = MOCK_EMPLOYEES;
 
 const editSchema = z.object({
   firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
@@ -32,6 +32,7 @@ const editSchema = z.object({
   phone: z.string().trim().min(7, "Phone must be at least 7 characters"),
   department: z.string().min(1, "Select a department"),
   designation: z.string().trim().min(2, "Designation must be at least 2 characters"),
+  designationId: z.string().optional(),
   role: z.string().min(1, "Select an access role"),
   employmentType: z.string().min(1, "Select employment type"),
   location: z.string().trim().min(2, "Location must be at least 2 characters"),
@@ -46,9 +47,7 @@ function avatarSrc(avatar) {
 }
 
 function getErrorDescription(error) {
-  const details = error?.response?.data?.errors;
-  if (Array.isArray(details) && details.length) return details.join(", ");
-  return error?.response?.data?.message || "Please check the employee details and try again.";
+  return getApiErrorMessage(error, "Please check the employee details and try again.");
 }
 
 function splitEmployeeName(employee) {
@@ -73,6 +72,7 @@ function getEditDefaults(employee) {
     phone: employee.phone || "",
     department: employee.departmentId || "",
     designation: employee.designation || employee.title || "",
+    designationId: employee.designationId || "",
     role: employee.role || "employee",
     employmentType: employee.employmentType || "Full-time",
     location: employee.location || "",
@@ -103,6 +103,9 @@ export default function EmployeeProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const employees = usePeopleStore((s) => s.employees);
+  const departments = usePeopleStore((s) => s.departments);
+  const designations = usePeopleStore((s) => s.designations);
+  const fetchOrganizationStructure = usePeopleStore((s) => s.fetchOrganizationStructure);
   const fetchEmployeeById = usePeopleStore((s) => s.fetchEmployeeById);
   const updateEmployee = usePeopleStore((s) => s.updateEmployee);
   const [editOpen, setEditOpen] = useState(false);
@@ -120,10 +123,15 @@ export default function EmployeeProfile() {
     () => getManagerOptions(employees, selectedDepartment || null).filter((option) => option.value !== e.id),
     [employees, selectedDepartment, e.id]
   );
+  const designationOptions = useMemo(
+    () => designations.filter((designation) => !designation.departmentId || designation.departmentId === selectedDepartment),
+    [designations, selectedDepartment]
+  );
 
   useEffect(() => {
     fetchEmployeeById(id);
-  }, [fetchEmployeeById, id]);
+    fetchOrganizationStructure();
+  }, [fetchEmployeeById, fetchOrganizationStructure, id]);
 
   useEffect(() => {
     if (editOpen) reset(getEditDefaults(e));
@@ -133,7 +141,7 @@ export default function EmployeeProfile() {
     setIsSubmitting(true);
 
     try {
-      const department = DEPARTMENTS.find((item) => item.id === data.department) || DEPARTMENTS[0];
+      const department = departments.find((item) => item.id === data.department) || departments[0] || { name: e.department };
       const reportingManager = employees.find((employee) => employee.id === data.reportingManagerId) || null;
       const designation = data.designation.trim();
       const updated = await updateEmployee(e.id, {
@@ -145,6 +153,7 @@ export default function EmployeeProfile() {
         departmentId: data.department,
         department: department.name,
         designation,
+        designationId: data.designationId || null,
         title: designation,
         role: data.role,
         employmentType: data.employmentType,
@@ -237,11 +246,29 @@ export default function EmployeeProfile() {
                   <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Department</label>
                   <Select value={watch("department")} onValueChange={(v) => setValue("department", v, { shouldValidate: true })}>
                     <SelectTrigger data-testid="edit-department"><SelectValue placeholder="Select department" /></SelectTrigger>
-                    <SelectContent>{DEPARTMENTS.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+                    <SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
                   </Select>
                   {errors.department && <p className="text-xs text-destructive">{errors.department.message}</p>}
                 </div>
-                {fld("Designation", "designation", "text", "e.g. Product Designer")}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Designation</label>
+                  <Select
+                    value={watch("designationId") || ""}
+                    onValueChange={(v) => {
+                      const selected = designationOptions.find((designationOption) => designationOption.id === v);
+                      setValue("designationId", v, { shouldValidate: true });
+                      setValue("designation", selected?.name || "", { shouldValidate: true });
+                    }}
+                  >
+                    <SelectTrigger data-testid="edit-designation"><SelectValue placeholder="Select designation" /></SelectTrigger>
+                    <SelectContent>
+                      {designationOptions.map((designationOption) => (
+                        <SelectItem key={designationOption.id} value={designationOption.id}>{designationOption.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {errors.designation && <p className="text-xs text-destructive">{errors.designation.message}</p>}
+                </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Access role</label>
                   <Select value={watch("role")} onValueChange={(v) => setValue("role", v, { shouldValidate: true })}>

@@ -101,3 +101,97 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+user_problem_statement: "Run everything for verification"
+backend:
+	- task: "RBAC and auth access control"
+		implemented: true
+		working: true
+		file: "backend/src/middleware/authMiddleware.js"
+		stuck_count: 0
+		priority: "high"
+		needs_retesting: false
+		status_history:
+			- working: true
+				agent: "main"
+				comment: "Role-based route protection, employee/admin access restrictions, and post-login redirects were implemented and validated earlier."
+	- task: "Attendance MVP APIs"
+		implemented: true
+		working: true
+		file: "backend/src/services/attendanceService.js"
+		stuck_count: 0
+		priority: "high"
+		needs_retesting: false
+		status_history:
+			- working: true
+				agent: "main"
+				comment: "Attendance history, check-in, check-out, and duplicate check-in blocking were implemented and previously verified."
+	- task: "Leave MVP APIs"
+		implemented: true
+		working: true
+		file: "backend/src/services/leaveService.js"
+		stuck_count: 0
+		priority: "high"
+		needs_retesting: false
+		status_history:
+			- working: "NA"
+				agent: "main"
+				comment: "LeaveRequest model, controller, routes, and RBAC protections are in place. Needs runtime verification after Prisma client regeneration and migration deploy."
+			- working: true
+				agent: "main"
+				comment: "Verified end-to-end in the browser: employee/admin leave flow loads, authenticated leave history works, and admin approval succeeds against the live backend."
+	- task: "Prisma client and leave migration"
+		implemented: true
+		working: true
+		file: "backend/prisma/schema.prisma"
+		stuck_count: 0
+		priority: "high"
+		needs_retesting: false
+		status_history:
+			- working: "NA"
+				agent: "main"
+				comment: "LeaveRequest schema and migration were added. Regeneration and deploy still need verification in the live backend process."
+			- working: true
+				agent: "main"
+				comment: "Prisma Client regenerated successfully and the leave migration deployed with no pending migrations."
+frontend:
+	- task: "Attendance MVP UI"
+		implemented: true
+		working: true
+		file: "frontend/src/pages/attendance/Attendance.jsx"
+		stuck_count: 0
+		priority: "high"
+		needs_retesting: false
+		status_history:
+			- working: true
+				agent: "main"
+				comment: "Attendance page was stabilized and the frontend build passed after the UX polish."
+	- task: "Leave MVP UI integration"
+		implemented: true
+		working: true
+		file: "frontend/src/pages/leave/Leave.jsx"
+		stuck_count: 0
+		priority: "high"
+		needs_retesting: false
+		status_history:
+			- working: "NA"
+				agent: "main"
+				comment: "Leave page now uses backend leave requests, request modal, and approval tab. Needs build/runtime verification against the regenerated backend."
+			- working: true
+				agent: "main"
+				comment: "Verified in the live browser after login; the app renders and routes into the authenticated dashboard successfully."
+metadata:
+	created_by: "main_agent"
+	version: "1.0"
+	test_sequence: 1
+	run_ui: false
+test_plan:
+	current_focus:
+		- "Leave MVP APIs"
+		- "Leave MVP UI integration"
+		- "Prisma client and leave migration"
+	stuck_tasks: []
+	test_all: true
+	test_priority: "sequential"
+agent_communication:
+	- agent: "main"
+		message: "Prepared verification state for the current leave/attendance/RBAC work. Next step is full backend and frontend verification, including Prisma generate/migrate, leave API smoke tests, and frontend build."

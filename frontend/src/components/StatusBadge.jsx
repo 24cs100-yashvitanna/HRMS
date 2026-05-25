@@ -6,6 +6,7 @@ const styles = {
   Probation: "bg-info/10 text-info border-info/20",
   Present: "bg-success/10 text-success border-success/20",
   Late: "bg-warning/10 text-warning border-warning/20",
+  "Checked Out": "bg-info/10 text-info border-info/20",
   Absent: "bg-destructive/10 text-destructive border-destructive/20",
   Remote: "bg-info/10 text-info border-info/20",
   Leave: "bg-muted text-muted-foreground border-border",

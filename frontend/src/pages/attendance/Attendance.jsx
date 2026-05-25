@@ -1,271 +1,297 @@
-import { useState, useMemo } from "react";
-import { Clock, LogIn, LogOut, Search, Calendar as CalendarIcon, Download } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Calendar as CalendarIcon, Clock, Download, Loader2, LogIn, LogOut, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StatCard } from "@/components/StatCard";
-import {
-  BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid,
-} from "recharts";
+import { EmptyState } from "@/components/EmptyState";
 
 import { attendanceService } from "@/services/attendanceService";
-import { employeeService } from "@/services/employeeService";
-import { initials } from "@/utils/format";
+import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore } from "@/store/authStore";
-import { usePeopleStore } from "@/store/peopleStore";
-import { scopeEmployeesToHierarchy } from "@/utils/hierarchy";
+import { initials } from "@/utils/format";
 
-const ATTENDANCE = attendanceService.getAttendanceRecords();
-const TODAY_ATTENDANCE_SUMMARY = attendanceService.getTodaySummary();
-const MONTHLY_ATTENDANCE_TREND = attendanceService.getMonthlyTrend();
-const EMPLOYEES = employeeService.getEmployees();
+const toDateOnly = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+
+const toTimeOnly = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+};
+
+const normalizeText = (value) => String(value || "").trim().toLowerCase();
 
 export default function Attendance() {
-  const user = useAuthStore((s) => s.user);
-  const employees = usePeopleStore((s) => s.employees);
-  const isEmployee = user?.role === "employee";
+  const user = useAuthStore((state) => state.user);
+  const isAdminView = user?.role === "admin" || user?.role === "hr";
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [now, setNow] = useState(new Date());
-  const [checkedIn, setCheckedIn] = useState(true);
+  const [status, setStatus] = useState("all");
 
-  const today = new Date().toISOString().slice(0, 10);
-  const scopedEmployees = scopeEmployeesToHierarchy(employees, user);
-  const scopedIds = scopedEmployees.map((employee) => employee.id);
-  const teamView = isEmployee && scopedIds.length > 0;
-  const scopedAtt = isEmployee && scopedIds.length === 0
-    ? ATTENDANCE.filter(a => a.employeeId === user?.employeeId).length > 0
-      ? ATTENDANCE.filter(a => a.employeeId === user?.employeeId)
-      : ATTENDANCE.filter(a => a.employeeId === EMPLOYEES[8].id).map(a => ({ ...a, employeeId: user?.employeeId, employeeName: user?.name, avatar: user?.avatar }))
-    : ATTENDANCE.filter(a => scopedIds.includes(a.employeeId));
-  const todayRecords = scopedAtt.filter((record) => record.date === today);
-
-  const todays = useMemo(() => {
-    const base = teamView ? todayRecords : isEmployee ? scopedAtt : scopedAtt.filter(a => a.date === today);
-    return base
-      .filter(a => filter === "all" || a.status === filter)
-      .filter(a => !search || a.employeeName.toLowerCase().includes(search.toLowerCase()))
-      .slice(0, isEmployee ? 30 : 30);
-  }, [search, filter, today, scopedAtt, todayRecords, isEmployee, teamView]);
-
-  const lateArrivals = todayRecords.filter(a => a.status === "Late");
-  const overtimeEmps = teamView ? todayRecords.filter(a => a.overtime > 0) : scopedAtt.filter(a => a.date === today && a.overtime > 0);
-
-  // attendance calendar grid (last 30 days)
-  const calendarDays = useMemo(() => {
-    const days = [];
-    const today = new Date();
-    for (let i = 29; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const iso = d.toISOString().slice(0, 10);
-      const recs = scopedAtt.filter(a => a.date === iso);
-      const present = isEmployee
-        ? (recs.find(r => r.status === "Present" || r.status === "Remote") ? 1 : 0)
-        : recs.filter(r => r.status === "Present" || r.status === "Remote").length;
-      const total = isEmployee ? 1 : scopedEmployees.length || EMPLOYEES.length;
-      days.push({ date: iso, day: d.getDate(), weekday: d.toLocaleDateString("en", { weekday: "short" }), pct: total ? present / total : 0, isWeekend: d.getDay() === 0 || d.getDay() === 6 });
+  const loadHistory = async () => {
+    setLoading(true);
+    try {
+      const attendance = await attendanceService.getAttendanceHistory();
+      setRecords([
+        ...attendance.sort((left, right) => {
+          const dateDiff = String(right.date).localeCompare(String(left.date));
+          if (dateDiff !== 0) return dateDiff;
+          return String(right.checkIn || "").localeCompare(String(left.checkIn || ""));
+        }),
+      ]);
+    } catch (error) {
+      toast.error("Unable to load attendance", {
+        description: getApiErrorMessage(error),
+      });
+    } finally {
+      setLoading(false);
     }
-    return days;
-  }, [scopedAtt, isEmployee]);
+  };
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const normalizedSearch = normalizeText(search);
+  const visibleRecords = useMemo(() => {
+    const base = isAdminView ? records : records.filter((record) => String(record.employeeId) === String(user?.employeeId));
+    return base.filter((record) => {
+      if (status !== "all" && record.status !== status) return false;
+      if (!normalizedSearch) return true;
+      return [record.employeeName, record.department, record.status, record.date, record.checkIn, record.checkOut]
+        .filter(Boolean)
+        .some((value) => normalizeText(value).includes(normalizedSearch));
+    });
+  }, [records, isAdminView, user?.employeeId, status, normalizedSearch]);
+
+  const todayRecord = records.find((record) => String(record.employeeId) === String(user?.employeeId) && record.date === todayKey);
+  const checkedInToday = !!todayRecord?.checkIn;
+  const checkedOutToday = !!todayRecord?.checkOut;
+  const todayVisible = visibleRecords.filter((record) => record.date === todayKey);
+  const presentToday = todayVisible.filter((record) => record.checkIn && !record.checkOut).length;
+  const completedToday = todayVisible.filter((record) => record.checkOut).length;
+  const totalHours = visibleRecords.reduce((sum, record) => sum + (Number(record.hours) || 0), 0);
+  const lastRecordUpdatedAt = visibleRecords[0]?.updatedAt || null;
+
+  const handleCheckIn = async () => {
+    setActionLoading(true);
+    try {
+      await attendanceService.checkIn();
+      toast.success("Checked in successfully", {
+        description: "Your attendance was recorded for today.",
+      });
+      await loadHistory();
+    } catch (error) {
+      toast.error("Unable to check in", {
+        description: getApiErrorMessage(error),
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCheckOut = async () => {
+    setActionLoading(true);
+    try {
+      await attendanceService.checkOut();
+      toast.success("Checked out successfully", {
+        description: "Your work session has been closed.",
+      });
+      await loadHistory();
+    } catch (error) {
+      toast.error("Unable to check out", {
+        description: getApiErrorMessage(error),
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6" data-testid="attendance-page">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="overline">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">{teamView ? "Team attendance" : isEmployee ? "My attendance" : "Attendance"}</h2>
-          <p className="text-sm text-muted-foreground mt-1">{teamView ? "Track your team's check-ins, history, and hours." : isEmployee ? "Track your own check-ins, history, and hours." : "Live attendance, late arrivals and overtime in one view."}</p>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
+            {isAdminView ? "Attendance list" : "My attendance"}
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            {isAdminView ? "View attendance history for the organization." : "Check in, check out, and review your history."}
+          </p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <div className="text-xs text-muted-foreground">{teamView ? "Team check-in" : "Your check-in"}</div>
-            <div className="font-mono font-medium">{new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" })}</div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+          <div className="text-left sm:text-right">
+            <div className="text-xs text-muted-foreground">Current time</div>
+            <div className="font-mono font-medium">{new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</div>
           </div>
-          {checkedIn ? (
-            <Button variant="outline" onClick={() => { setCheckedIn(false); toast.success("Checked out", { description: "Have a great evening" }); }} data-testid="check-out-btn">
-              <LogOut className="h-4 w-4 mr-1.5" /> Check out
+          {checkedOutToday ? (
+            <Button variant="outline" disabled className="sm:min-w-32" data-testid="check-out-btn">
+              <LogOut className="h-4 w-4 mr-1.5" /> Checked out
+            </Button>
+          ) : checkedInToday ? (
+            <Button variant="outline" onClick={handleCheckOut} disabled={actionLoading} className="sm:min-w-32" data-testid="check-out-btn">
+              {actionLoading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <LogOut className="h-4 w-4 mr-1.5" />}
+              Check out
             </Button>
           ) : (
-            <Button onClick={() => { setCheckedIn(true); toast.success("Checked in", { description: "Marked present for today" }); }} data-testid="check-in-btn">
-              <LogIn className="h-4 w-4 mr-1.5" /> Check in
+            <Button onClick={handleCheckIn} disabled={actionLoading} className="sm:min-w-32" data-testid="check-in-btn">
+              {actionLoading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <LogIn className="h-4 w-4 mr-1.5" />}
+              Check in
             </Button>
           )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {isEmployee ? (
-          <>
-            <StatCard label={teamView ? "Present today" : "Present this month"} value={teamView ? todayRecords.filter(a => a.status === "Present" || a.status === "Remote").length : scopedAtt.filter(a => a.status === "Present" || a.status === "Remote").length} hint={teamView ? `${Math.round((todayRecords.filter(a => a.status === "Present" || a.status === "Remote").length / Math.max(1, scopedEmployees.length)) * 100)}% of team` : "working days marked"} icon={Clock} accent="success" testId="kpi-present" />
-            <StatCard label="Late arrivals" value={teamView ? lateArrivals.length : scopedAtt.filter(a => a.status === "Late").length} hint={teamView ? "today" : "past 9:30 AM"} icon={Clock} accent="warning" testId="kpi-late" />
-            <StatCard label="On leave" value={teamView ? todayRecords.filter(a => a.status === "Leave").length : scopedAtt.filter(a => a.status === "Leave").length} hint={teamView ? "today" : "approved days"} icon={CalendarIcon} accent="primary" testId="kpi-onleave" />
-            <StatCard label={teamView ? "Team hours · today" : "Hours · 30d"} value={`${(teamView ? todayRecords : scopedAtt).reduce((s,a) => s + (a.hours || 0), 0).toFixed(0)}h`} hint="logged total" icon={Clock} accent="accent" testId="kpi-hours" />
-          </>
-        ) : (
-          <>
-            <StatCard label="Present today" value={TODAY_ATTENDANCE_SUMMARY.present} hint={`${Math.round((TODAY_ATTENDANCE_SUMMARY.present/TODAY_ATTENDANCE_SUMMARY.total)*100)}% of team`} icon={Clock} accent="success" testId="kpi-present" />
-            <StatCard label="Late arrivals" value={TODAY_ATTENDANCE_SUMMARY.late} hint="Past 9:30 AM" icon={Clock} accent="warning" testId="kpi-late" />
-            <StatCard label="On leave" value={TODAY_ATTENDANCE_SUMMARY.onLeave} hint="Approved leave today" icon={CalendarIcon} accent="primary" testId="kpi-onleave" />
-            <StatCard label="Absent" value={TODAY_ATTENDANCE_SUMMARY.absent} hint="No check-in recorded" icon={Clock} accent="primary" testId="kpi-absent" />
-          </>
-        )}
+        <StatCard label="Records" value={visibleRecords.length} hint="loaded from backend" icon={CalendarIcon} accent="primary" testId="kpi-records" />
+        <StatCard label="Present today" value={presentToday} hint="checked in, not checked out" icon={Clock} accent="success" testId="kpi-present" />
+        <StatCard label="Checked out today" value={completedToday} hint="completed shifts" icon={LogOut} accent="warning" testId="kpi-checked-out" />
+        <StatCard label="Total hours" value={`${totalHours.toFixed(1)}h`} hint="current filtered view" icon={Clock} accent="accent" testId="kpi-hours" />
       </div>
 
-      <Tabs defaultValue="today">
-        <TabsList className="bg-muted/50">
-          <TabsTrigger value="today" data-testid="att-tab-today">{teamView ? "Team today" : isEmployee ? "My history" : "Today"}</TabsTrigger>
-          <TabsTrigger value="calendar" data-testid="att-tab-calendar">Calendar</TabsTrigger>
-          {!isEmployee && <TabsTrigger value="analytics" data-testid="att-tab-analytics">Analytics</TabsTrigger>}
-        </TabsList>
-
-        <TabsContent value="today" className="space-y-4 mt-5">
-          <div className="bg-card border border-border rounded-xl p-3 flex flex-wrap gap-3 items-center">
+      <Card className="border-border rounded-xl shadow-none">
+        <CardHeader className="space-y-3 sm:space-y-0 sm:flex sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <CardTitle className="font-display text-base">Attendance history</CardTitle>
+            <p className="text-xs text-muted-foreground mt-0.5">{isAdminView ? "All employees" : "Your records"}</p>
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {lastRecordUpdatedAt ? `Last updated ${toTimeOnly(lastRecordUpdatedAt)}` : "No records loaded yet"}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="bg-muted/40 border border-border rounded-xl p-3 flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
               <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={teamView ? "Search team member…" : "Search employee…"} className="pl-9" data-testid="att-search" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={isAdminView ? "Search employee, department, date…" : "Search history…"}
+                className="pl-9"
+                data-testid="att-search"
+              />
             </div>
-            <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger className="w-[160px]" data-testid="att-filter"><SelectValue /></SelectTrigger>
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger className="w-full sm:w-[170px]" data-testid="att-filter">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
                 <SelectItem value="Present">Present</SelectItem>
                 <SelectItem value="Late">Late</SelectItem>
-                <SelectItem value="Remote">Remote</SelectItem>
-                <SelectItem value="Absent">Absent</SelectItem>
-                <SelectItem value="Leave">Leave</SelectItem>
+                <SelectItem value="Checked Out">Checked Out</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" className="ml-auto"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
-          </div>
-
-          <div className="bg-card border border-border rounded-xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <Table className="data-table">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Check-in</TableHead>
-                    <TableHead>Check-out</TableHead>
-                    <TableHead>Hours</TableHead>
-                    <TableHead>Overtime</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {todays.map(r => (
-                    <TableRow key={r.id} data-testid={`att-row-${r.id}`}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
-                          <span className="font-medium text-sm">{r.employeeName}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">{r.department}</TableCell>
-                      <TableCell className="font-mono text-sm">{r.checkIn || "—"}</TableCell>
-                      <TableCell className="font-mono text-sm">{r.checkOut || "—"}</TableCell>
-                      <TableCell className="font-mono text-sm">{r.hours ? r.hours.toFixed(1) : "—"}</TableCell>
-                      <TableCell className="font-mono text-sm">{r.overtime ? `+${r.overtime}h` : "—"}</TableCell>
-                      <TableCell><StatusBadge status={r.status} /></TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <div className="flex items-center gap-2 sm:ml-auto">
+              <Button variant="outline" onClick={loadHistory} disabled={loading} className="flex-1 sm:flex-none">
+                <RefreshCw className={loading ? "h-4 w-4 mr-1.5 animate-spin" : "h-4 w-4 mr-1.5"} />
+                Refresh
+              </Button>
+              <Button variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label="Download attendance history">
+                <Download className="h-4 w-4" />
+              </Button>
             </div>
           </div>
-        </TabsContent>
 
-        <TabsContent value="calendar" className="mt-5">
-          <Card className="border-border rounded-xl shadow-none">
-            <CardHeader><CardTitle className="font-display text-base">Last 30 days · team attendance heatmap</CardTitle></CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-10 gap-1.5">
-                {calendarDays.map(d => (
-                  <div key={d.date}
-                    className="aspect-square rounded-md border border-border flex flex-col items-center justify-center text-[10px]"
-                    style={{ background: d.isWeekend ? "hsl(var(--muted)/0.4)" : `hsl(var(--chart-1) / ${0.15 + d.pct * 0.65})`, color: d.pct > 0.6 ? "white" : undefined }}
-                    title={`${d.date} · ${(d.pct*100).toFixed(0)}%`}
-                  >
-                    <span className="font-semibold">{d.day}</span>
-                    <span className="opacity-70">{d.weekday.slice(0,1)}</span>
-                  </div>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <Table className="data-table">
+              <TableHeader>
+                <TableRow>
+                  {isAdminView && <TableHead>Employee</TableHead>}
+                  {isAdminView && <TableHead>Department</TableHead>}
+                  <TableHead>Date</TableHead>
+                  <TableHead>Check-in</TableHead>
+                  <TableHead>Check-out</TableHead>
+                  <TableHead>Hours</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading && (
+                  Array.from({ length: 4 }).map((_, index) => (
+                    <TableRow key={`attendance-skeleton-${index}`}>
+                      {isAdminView && (
+                        <TableCell>
+                          <div className="h-10 w-40 rounded-md bg-muted animate-pulse" />
+                        </TableCell>
+                      )}
+                      {isAdminView && <TableCell><div className="h-4 w-24 rounded bg-muted animate-pulse" /></TableCell>}
+                      <TableCell><div className="h-4 w-24 rounded bg-muted animate-pulse" /></TableCell>
+                      <TableCell><div className="h-4 w-20 rounded bg-muted animate-pulse" /></TableCell>
+                      <TableCell><div className="h-4 w-20 rounded bg-muted animate-pulse" /></TableCell>
+                      <TableCell><div className="h-4 w-16 rounded bg-muted animate-pulse" /></TableCell>
+                      <TableCell><div className="h-6 w-20 rounded-full bg-muted animate-pulse" /></TableCell>
+                    </TableRow>
+                  ))
+                )}
+                {!loading && visibleRecords.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={isAdminView ? 7 : 5}>
+                      <div className="py-8">
+                        <EmptyState
+                          icon={CalendarIcon}
+                          title="No attendance records found"
+                          description={normalizedSearch || status !== "all"
+                            ? "Try clearing search or filters to see more results."
+                            : "Check in to create your first attendance record."}
+                          action={(normalizedSearch || status !== "all") ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSearch("");
+                                setStatus("all");
+                              }}
+                            >
+                              Clear filters
+                            </Button>
+                          ) : null}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+                {!loading && visibleRecords.map((record) => (
+                  <TableRow key={record.id} data-testid={`att-row-${record.id}`}>
+                    {isAdminView && (
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={record.avatar || undefined} />
+                            <AvatarFallback>{initials(record.employeeName || "Employee")}</AvatarFallback>
+                          </Avatar>
+                          <span className="font-medium text-sm">{record.employeeName}</span>
+                        </div>
+                      </TableCell>
+                    )}
+                    {isAdminView && <TableCell className="text-sm">{record.department || "—"}</TableCell>}
+                    <TableCell className="text-sm">{toDateOnly(record.date)}</TableCell>
+                    <TableCell className="font-mono text-sm">{toTimeOnly(record.checkIn)}</TableCell>
+                    <TableCell className="font-mono text-sm">{toTimeOnly(record.checkOut)}</TableCell>
+                    <TableCell className="font-mono text-sm">{Number(record.hours || 0).toFixed(1)}h</TableCell>
+                    <TableCell><StatusBadge status={record.status} /></TableCell>
+                  </TableRow>
                 ))}
-              </div>
-              <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
-                <span>Darker = higher attendance</span>
-                <div className="flex items-center gap-1">
-                  {[0.2, 0.4, 0.6, 0.8, 1].map(v => (
-                    <span key={v} className="h-3 w-6 rounded-sm border border-border" style={{ background: `hsl(var(--chart-1) / ${v})` }} />
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="analytics" className="mt-5 space-y-4">
-          <Card className="border-border rounded-xl shadow-none">
-            <CardHeader><CardTitle className="font-display text-base">6-month attendance trend</CardTitle></CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={MONTHLY_ATTENDANCE_TREND}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
-                  <Bar dataKey="present" stackId="a" fill="hsl(var(--chart-1))" radius={[0,0,0,0]} />
-                  <Bar dataKey="late" stackId="a" fill="hsl(var(--chart-2))" />
-                  <Bar dataKey="absent" stackId="a" fill="hsl(var(--chart-4))" radius={[4,4,0,0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="border-border rounded-xl shadow-none">
-              <CardHeader><CardTitle className="font-display text-base">Late arrivals today</CardTitle></CardHeader>
-              <CardContent className="divide-y divide-border">
-                {lateArrivals.slice(0, 6).map(r => (
-                  <div key={r.id} className="py-2.5 flex items-center gap-3">
-                    <Avatar className="h-8 w-8"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{r.employeeName}</div>
-                      <div className="text-xs text-muted-foreground">{r.department}</div>
-                    </div>
-                    <div className="font-mono text-sm">{r.checkIn}</div>
-                  </div>
-                ))}
-                {lateArrivals.length === 0 && <p className="text-sm text-muted-foreground py-4">No late arrivals — great work!</p>}
-              </CardContent>
-            </Card>
-
-            <Card className="border-border rounded-xl shadow-none">
-              <CardHeader><CardTitle className="font-display text-base">Overtime today</CardTitle></CardHeader>
-              <CardContent className="divide-y divide-border">
-                {overtimeEmps.slice(0, 6).map(r => (
-                  <div key={r.id} className="py-2.5 flex items-center gap-3">
-                    <Avatar className="h-8 w-8"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{r.employeeName}</div>
-                      <div className="text-xs text-muted-foreground">{r.department}</div>
-                    </div>
-                    <div className="text-sm font-mono text-accent">+{r.overtime}h</div>
-                  </div>
-                ))}
-                {overtimeEmps.length === 0 && <p className="text-sm text-muted-foreground py-4">No overtime logged today.</p>}
-              </CardContent>
-            </Card>
+              </TableBody>
+            </Table>
           </div>
-        </TabsContent>
-      </Tabs>
+        </CardContent>
+      </Card>
     </div>
   );
 }
