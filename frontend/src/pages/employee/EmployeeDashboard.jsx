@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Clock, Calendar, Wallet, FileText, LogIn, ArrowUpRight, Megaphone, ScrollText, CheckCircle2,
@@ -17,6 +17,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { StatCard } from "@/components/StatCard";
 import { ANNOUNCEMENTS } from "@/mock-data";
 import { attendanceService } from "@/services/attendanceService";
+import { dashboardService } from "@/services/dashboardService";
 import { employeeService } from "@/services/employeeService";
 import { leaveService } from "@/services/leaveService";
 import { payrollService } from "@/services/payrollService";
@@ -37,23 +38,45 @@ export default function EmployeeDashboard() {
   const employees = usePeopleStore((s) => s.employees);
   const requests = useLeaveWorkflowStore((s) => s.requests);
   const hydrateFromHierarchy = useLeaveWorkflowStore((s) => s.hydrateFromHierarchy);
+  const [dashboard, setDashboard] = useState(null);
   const navigate = useNavigate();
   const baseEmp = employees.find((e) => e.id === user?.employeeId) || EMPLOYEES[8];
   const me = { ...baseEmp, ...user, salary: baseEmp.salary };
   const firstName = (user?.name || me.name || "").split(" ")[0];
-  const hasTeam = hasDirectReports(employees, me);
-  const myLeaveRequests = requests.filter((request) => request.employeeId === me.id).slice(0, 3);
+  const hasTeam = (dashboard?.team?.teamSize || 0) > 0 || hasDirectReports(employees, me);
+  const backendLeaveRequests = dashboard?.employee?.leave?.recent || [];
+  const myLeaveRequests = (backendLeaveRequests.length ? backendLeaveRequests : requests.filter((request) => request.employeeId === me.id)).slice(0, 3);
+  const latestAnnouncements = dashboard?.announcements?.length ? dashboard.announcements : ANNOUNCEMENTS;
 
   useEffect(() => {
     if (employees.length) hydrateFromHierarchy(employees);
   }, [employees, hydrateFromHierarchy]);
 
-  const myAttendance = ATTENDANCE.filter(a => a.employeeId === me.id).slice(0, 30);
-  const presentCount = myAttendance.filter(a => a.status === "Present" || a.status === "Remote").length;
-  const lateCount = myAttendance.filter(a => a.status === "Late").length;
-  const totalHours = myAttendance.reduce((s, a) => s + (a.hours || 0), 0);
+  useEffect(() => {
+    let active = true;
 
-  const myPay = PAYROLL_CURRENT.find(p => p.employeeId === me.id) || PAYROLL_CURRENT[0];
+    dashboardService
+      .fetchDashboard()
+      .then((data) => {
+        if (active) setDashboard(data);
+      })
+      .catch(() => {
+        if (active) setDashboard(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const myAttendance = ATTENDANCE.filter(a => a.employeeId === me.id).slice(0, 30);
+  const attendance30d = dashboard?.employee?.attendance30d;
+  const presentCount = attendance30d?.present ?? myAttendance.filter(a => a.status === "Present" || a.status === "Remote").length;
+  const lateCount = attendance30d?.late ?? myAttendance.filter(a => a.status === "Late").length;
+  const totalHours = attendance30d?.hours ?? myAttendance.reduce((s, a) => s + (a.hours || 0), 0);
+  const pendingLeaveCount = dashboard?.employee?.leave?.pending ?? LEAVE_BALANCES[0].pending;
+
+  const myPay = dashboard?.employee?.payroll || PAYROLL_CURRENT.find(p => p.employeeId === me.id) || PAYROLL_CURRENT[0];
 
   const hoursTrend = ["W1","W2","W3","W4"].map((w, i) => ({
     week: w,
@@ -85,7 +108,7 @@ export default function EmployeeDashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Attendance · 30d" value={`${presentCount}d`} hint={`${lateCount} late arrivals`} icon={Clock} accent="success" testId="emp-kpi-att" />
         <StatCard label="Hours logged" value={`${totalHours.toFixed(0)}h`} hint="this period" icon={Clock} accent="primary" testId="emp-kpi-hours" />
-        <StatCard label="Leave balance" value={`${(LEAVE_BALANCES[0].total - LEAVE_BALANCES[0].used)}d`} hint="annual remaining" icon={Calendar} accent="accent" testId="emp-kpi-leave" />
+        <StatCard label="Leave balance" value={`${(LEAVE_BALANCES[0].total - LEAVE_BALANCES[0].used)}d`} hint={`${pendingLeaveCount} pending requests`} icon={Calendar} accent="accent" testId="emp-kpi-leave" />
         <StatCard label="Net salary · Feb" value={formatCurrency(myPay.net)} hint="paid by 28 Feb" icon={Wallet} accent="warning" testId="emp-kpi-salary" />
       </div>
 
@@ -165,7 +188,7 @@ export default function EmployeeDashboard() {
             <Button variant="ghost" size="sm" className="text-xs" onClick={() => navigate("/announcements")}>View all <ArrowUpRight className="h-3 w-3 ml-1" /></Button>
           </CardHeader>
           <CardContent className="space-y-4 divide-y divide-border">
-            {ANNOUNCEMENTS.slice(0, 4).map((a, i) => (
+            {latestAnnouncements.slice(0, 4).map((a, i) => (
               <div key={a.id} className={`flex items-start gap-3 ${i > 0 ? 'pt-4' : ''}`}>
                 <div className="h-8 w-8 rounded-md bg-accent/15 text-accent flex items-center justify-center shrink-0">
                   <Megaphone className="h-4 w-4" />

@@ -16,6 +16,9 @@ import {
 } from "@/components/ui/dialog";
 
 import { attendanceService } from "@/services/attendanceService";
+import { dashboardService } from "@/services/dashboardService";
+import { leaveService } from "@/services/leaveService";
+import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { scopeEmployeesToHierarchy, getDirectReports } from "@/utils/hierarchy";
@@ -29,9 +32,10 @@ export default function Team() {
   const user = useAuthStore((s) => s.user);
   const employees = usePeopleStore((s) => s.employees);
   const requests = useLeaveWorkflowStore((s) => s.requests);
-  const approveLeaveRequest = useLeaveWorkflowStore((s) => s.approveLeaveRequest);
-  const rejectLeaveRequest = useLeaveWorkflowStore((s) => s.rejectLeaveRequest);
+  const approveLocalLeaveRequest = useLeaveWorkflowStore((s) => s.approveLeaveRequest);
+  const rejectLocalLeaveRequest = useLeaveWorkflowStore((s) => s.rejectLeaveRequest);
   const hydrateFromHierarchy = useLeaveWorkflowStore((s) => s.hydrateFromHierarchy);
+  const [dashboard, setDashboard] = useState(null);
   const navigate = useNavigate();
   const [approveOpen, setApproveOpen] = useState(false);
   const [target, setTarget] = useState(null);
@@ -42,34 +46,90 @@ export default function Team() {
     if (employees.length) hydrateFromHierarchy(employees);
   }, [employees, hydrateFromHierarchy]);
 
+  useEffect(() => {
+    let active = true;
+
+    dashboardService
+      .fetchDashboard()
+      .then((data) => {
+        if (active) setDashboard(data);
+      })
+      .catch(() => {
+        if (active) setDashboard(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const team = useMemo(() => scopeEmployeesToHierarchy(employees, user), [employees, user]);
+  const dashboardTeam = dashboard?.team;
+  const displayTeam = dashboardTeam?.reports?.length
+    ? dashboardTeam.reports.map((report) => ({
+        ...report,
+        id: report.id,
+        title: report.designation,
+      }))
+    : team;
   const directReports = useMemo(() => getDirectReports(employees, user), [employees, user]);
-  const teamIds = team.map(t => t.id);
+  const teamIds = displayTeam.map(t => t.id);
 
   const today = new Date().toISOString().slice(0, 10);
   const todayAtt = ATTENDANCE.filter(a => a.date === today && teamIds.includes(a.employeeId));
-  const teamLeaves = requests.filter((request) => request.status === "Pending" && request.pendingApproverId === actor?.id && teamIds.includes(request.employeeId));
+  const backendTeamLeaves = dashboardTeam?.recentLeaveRequests || [];
+  const teamLeaves = backendTeamLeaves.length
+    ? backendTeamLeaves
+    : requests.filter((request) => request.status === "Pending" && request.pendingApproverId === actor?.id && teamIds.includes(request.employeeId));
 
-  const present = todayAtt.filter(r => r.status === "Present" || r.status === "Remote").length;
-  const late = todayAtt.filter(r => r.status === "Late").length;
+  const present = dashboardTeam?.attendance?.present ?? todayAtt.filter(r => r.status === "Present" || r.status === "Remote").length;
+  const late = dashboardTeam?.attendance?.late ?? todayAtt.filter(r => r.status === "Late").length;
   const onLeave = todayAtt.filter(r => r.status === "Leave").length;
+  const teamSize = dashboardTeam?.teamSize ?? team.length;
+  const pendingApprovalCount = dashboardTeam?.pendingLeaveRequests ?? teamLeaves.length;
+
+  const refreshDashboard = async () => {
+    try {
+      const data = await dashboardService.fetchDashboard();
+      setDashboard(data);
+    } catch (error) {
+      setDashboard(null);
+    }
+  };
 
   const openApprove = (req, action) => { setTarget({ req, action }); setApproveOpen(true); setComment(""); };
-  const confirm = () => {
+  const confirm = async () => {
     if (!actor) {
       toast.error("Approver profile not found in hierarchy.");
       setApproveOpen(false);
       return;
     }
-    const updated = target.action === "approve"
-      ? approveLeaveRequest({ requestId: target.req.id, actor, comment })
-      : rejectLeaveRequest({ requestId: target.req.id, actor, comment });
-    if (updated) {
-      const description = target.action === "approve"
-        ? updated.status === "Approved" ? "Request completed" : `Forwarded to ${getPendingApproverName(updated, employees)}`
-        : comment || "Rejected";
-      toast.success(target.action === "approve" ? "Leave approved" : "Leave rejected", { description });
+
+    try {
+      let updated = null;
+      if (backendTeamLeaves.length) {
+        updated = target.action === "approve"
+          ? await leaveService.approveLeaveRequest(target.req.id, comment || "Approved")
+          : await leaveService.rejectLeaveRequest(target.req.id, comment || "Rejected");
+        await refreshDashboard();
+      } else {
+        updated = target.action === "approve"
+          ? approveLocalLeaveRequest({ requestId: target.req.id, actor, comment })
+          : rejectLocalLeaveRequest({ requestId: target.req.id, actor, comment });
+      }
+
+      if (updated) {
+        const description = target.action === "approve"
+          ? updated.status === "Approved" ? "Request completed" : `Forwarded to ${updated.pendingApproverName || getPendingApproverName(updated, employees)}`
+          : comment || "Rejected";
+        toast.success(target.action === "approve" ? "Leave approved" : "Leave rejected", { description });
+      }
+    } catch (error) {
+      toast.error("Unable to update leave request", {
+        description: getApiErrorMessage(error),
+      });
     }
+
     setApproveOpen(false);
   };
 
@@ -78,21 +138,21 @@ export default function Team() {
       <div>
         <p className="overline">Manager · Team operations</p>
         <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">My team</h2>
-        <p className="text-sm text-muted-foreground mt-1">{user?.department} · {directReports.length} direct reports · {team.length} people in scope</p>
+        <p className="text-sm text-muted-foreground mt-1">{user?.department} · {(dashboardTeam?.directReports ?? directReports.length)} direct reports · {teamSize} people in scope</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Team size" value={team.length} hint="reporting to you" icon={Users} accent="primary" testId="team-kpi-size" />
-        <StatCard label="Present today" value={present} hint={`${team.length ? Math.round(present/team.length*100) : 0}% of team`} icon={CheckCircle2} accent="success" testId="team-kpi-present" />
+        <StatCard label="Team size" value={teamSize} hint="reporting to you" icon={Users} accent="primary" testId="team-kpi-size" />
+        <StatCard label="Present today" value={present} hint={`${teamSize ? Math.round(present/teamSize*100) : 0}% of team`} icon={CheckCircle2} accent="success" testId="team-kpi-present" />
         <StatCard label="Late" value={late} hint="late arrivals" icon={Clock} accent="warning" testId="team-kpi-late" />
-        <StatCard label="Pending approvals" value={teamLeaves.length} hint="leave requests" icon={Calendar} accent="accent" testId="team-kpi-pending" />
+        <StatCard label="Pending approvals" value={pendingApprovalCount} hint="leave requests" icon={Calendar} accent="accent" testId="team-kpi-pending" />
       </div>
 
       <Tabs defaultValue="overview">
         <TabsList className="bg-muted/50">
           <TabsTrigger value="overview" data-testid="team-tab-ov">Overview</TabsTrigger>
           <TabsTrigger value="attendance" data-testid="team-tab-att">Team attendance</TabsTrigger>
-          <TabsTrigger value="approvals" data-testid="team-tab-apv">Leave approvals <span className="ml-1.5 text-xs bg-accent/15 text-accent rounded-full px-1.5">{teamLeaves.length}</span></TabsTrigger>
+          <TabsTrigger value="approvals" data-testid="team-tab-apv">Leave approvals <span className="ml-1.5 text-xs bg-accent/15 text-accent rounded-full px-1.5">{pendingApprovalCount}</span></TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-5">
@@ -110,7 +170,7 @@ export default function Team() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {team.map(t => {
+                  {displayTeam.map(t => {
                     const att = todayAtt.find(a => a.employeeId === t.id);
                     return (
                       <TableRow key={t.id} data-testid={`team-row-${t.id}`}>

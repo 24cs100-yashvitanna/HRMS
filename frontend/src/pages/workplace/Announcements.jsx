@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Plus, Pin, Megaphone, Bell } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Edit2, Pin, Megaphone, Bell, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,9 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
-import { ANNOUNCEMENTS, NOTICES } from "@/mock-data";
+import { ANNOUNCEMENTS } from "@/mock-data";
+import { announcementService } from "@/services/announcementService";
+import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore } from "@/store/authStore";
 import { formatDate } from "@/utils/format";
 import { cn } from "@/lib/utils";
@@ -28,15 +30,108 @@ export default function Announcements() {
   const user = useAuthStore((s) => s.user);
   const canManage = user?.role === "admin" || user?.role === "hr";
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", body: "", category: "Company", priority: "Medium" });
+  const [announcements, setAnnouncements] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ title: "", body: "", category: "Company", priority: "Medium", visibility: "all", pinned: false });
 
-  const pinned = ANNOUNCEMENTS.filter(a => a.pinned);
-  const recent = ANNOUNCEMENTS.filter(a => !a.pinned);
+  const loadAnnouncements = async () => {
+    setLoading(true);
+    try {
+      setAnnouncements(await announcementService.fetchAnnouncements());
+    } catch (error) {
+      toast.error("Unable to load announcements", {
+        description: getApiErrorMessage(error, "Showing local fallback data."),
+      });
+      setAnnouncements([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const post = () => {
-    toast.success("Announcement posted", { description: form.title || "New announcement" });
-    setOpen(false);
-    setForm({ title: "", body: "", category: "Company", priority: "Medium" });
+  useEffect(() => {
+    loadAnnouncements();
+  }, []);
+
+  const source = announcements.length ? announcements : ANNOUNCEMENTS;
+  const pinned = source.filter(a => a.pinned);
+  const recent = source.filter(a => !a.pinned);
+  const notices = source.slice(0, 4).map((item) => ({
+    id: item.id,
+    title: item.title,
+    date: item.postedAt,
+  }));
+
+  const resetForm = () => {
+    setEditing(null);
+    setForm({ title: "", body: "", category: "Company", priority: "Medium", visibility: "all", pinned: false });
+  };
+
+  const openCreate = () => {
+    resetForm();
+    setOpen(true);
+  };
+
+  const openEdit = (announcement) => {
+    setEditing(announcement);
+    setForm({
+      title: announcement.title || "",
+      body: announcement.body || "",
+      category: announcement.category || "Company",
+      priority: announcement.priority || "Medium",
+      visibility: announcement.visibility || "all",
+      pinned: Boolean(announcement.pinned),
+    });
+    setOpen(true);
+  };
+
+  const post = async () => {
+    setSaving(true);
+    try {
+      if (editing) {
+        await announcementService.updateAnnouncement(editing.id, form);
+      } else {
+        await announcementService.createAnnouncement(form);
+      }
+      toast.success(editing ? "Announcement updated" : "Announcement posted", { description: form.title || "Announcement" });
+      setOpen(false);
+      resetForm();
+      await loadAnnouncements();
+    } catch (error) {
+      toast.error(editing ? "Unable to update announcement" : "Unable to post announcement", {
+        description: getApiErrorMessage(error, "Please check the details and try again."),
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const togglePinned = async (announcement) => {
+    setAnnouncements((items) => items.map((item) => item.id === announcement.id ? { ...item, pinned: !item.pinned } : item));
+    try {
+      await announcementService.updateAnnouncement(announcement.id, { pinned: !announcement.pinned });
+      await loadAnnouncements();
+    } catch (error) {
+      toast.error("Unable to update pin", {
+        description: getApiErrorMessage(error, "Please try again."),
+      });
+      await loadAnnouncements();
+    }
+  };
+
+  const deleteAnnouncement = async (announcement) => {
+    setAnnouncements((items) => items.filter((item) => item.id !== announcement.id));
+    try {
+      await announcementService.deleteAnnouncement(announcement.id);
+      toast.success("Announcement deleted", { description: announcement.title });
+      await loadAnnouncements();
+    } catch (error) {
+      toast.error("Unable to delete announcement", {
+        description: getApiErrorMessage(error, "Please try again."),
+      });
+      await loadAnnouncements();
+    }
   };
 
   return (
@@ -50,14 +145,15 @@ export default function Announcements() {
           </p>
         </div>
         {canManage && (
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button data-testid="post-announce-btn"><Plus className="h-4 w-4 mr-1.5" /> Post announcement</Button>
-            </DialogTrigger>
+          <Dialog open={open} onOpenChange={(value) => {
+            setOpen(value);
+            if (!value) resetForm();
+          }}>
+            <Button onClick={openCreate} data-testid="post-announce-btn"><Plus className="h-4 w-4 mr-1.5" /> Post announcement</Button>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle className="font-display">New announcement</DialogTitle>
-                <DialogDescription>Will be visible to all employees immediately.</DialogDescription>
+                <DialogTitle className="font-display">{editing ? "Edit announcement" : "New announcement"}</DialogTitle>
+                <DialogDescription>Post a lightweight company update with role visibility.</DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div className="space-y-1.5">
@@ -87,11 +183,35 @@ export default function Announcements() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Visibility</label>
+                    <Select value={form.visibility} onValueChange={(v) => setForm({ ...form, visibility: v })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {[
+                          ["all", "All employees"],
+                          ["employee", "Employees"],
+                          ["hr", "HR"],
+                          ["admin", "Admins"],
+                        ].map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pinned</label>
+                    <Select value={form.pinned ? "yes" : "no"} onValueChange={(v) => setForm({ ...form, pinned: v === "yes" })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="no">No</SelectItem>
+                        <SelectItem value="yes">Yes</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button onClick={post} data-testid="save-ann-btn">Post announcement</Button>
+                <Button onClick={post} disabled={saving} data-testid="save-ann-btn">{saving ? "Saving..." : editing ? "Save changes" : "Post announcement"}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -105,6 +225,7 @@ export default function Announcements() {
         </TabsList>
 
         <TabsContent value="board" className="mt-5 space-y-4">
+          {loading && <p className="text-sm text-muted-foreground">Loading announcements...</p>}
           {pinned.length > 0 && (
             <div>
               <div className="overline mb-3 flex items-center gap-1.5"><Pin className="h-3 w-3" /> Pinned</div>
@@ -122,7 +243,10 @@ export default function Announcements() {
                       </div>
                       <h3 className="font-display text-lg font-semibold mt-3 leading-tight">{a.title}</h3>
                       <p className="text-sm text-muted-foreground mt-2">{a.body}</p>
-                      <div className="text-xs text-muted-foreground mt-3">Posted by {a.author}</div>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs text-muted-foreground">Posted by {a.author}</div>
+                        {canManage && <AnnouncementActions announcement={a} onEdit={openEdit} onTogglePin={togglePinned} onDelete={deleteAnnouncement} />}
+                      </div>
                     </CardContent>
                   </Card>
                 ))}
@@ -133,7 +257,7 @@ export default function Announcements() {
           <div>
             <div className="overline mb-3 flex items-center gap-1.5"><Bell className="h-3 w-3" /> Notices</div>
             <div className="bg-card border border-border rounded-xl divide-y divide-border">
-              {NOTICES.map(n => (
+              {notices.map(n => (
                 <div key={n.id} className="p-4 flex items-center gap-4" data-testid={`notice-${n.id}`}>
                   <div className="h-9 w-9 rounded-md bg-muted flex items-center justify-center shrink-0">
                     <Bell className="h-4 w-4 text-muted-foreground" />
@@ -149,6 +273,7 @@ export default function Announcements() {
         </TabsContent>
 
         <TabsContent value="all" className="mt-5 space-y-3">
+          {!source.length && <p className="text-sm text-muted-foreground">No announcements yet.</p>}
           {[...pinned, ...recent].map(a => (
             <Card key={a.id} className="border-border rounded-xl shadow-none" data-testid={`ann-${a.id}`}>
               <CardContent className="p-5">
@@ -162,12 +287,31 @@ export default function Announcements() {
                 </div>
                 <h3 className="font-display text-lg font-semibold mt-2 leading-tight">{a.title}</h3>
                 <p className="text-sm text-muted-foreground mt-2">{a.body}</p>
-                <div className="text-xs text-muted-foreground mt-3">Posted by {a.author}</div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs text-muted-foreground">Posted by {a.author}</div>
+                  {canManage && <AnnouncementActions announcement={a} onEdit={openEdit} onTogglePin={togglePinned} onDelete={deleteAnnouncement} />}
+                </div>
               </CardContent>
             </Card>
           ))}
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function AnnouncementActions({ announcement, onEdit, onTogglePin, onDelete }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <Button variant="ghost" size="sm" onClick={() => onTogglePin(announcement)} data-testid={`ann-pin-${announcement.id}`}>
+        <Pin className="h-3.5 w-3.5 mr-1" /> {announcement.pinned ? "Unpin" : "Pin"}
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => onEdit(announcement)} data-testid={`ann-edit-${announcement.id}`}>
+        <Edit2 className="h-3.5 w-3.5 mr-1" /> Edit
+      </Button>
+      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => onDelete(announcement)} data-testid={`ann-delete-${announcement.id}`}>
+        <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
+      </Button>
     </div>
   );
 }

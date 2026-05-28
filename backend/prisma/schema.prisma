@@ -33,6 +33,10 @@ model Employee {
   attendance         Attendance[]
   leaveRequests      LeaveRequest[]
   leaveApprovals     LeaveRequest[] @relation("LeaveApprovals")
+  payrollProfile     PayrollProfile?
+  payrollRuns        PayrollRun[]    @relation("PayrollRunGenerator")
+  payrollItems       PayrollItem[]
+  announcements      Announcement[]  @relation("AnnouncementAuthor")
 }
 
 model Department {
@@ -96,4 +100,78 @@ model LeaveRequest {
   approver       Employee? @relation("LeaveApprovals", fields: [approverId], references: [id], onDelete: SetNull)
 
   @@index([employeeId, status])
+}
+
+model PayrollProfile {
+  id              Int      @id @default(autoincrement())
+  employeeId      Int      @unique
+  basicSalary     Decimal  @default(0) @db.Decimal(12, 2)
+  allowance       Decimal  @default(0) @db.Decimal(12, 2)
+  fixedDeduction  Decimal  @default(0) @db.Decimal(12, 2)
+  effectiveFrom   DateTime @default(now())
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  employee        Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model PayrollRun {
+  id              Int      @id @default(autoincrement())
+  period          String   @unique
+  status          String   @default("Draft")
+  generatedById   Int?
+  totalEmployees  Int      @default(0)
+  grossTotal      Decimal  @default(0) @db.Decimal(12, 2)
+  deductionTotal  Decimal  @default(0) @db.Decimal(12, 2)
+  netTotal        Decimal  @default(0) @db.Decimal(12, 2)
+  generatedAt     DateTime @default(now())
+  paidAt          DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  generatedBy     Employee?     @relation("PayrollRunGenerator", fields: [generatedById], references: [id], onDelete: SetNull)
+  items           PayrollItem[]
+}
+
+model PayrollItem {
+  id              Int      @id @default(autoincrement())
+  payrollRunId    Int
+  employeeId      Int
+  period          String
+  basicSalary     Decimal  @default(0) @db.Decimal(12, 2)
+  allowance       Decimal  @default(0) @db.Decimal(12, 2)
+  grossPay        Decimal  @default(0) @db.Decimal(12, 2)
+  taxDeduction    Decimal  @default(0) @db.Decimal(12, 2)
+  fixedDeduction  Decimal  @default(0) @db.Decimal(12, 2)
+  totalDeduction  Decimal  @default(0) @db.Decimal(12, 2)
+  netPay          Decimal  @default(0) @db.Decimal(12, 2)
+  status          String   @default("Generated")
+  paidAt          DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  payrollRun      PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  employee        Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([payrollRunId, employeeId])
+  @@index([employeeId, period])
+}
+
+model Announcement {
+  id          Int      @id @default(autoincrement())
+  title       String
+  body        String
+  category    String   @default("Company")
+  priority    String   @default("Medium")
+  visibility  String   @default("all")
+  pinned      Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  authorId    Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  author      Employee? @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([visibility, isActive, createdAt])
 }

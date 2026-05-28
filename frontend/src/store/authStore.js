@@ -115,6 +115,8 @@ const normalizeBackendUser = (employee) => ({
   location: "",
   employeeId: employee.id,
   reportingManagerId: employee.reportingManagerId ? String(employee.reportingManagerId) : null,
+  isManager: Boolean(employee.isManager),
+  directReportsCount: Number(employee.directReportsCount || 0),
   createdAt: employee.createdAt,
 });
 

@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Wallet, TrendingUp, FileText, Download, Play, Search } from "lucide-react";
 import { toast } from "sonner";
 
@@ -13,13 +13,13 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { StatCard } from "@/components/StatCard";
 import { AppCard } from "@/components/AppCard";
 import { DataTableShell } from "@/components/data/DataTableShell";
-
 import {
-  BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, Legend,
+  ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, Legend,
 } from "recharts";
 
 import { employeeService } from "@/services/employeeService";
 import { payrollService } from "@/services/payrollService";
+import { getApiErrorMessage } from "@/services/apiResponse";
 import { formatCurrency, initials } from "@/utils/format";
 import { useAuthStore } from "@/store/authStore";
 
@@ -34,39 +34,85 @@ export default function Payroll() {
   const user = useAuthStore((s) => s.user);
   const isEmployee = user?.role === "employee";
   const [search, setSearch] = useState("");
+  const [payroll, setPayroll] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
-  // Build employee-scoped payroll history (last 6 months)
   const myEmployeeId = user?.employeeId || EMPLOYEES[8].id;
-  const myPay = PAYROLL_CURRENT.find(p => p.employeeId === myEmployeeId) || PAYROLL_CURRENT[0];
-  const myHistory = ["Sep 2025","Oct 2025","Nov 2025","Dec 2025","Jan 2026","Feb 2026"].map((period, i) => ({
+  const backendRows = payroll?.currentPayroll?.length ? payroll.currentPayroll : null;
+  const fallbackPay = PAYROLL_CURRENT.find((p) => String(p.employeeId) === String(myEmployeeId)) || PAYROLL_CURRENT[0];
+  const myPay = backendRows?.find((p) => String(p.employeeId) === String(myEmployeeId)) || backendRows?.[0] || fallbackPay;
+
+  const myHistory = backendRows || ["Sep 2025", "Oct 2025", "Nov 2025", "Dec 2025", "Jan 2026", "Feb 2026"].map((period, i) => ({
     ...myPay,
-    id: `PR-${period.replace(' ','-')}-${myEmployeeId}`,
+    id: `PR-${period.replace(" ", "-")}-${myEmployeeId}`,
     period,
+    periodLabel: period,
     gross: Math.round(myPay.gross * (1 + (i - 5) * 0.005)),
     net: Math.round(myPay.net * (1 + (i - 5) * 0.005)),
-    status: i === 5 ? "Paid" : "Paid",
+    status: "Paid",
   }));
 
+  const loadPayroll = async () => {
+    setLoading(true);
+    try {
+      setPayroll(await payrollService.fetchPayroll());
+    } catch (error) {
+      toast.error("Unable to load payroll", {
+        description: getApiErrorMessage(error, "Showing local fallback data."),
+      });
+      setPayroll(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPayroll();
+  }, []);
+
   const rows = useMemo(() => {
-    const base = isEmployee ? myHistory : PAYROLL_CURRENT;
-    return base.filter(r =>
-      !search || `${r.employeeName || ""} ${r.department || ""} ${r.period || ""}`.toLowerCase().includes(search.toLowerCase())
+    const base = isEmployee ? myHistory : (backendRows || PAYROLL_CURRENT);
+    return base.filter((row) =>
+      !search || `${row.employeeName || ""} ${row.department || ""} ${row.periodLabel || row.period || ""}`.toLowerCase().includes(search.toLowerCase())
     );
-  }, [search, isEmployee, myHistory]);
+  }, [search, isEmployee, myHistory, backendRows]);
+
+  const totals = payroll?.totals || PAYROLL_TOTALS;
+  const trend = payroll?.trend?.length ? payroll.trend : PAYROLL_TREND;
+  const salaryStructure = payroll?.salaryStructure?.length ? payroll.salaryStructure : SALARY_STRUCTURE;
+  const periodLabel = payroll?.currentRun?.periodLabel || myPay.periodLabel || myPay.period || "Current period";
+
+  const handleGeneratePayroll = async () => {
+    setGenerating(true);
+    try {
+      const run = await payrollService.generatePayroll();
+      toast.success("Payroll generated", {
+        description: `${run.totalEmployees} employees included for ${run.periodLabel || run.period}.`,
+      });
+      await loadPayroll();
+    } catch (error) {
+      toast.error("Unable to generate payroll", {
+        description: getApiErrorMessage(error, "Please try again."),
+      });
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   return (
     <div className="space-y-6" data-testid="payroll-page">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="overline">{isEmployee ? "My payslips · 2025-26" : "February 2026 · Cycle"}</p>
+          <p className="overline">{isEmployee ? "My payslips" : `${periodLabel} cycle`}</p>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">{isEmployee ? "My salary & payslips" : "Payroll"}</h2>
-          <p className="text-sm text-muted-foreground mt-1">{isEmployee ? "View and download your monthly payslips." : "Review, approve and distribute payroll across your organization."}</p>
+          <p className="text-sm text-muted-foreground mt-1">{isEmployee ? "View and download your monthly payslips." : "Generate and review lightweight payroll runs across your organization."}</p>
         </div>
         {!isEmployee && (
           <div className="flex w-full sm:w-auto gap-2">
             <Button variant="outline" className="flex-1 sm:flex-none" data-testid="payroll-export"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
-            <Button className="flex-1 sm:flex-none" onClick={() => toast.success("Payroll initiated", { description: "47 employees will be paid by Feb 28" })} data-testid="payroll-run-btn">
-              <Play className="h-4 w-4 mr-1.5" /> Run February payroll
+            <Button className="flex-1 sm:flex-none" onClick={handleGeneratePayroll} disabled={generating} data-testid="payroll-run-btn">
+              <Play className="h-4 w-4 mr-1.5" /> {generating ? "Generating..." : "Generate payroll"}
             </Button>
           </div>
         )}
@@ -75,17 +121,17 @@ export default function Payroll() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {isEmployee ? (
           <>
-            <StatCard label="Net · Feb 2026" value={formatCurrency(myPay.net)} hint="paid on 28 Feb" icon={Wallet} accent="success" testId="payroll-kpi-net" />
-            <StatCard label="Gross · Feb 2026" value={formatCurrency(myPay.gross)} hint="before deductions" icon={Wallet} accent="primary" testId="payroll-kpi-gross" />
-            <StatCard label="Annual salary" value={formatCurrency(myPay.gross * 12)} hint="CTC" icon={TrendingUp} accent="accent" testId="payroll-kpi-annual" />
-            <StatCard label="YTD tax" value={formatCurrency(myPay.tax * 2)} hint="Jan + Feb deducted" icon={FileText} accent="warning" testId="payroll-kpi-tax" />
+            <StatCard label={`Net - ${myPay.periodLabel || myPay.period || "latest"}`} value={formatCurrency(myPay.net)} hint={myPay.status || "latest payslip"} icon={Wallet} accent="success" testId="payroll-kpi-net" />
+            <StatCard label={`Gross - ${myPay.periodLabel || myPay.period || "latest"}`} value={formatCurrency(myPay.gross)} hint="before deductions" icon={Wallet} accent="primary" testId="payroll-kpi-gross" />
+            <StatCard label="Annual salary" value={formatCurrency(myPay.gross * 12)} hint="gross annualized" icon={TrendingUp} accent="accent" testId="payroll-kpi-annual" />
+            <StatCard label="Deductions" value={formatCurrency(myPay.tax || myPay.totalDeduction)} hint="latest period" icon={FileText} accent="warning" testId="payroll-kpi-tax" />
           </>
         ) : (
           <>
-            <StatCard label="Gross payout" value={formatCurrency(PAYROLL_TOTALS.gross)} hint="Before deductions" icon={Wallet} accent="primary" testId="payroll-kpi-gross" />
-            <StatCard label="Net payout" value={formatCurrency(PAYROLL_TOTALS.net)} hint="To be disbursed" icon={Wallet} accent="success" testId="payroll-kpi-net" />
-            <StatCard label="Tax & deductions" value={formatCurrency(PAYROLL_TOTALS.tax)} hint="Federal + insurance" icon={FileText} accent="warning" testId="payroll-kpi-tax" />
-            <StatCard label="Bonuses" value={formatCurrency(PAYROLL_TOTALS.bonus)} hint="Performance-based" icon={TrendingUp} accent="accent" testId="payroll-kpi-bonus" />
+            <StatCard label="Gross payout" value={formatCurrency(totals.gross)} hint="Before deductions" icon={Wallet} accent="primary" testId="payroll-kpi-gross" />
+            <StatCard label="Net payout" value={formatCurrency(totals.net)} hint="To be disbursed" icon={Wallet} accent="success" testId="payroll-kpi-net" />
+            <StatCard label="Deductions" value={formatCurrency(totals.tax)} hint="Withholding + fixed" icon={FileText} accent="warning" testId="payroll-kpi-tax" />
+            <StatCard label="Employees" value={payroll?.currentRun?.totalEmployees || rows.length} hint={payroll?.currentRun?.status || "current run"} icon={TrendingUp} accent="accent" testId="payroll-kpi-bonus" />
           </>
         )}
       </div>
@@ -102,64 +148,71 @@ export default function Payroll() {
             <div className="bg-card border border-border rounded-xl p-3 flex flex-wrap gap-3 items-center">
               <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
                 <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee…" className="pl-9" data-testid="payroll-search" />
+                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee..." className="pl-9" data-testid="payroll-search" />
               </div>
             </div>
           )}
 
           <DataTableShell>
-              <Table className="data-table">
-                <TableHeader>
+            <Table className="data-table">
+              <TableHeader>
+                <TableRow>
+                  {isEmployee ? <TableHead>Period</TableHead> : <TableHead>Employee</TableHead>}
+                  {!isEmployee && <TableHead>Department</TableHead>}
+                  <TableHead className="text-right">Gross</TableHead>
+                  <TableHead className="text-right">Deductions</TableHead>
+                  <TableHead className="text-right">Bonus</TableHead>
+                  <TableHead className="text-right">Net</TableHead>
+                  <TableHead>Status</TableHead>
+                  {isEmployee && <TableHead className="text-right">Action</TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {!rows.length && (
                   <TableRow>
-                    {isEmployee ? <TableHead>Period</TableHead> : <TableHead>Employee</TableHead>}
-                    {!isEmployee && <TableHead>Department</TableHead>}
-                    <TableHead className="text-right">Gross</TableHead>
-                    <TableHead className="text-right">Tax</TableHead>
-                    <TableHead className="text-right">Bonus</TableHead>
-                    <TableHead className="text-right">Net</TableHead>
-                    <TableHead>Status</TableHead>
-                    {isEmployee && <TableHead className="text-right">Action</TableHead>}
+                    <TableCell colSpan={isEmployee ? 7 : 7} className="text-center text-sm text-muted-foreground py-8">
+                      {loading ? "Loading payroll..." : "No payroll has been generated yet."}
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.slice(0, 25).map(r => (
-                    <TableRow key={r.id} className={!isEmployee ? "cursor-pointer" : undefined} onClick={!isEmployee ? () => navigate(`/payroll/${r.employeeId}`) : undefined} data-testid={`pay-row-${r.id}`}>
-                      {isEmployee ? (
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-md bg-muted flex items-center justify-center"><Wallet className="h-4 w-4 text-muted-foreground" /></div>
-                            <div>
-                              <div className="font-medium text-sm">{r.period}</div>
-                              <div className="text-xs text-muted-foreground">{r.id}</div>
-                            </div>
+                )}
+                {rows.slice(0, 25).map((row) => (
+                  <TableRow key={row.id} className={!isEmployee ? "cursor-pointer" : undefined} onClick={!isEmployee ? () => navigate(`/payroll/${row.employeeId}`) : undefined} data-testid={`pay-row-${row.id}`}>
+                    {isEmployee ? (
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-md bg-muted flex items-center justify-center"><Wallet className="h-4 w-4 text-muted-foreground" /></div>
+                          <div>
+                            <div className="font-medium text-sm">{row.periodLabel || row.period}</div>
+                            <div className="text-xs text-muted-foreground">{row.id}</div>
                           </div>
-                        </TableCell>
-                      ) : (
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-8 w-8"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
-                            <div>
-                              <div className="font-medium text-sm">{r.employeeName}</div>
-                              <div className="text-xs text-muted-foreground">{r.title}</div>
-                            </div>
+                        </div>
+                      </TableCell>
+                    ) : (
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-8 w-8"><AvatarImage src={row.avatar} /><AvatarFallback>{initials(row.employeeName)}</AvatarFallback></Avatar>
+                          <div>
+                            <div className="font-medium text-sm">{row.employeeName}</div>
+                            <div className="text-xs text-muted-foreground">{row.title || row.designation}</div>
                           </div>
-                        </TableCell>
-                      )}
-                      {!isEmployee && <TableCell className="text-sm">{r.department}</TableCell>}
-                      <TableCell className="text-right font-mono text-sm">{formatCurrency(r.gross)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-muted-foreground">-{formatCurrency(r.tax)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-accent">{r.bonus ? `+${formatCurrency(r.bonus)}` : "—"}</TableCell>
-                      <TableCell className="text-right font-mono text-sm font-semibold">{formatCurrency(r.net)}</TableCell>
-                      <TableCell><StatusBadge status={r.status} /></TableCell>
-                      {isEmployee && (
-                        <TableCell className="text-right">
-                          <Button variant="outline" size="sm" onClick={() => navigate(`/payroll/${myEmployeeId}`)}>View payslip</Button>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                        </div>
+                      </TableCell>
+                    )}
+                    {!isEmployee && <TableCell className="text-sm">{row.department}</TableCell>}
+                    <TableCell className="text-right font-mono text-sm">{formatCurrency(row.gross)}</TableCell>
+                    <TableCell className="text-right font-mono text-sm text-muted-foreground">-{formatCurrency(row.tax || row.totalDeduction)}</TableCell>
+                    <TableCell className="text-right font-mono text-sm text-accent">{row.bonus ? `+${formatCurrency(row.bonus)}` : "-"}</TableCell>
+                    <TableCell className="text-right font-mono text-sm font-semibold">{formatCurrency(row.net)}</TableCell>
+                    <TableCell><StatusBadge status={row.status} /></TableCell>
+                    {isEmployee && (
+                      <TableCell className="text-right">
+                        <Button variant="outline" size="sm" onClick={() => navigate(`/payroll/${row.id || myEmployeeId}`)}>View payslip</Button>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </DataTableShell>
         </TabsContent>
 
@@ -177,12 +230,12 @@ export default function Payroll() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {SALARY_STRUCTURE.map((s, i) => (
-                    <TableRow key={i}>
-                      <TableCell className="font-medium">{s.component}</TableCell>
-                      <TableCell><span className={`text-xs font-medium px-2 py-0.5 rounded ${s.type === "Earning" ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>{s.type}</span></TableCell>
-                      <TableCell className="font-mono text-sm">{s.percent}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{s.note}</TableCell>
+                  {salaryStructure.map((item, index) => (
+                    <TableRow key={`${item.component}-${index}`}>
+                      <TableCell className="font-medium">{item.component}</TableCell>
+                      <TableCell><span className={`text-xs font-medium px-2 py-0.5 rounded ${item.type === "Earning" ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>{item.type}</span></TableCell>
+                      <TableCell className="font-mono text-sm">{item.percent}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{item.note}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -193,14 +246,14 @@ export default function Payroll() {
 
         <TabsContent value="analytics" className="mt-5 space-y-4">
           <AppCard>
-            <CardHeader><CardTitle className="font-display text-base">Payroll trend · last 6 months</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="font-display text-base">Payroll trend - last 6 runs</CardTitle></CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={PAYROLL_TREND}>
+                <LineChart data={trend}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                   <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `₹${(v/1000).toFixed(0)}k`} />
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} formatter={(v) => formatCurrency(v)} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(value) => `INR ${(value / 1000).toFixed(0)}k`} />
+                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} formatter={(value) => formatCurrency(value)} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Line type="monotone" dataKey="gross" stroke="hsl(var(--chart-1))" strokeWidth={2.5} dot={{ r: 3 }} />
                   <Line type="monotone" dataKey="net" stroke="hsl(var(--chart-2))" strokeWidth={2.5} dot={{ r: 3 }} />

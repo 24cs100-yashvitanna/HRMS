@@ -1,5 +1,6 @@
 function normalizeKey(entity) {
-  return entity?.employeeId || entity?.id || null;
+  const key = entity?.employeeId || entity?.id || null;
+  return key === null || key === undefined ? null : String(key);
 }
 
 export function getEmployeeIdentity(employee) {
@@ -17,12 +18,16 @@ export function getDirectReports(employees, manager) {
   const managerKey = normalizeKey(manager);
   if (!managerKey) return [];
 
-  return employees.filter((employee) => employee.reportingManagerId === managerKey);
+  return employees.filter((employee) => employee.reportingManagerId !== null && employee.reportingManagerId !== undefined && String(employee.reportingManagerId) === managerKey);
 }
 
-export function getTeamTree(employees, manager) {
+export function getTeamTree(employees, manager, visited = new Set()) {
+  const managerKey = normalizeKey(manager);
+  if (!managerKey || visited.has(managerKey)) return [];
+  visited.add(managerKey);
+
   const directReports = getDirectReports(employees, manager);
-  const nested = directReports.flatMap((employee) => getTeamTree(employees, employee));
+  const nested = directReports.flatMap((employee) => getTeamTree(employees, employee, visited));
   return [...directReports, ...nested];
 }
 
@@ -44,9 +49,14 @@ export function getManagerOptions(employees, departmentId = null) {
 export function getReportingPath(employees, employee) {
   const path = [];
   let current = employee;
+  const visited = new Set();
 
   while (current?.reportingManagerId) {
-    const manager = employees.find((item) => item.id === current.reportingManagerId);
+    const managerId = String(current.reportingManagerId);
+    if (visited.has(managerId)) break;
+    visited.add(managerId);
+
+    const manager = employees.find((item) => String(item.id) === managerId);
     if (!manager) break;
     path.push(manager);
     current = manager;
@@ -58,6 +68,7 @@ export function getReportingPath(employees, employee) {
 export function canAccessTeamTools(user, employees) {
   if (!user) return false;
   if (user.role === "admin" || user.role === "hr") return true;
+  if (Number(user.directReportsCount || 0) > 0) return true;
   return hasDirectReports(employees, user);
 }
 

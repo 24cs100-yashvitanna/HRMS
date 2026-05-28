@@ -5,9 +5,27 @@ const { generateToken } = require("../utils/jwt");
 
 const SALT_ROUNDS = 10;
 
+const employeeInclude = {
+  jobDesignation: {
+    select: {
+      isManager: true,
+    },
+  },
+  _count: {
+    select: {
+      directReports: true,
+    },
+  },
+};
+
 const sanitizeEmployee = (employee) => {
-  const { password, ...safeEmployee } = employee;
-  return safeEmployee;
+  const { password, jobDesignation, _count, ...safeEmployee } = employee;
+
+  return {
+    ...safeEmployee,
+    isManager: Boolean(jobDesignation?.isManager),
+    directReportsCount: _count?.directReports || 0,
+  };
 };
 
 const registerEmployee = async ({ name, email, password, role }) => {
@@ -42,6 +60,7 @@ const loginEmployee = async ({ email, password }) => {
   const normalizedEmail = email.trim().toLowerCase();
   const employee = await prisma.employee.findUnique({
     where: { email: normalizedEmail },
+    include: employeeInclude,
   });
 
   if (!employee) {
@@ -67,6 +86,7 @@ const loginEmployee = async ({ email, password }) => {
 const getEmployeeById = async (id) => {
   const employee = await prisma.employee.findUnique({
     where: { id },
+    include: employeeInclude,
   });
 
   return employee ? sanitizeEmployee(employee) : null;

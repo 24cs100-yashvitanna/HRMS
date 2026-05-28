@@ -1,11 +1,27 @@
 import { Outlet } from "react-router-dom";
+import { useEffect } from "react";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
 import { useUiStore } from "@/store/uiStore";
+import { useAuthStore } from "@/store/authStore";
+import { usePeopleStore } from "@/store/peopleStore";
 import { cn } from "@/lib/utils";
 
 export default function AppLayout() {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
+  const user = useAuthStore((s) => s.user);
+  const fetchEmployees = usePeopleStore((s) => s.fetchEmployees);
+  const fetchOrganizationStructure = usePeopleStore((s) => s.fetchOrganizationStructure);
+
+  useEffect(() => {
+    if (!user) return;
+
+    fetchOrganizationStructure();
+
+    if (user.role === "admin" || user.role === "hr") {
+      fetchEmployees();
+    }
+  }, [fetchEmployees, fetchOrganizationStructure, user]);
 
   return (
     <div className="min-h-screen flex bg-background text-foreground">

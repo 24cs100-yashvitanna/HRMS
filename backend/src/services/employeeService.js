@@ -38,6 +38,11 @@ const employeeSelect = {
       name: true,
     },
   },
+  _count: {
+    select: {
+      directReports: true,
+    },
+  },
 };
 
 const optionalString = (value) => {
@@ -58,6 +63,64 @@ const optionalId = (value) => {
   return Number(value);
 };
 
+const ensureReferenceExists = async ({ departmentId, designationId, reportingManagerId }) => {
+  if (departmentId) {
+    const department = await prisma.department.findUnique({ where: { id: departmentId } });
+    if (!department) {
+      const error = new Error("Department not found");
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
+  if (designationId) {
+    const designation = await prisma.designation.findUnique({ where: { id: designationId } });
+    if (!designation) {
+      const error = new Error("Designation not found");
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
+  if (reportingManagerId) {
+    const manager = await prisma.employee.findUnique({ where: { id: reportingManagerId } });
+    if (!manager) {
+      const error = new Error("Reporting manager not found");
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+};
+
+const ensureNoReportingCycle = async (employeeId, reportingManagerId) => {
+  if (!reportingManagerId) return;
+
+  if (employeeId === reportingManagerId) {
+    const error = new Error("Employee cannot report to themselves");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const visited = new Set([employeeId]);
+  let currentManagerId = reportingManagerId;
+
+  while (currentManagerId) {
+    if (visited.has(currentManagerId)) {
+      const error = new Error("Reporting hierarchy cannot contain cycles");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    visited.add(currentManagerId);
+    const manager = await prisma.employee.findUnique({
+      where: { id: currentManagerId },
+      select: { reportingManagerId: true },
+    });
+
+    currentManagerId = manager?.reportingManagerId || null;
+  }
+};
+
 const mapEmployee = (employee) => ({
   id: employee.id,
   name: employee.name,
@@ -74,6 +137,7 @@ const mapEmployee = (employee) => ({
   status: employee.status,
   reportingManagerId: employee.reportingManagerId,
   reportingManagerName: employee.reportingManager?.name || null,
+  directReportsCount: employee._count?.directReports || 0,
   createdAt: employee.createdAt,
 });
 
@@ -104,6 +168,12 @@ const assignProfileFields = async (target, data) => {
   if (data.reportingManagerId !== undefined) {
     target.reportingManagerId = optionalId(data.reportingManagerId);
   }
+
+  await ensureReferenceExists({
+    departmentId: target.departmentId,
+    designationId: target.designationId,
+    reportingManagerId: target.reportingManagerId,
+  });
 };
 
 const getEmployees = async () => {
@@ -164,11 +234,7 @@ const updateEmployee = async (id, data) => {
 
   await assignProfileFields(updateData, data);
 
-  if (updateData.reportingManagerId === id) {
-    const error = new Error("Employee cannot report to themselves");
-    error.statusCode = 400;
-    throw error;
-  }
+  await ensureNoReportingCycle(id, updateData.reportingManagerId);
 
   const employee = await prisma.employee.update({
     where: { id },

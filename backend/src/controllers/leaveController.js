@@ -53,8 +53,7 @@ const approveLeaveRequest = async (req, res, next) => {
 
     const leaveRequest = await leaveService.approveLeaveRequest({
       requestId,
-      employeeId: req.employee.id,
-      approverName: req.employee.name,
+      actor: req.employee,
       comment: req.body?.comment || "",
     });
 
@@ -78,8 +77,7 @@ const rejectLeaveRequest = async (req, res, next) => {
 
     const leaveRequest = await leaveService.rejectLeaveRequest({
       requestId,
-      employeeId: req.employee.id,
-      approverName: req.employee.name,
+      actor: req.employee,
       comment: req.body?.comment || "",
     });
 

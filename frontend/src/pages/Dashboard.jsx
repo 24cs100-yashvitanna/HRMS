@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Users, UserCheck, Wallet, Calendar, UserPlus, CalendarCheck, ArrowUpRight,
@@ -19,6 +20,7 @@ import { usePeopleStore } from "@/store/peopleStore";
 
 import { RECENT_ACTIVITIES, UPCOMING_BIRTHDAYS, COMPANY } from "@/mock-data";
 import { attendanceService } from "@/services/attendanceService";
+import { dashboardService } from "@/services/dashboardService";
 import { employeeService } from "@/services/employeeService";
 import { payrollService } from "@/services/payrollService";
 import { initials, formatCurrency, timeAgo } from "@/utils/format";
@@ -33,15 +35,53 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const employees = usePeopleStore((s) => s.employees);
+  const [dashboard, setDashboard] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    if (user?.role === "employee") {
+      setDashboard(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    dashboardService
+      .fetchDashboard()
+      .then((data) => {
+        if (active) setDashboard(data);
+      })
+      .catch(() => {
+        if (active) setDashboard(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.role]);
+
+  const summary = dashboard?.summary;
+  const employeeTotal = summary?.totalEmployees ?? employees.length;
+  const joinedThisMonth = summary?.joinedThisMonth ?? 3;
+  const attendanceSummary = summary?.attendance ?? TODAY_ATTENDANCE_SUMMARY;
+  const attendancePct = summary?.attendancePercent ?? Math.round((attendanceSummary.present / Math.max(1, employeeTotal)) * 100);
+  const pendingLeaves = summary?.pendingLeaveRequests ?? 3;
+  const trendData = dashboard?.attendanceTrend?.length ? dashboard.attendanceTrend : MONTHLY_ATTENDANCE_TREND;
+  const deptData = useMemo(() => (
+    dashboard?.headcountByDepartment?.length
+      ? dashboard.headcountByDepartment
+      : DEPARTMENTS.map((d) => ({
+          id: d.id,
+          name: d.name,
+          value: employees.filter((employee) => employee.departmentId === d.id).length,
+        }))
+  ), [dashboard, employees]);
+  const departmentCount = dashboard?.headcountByDepartment?.length || DEPARTMENTS.length;
+  const payrollTrend = dashboard?.payroll?.trend?.length ? dashboard.payroll.trend : PAYROLL_TREND;
 
   // Employee role gets a self-service dashboard
   if (user?.role === "employee") return <EmployeeDashboard />;
-
-  const deptData = DEPARTMENTS.map((d) => ({
-    name: d.name,
-    value: employees.filter((employee) => employee.departmentId === d.id).length,
-  }));
-  const attendancePct = Math.round((TODAY_ATTENDANCE_SUMMARY.present / Math.max(1, employees.length)) * 100);
 
   return (
     <div className="space-y-8" data-testid="dashboard-page">
@@ -67,9 +107,9 @@ export default function Dashboard() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <StatCard label="Total Employees" value={employees.length} hint="3 joined this month" trend={6.4} icon={Users} accent="primary" testId="kpi-employees" />
-        <StatCard label="Present Today" value={`${attendancePct}%`} hint={`${TODAY_ATTENDANCE_SUMMARY.present} of ${employees.length}`} trend={2.1} icon={UserCheck} accent="success" testId="kpi-attendance" />
-        <StatCard label="Feb Payroll" value={formatCurrency(487210)} hint={`${employees.length} employees · 3 pending`} trend={-1.2} icon={Wallet} accent="warning" testId="kpi-payroll" />
+        <StatCard label="Total Employees" value={employeeTotal} hint={`${joinedThisMonth} joined this month`} trend={6.4} icon={Users} accent="primary" testId="kpi-employees" />
+        <StatCard label="Present Today" value={`${attendancePct}%`} hint={`${attendanceSummary.present} of ${employeeTotal}`} trend={2.1} icon={UserCheck} accent="success" testId="kpi-attendance" />
+        <StatCard label="Pending Leave" value={pendingLeaves} hint="requests awaiting action" trend={-1.2} icon={Calendar} accent="warning" testId="kpi-payroll" />
       </div>
 
       {/* Charts row */}
@@ -88,7 +128,7 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent className="pt-2">
             <ResponsiveContainer width="100%" height={280}>
-              <AreaChart data={MONTHLY_ATTENDANCE_TREND} margin={{ left: -20, right: 10, top: 10 }}>
+              <AreaChart data={trendData} margin={{ left: -20, right: 10, top: 10 }}>
                 <defs>
                   <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.25} />
@@ -110,7 +150,7 @@ export default function Dashboard() {
         <Card className="border-border rounded-xl shadow-none">
           <CardHeader>
             <CardTitle className="font-display text-base">Headcount by department</CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">{employees.length} employees · {DEPARTMENTS.length} departments</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{employeeTotal} employees · {departmentCount} departments</p>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={220}>
@@ -122,11 +162,11 @@ export default function Dashboard() {
               </PieChart>
             </ResponsiveContainer>
             <div className="grid grid-cols-2 gap-1.5 mt-2">
-              {DEPARTMENTS.slice(0, 6).map((d, i) => (
-                <div key={d.id} className="flex items-center gap-2 text-xs">
+              {deptData.slice(0, 6).map((d, i) => (
+                <div key={d.id || d.name} className="flex items-center gap-2 text-xs">
                   <span className="h-2 w-2 rounded-full shrink-0" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
                   <span className="truncate">{d.name}</span>
-                  <span className="ml-auto text-muted-foreground">{d.members}</span>
+                  <span className="ml-auto text-muted-foreground">{d.value ?? d.members}</span>
                 </div>
               ))}
             </div>
@@ -143,7 +183,7 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={PAYROLL_TREND}>
+              <BarChart data={payrollTrend}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `₹${(v/1000).toFixed(0)}k`} />
@@ -221,30 +261,30 @@ export default function Dashboard() {
             <div>
               <div className="flex justify-between text-sm mb-1.5">
                 <span>Present</span>
-                <span className="font-semibold">{TODAY_ATTENDANCE_SUMMARY.present}</span>
+                <span className="font-semibold">{attendanceSummary.present}</span>
               </div>
-              <Progress value={(TODAY_ATTENDANCE_SUMMARY.present / TODAY_ATTENDANCE_SUMMARY.total) * 100} className="h-2" />
+              <Progress value={(attendanceSummary.present / Math.max(1, attendanceSummary.total)) * 100} className="h-2" />
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1.5">
                 <span>Late arrivals</span>
-                <span className="font-semibold">{TODAY_ATTENDANCE_SUMMARY.late}</span>
+                <span className="font-semibold">{attendanceSummary.late}</span>
               </div>
-              <Progress value={(TODAY_ATTENDANCE_SUMMARY.late / TODAY_ATTENDANCE_SUMMARY.total) * 100} className="h-2 [&>div]:bg-warning" />
+              <Progress value={(attendanceSummary.late / Math.max(1, attendanceSummary.total)) * 100} className="h-2 [&>div]:bg-warning" />
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1.5">
                 <span>On leave</span>
-                <span className="font-semibold">{TODAY_ATTENDANCE_SUMMARY.onLeave}</span>
+                <span className="font-semibold">{attendanceSummary.onLeave}</span>
               </div>
-              <Progress value={(TODAY_ATTENDANCE_SUMMARY.onLeave / TODAY_ATTENDANCE_SUMMARY.total) * 100} className="h-2 [&>div]:bg-info" />
+              <Progress value={(attendanceSummary.onLeave / Math.max(1, attendanceSummary.total)) * 100} className="h-2 [&>div]:bg-info" />
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1.5">
                 <span>Absent</span>
-                <span className="font-semibold">{TODAY_ATTENDANCE_SUMMARY.absent}</span>
+                <span className="font-semibold">{attendanceSummary.absent}</span>
               </div>
-              <Progress value={(TODAY_ATTENDANCE_SUMMARY.absent / TODAY_ATTENDANCE_SUMMARY.total) * 100} className="h-2 [&>div]:bg-destructive" />
+              <Progress value={(attendanceSummary.absent / Math.max(1, attendanceSummary.total)) * 100} className="h-2 [&>div]:bg-destructive" />
             </div>
             <div className="pt-2 border-t border-border flex items-center justify-between">
               <StatusBadge status="Active" />

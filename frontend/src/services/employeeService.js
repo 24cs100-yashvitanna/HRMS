@@ -51,6 +51,7 @@ const mapBackendEmployee = (employee, fallback = getFallbackEmployee()) => ({
   reportingManagerName: employee?.reportingManagerName || fallback.reportingManagerName,
   manager: employee?.reportingManagerName || fallback.manager,
   isManager: employee?.isManager ?? fallback.isManager,
+  directReportsCount: Number(employee?.directReportsCount || fallback.directReportsCount || 0),
   createdAt: employee?.createdAt,
 });
 
