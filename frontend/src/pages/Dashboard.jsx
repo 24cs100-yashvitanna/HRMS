@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Users, UserCheck, Wallet, Calendar, UserPlus, CalendarCheck, ArrowUpRight,
-  Gift, Activity, Clock,
+  Gift, Activity, Clock, ClipboardList,
 } from "lucide-react";
 import EmployeeDashboard from "@/pages/employee/EmployeeDashboard";
 import { useAuthStore } from "@/store/authStore";
@@ -22,14 +22,12 @@ import { RECENT_ACTIVITIES, UPCOMING_BIRTHDAYS, COMPANY } from "@/mock-data";
 import { attendanceService } from "@/services/attendanceService";
 import { dashboardService } from "@/services/dashboardService";
 import { employeeService } from "@/services/employeeService";
-import { payrollService } from "@/services/payrollService";
 import { initials, formatCurrency, timeAgo } from "@/utils/format";
 
 const CHART_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 const TODAY_ATTENDANCE_SUMMARY = attendanceService.getTodaySummary();
 const MONTHLY_ATTENDANCE_TREND = attendanceService.getMonthlyTrend();
 const DEPARTMENTS = employeeService.getDepartments();
-const PAYROLL_TREND = payrollService.getPayrollTrend();
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -78,7 +76,8 @@ export default function Dashboard() {
         }))
   ), [dashboard, employees]);
   const departmentCount = dashboard?.headcountByDepartment?.length || DEPARTMENTS.length;
-  const payrollTrend = dashboard?.payroll?.trend?.length ? dashboard.payroll.trend : PAYROLL_TREND;
+  const payrollTrend = dashboard?.payroll?.trend || [];
+  const onboardingSummary = dashboard?.onboarding?.summary;
 
   // Employee role gets a self-service dashboard
   if (user?.role === "employee") return <EmployeeDashboard />;
@@ -106,10 +105,11 @@ export default function Dashboard() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Total Employees" value={employeeTotal} hint={`${joinedThisMonth} joined this month`} trend={6.4} icon={Users} accent="primary" testId="kpi-employees" />
         <StatCard label="Present Today" value={`${attendancePct}%`} hint={`${attendanceSummary.present} of ${employeeTotal}`} trend={2.1} icon={UserCheck} accent="success" testId="kpi-attendance" />
         <StatCard label="Pending Leave" value={pendingLeaves} hint="requests awaiting action" trend={-1.2} icon={Calendar} accent="warning" testId="kpi-payroll" />
+        <StatCard label="Onboarding" value={onboardingSummary?.total ?? 0} hint={`${onboardingSummary?.inProgress ?? 0} in progress`} icon={ClipboardList} accent="accent" testId="kpi-onboarding" />
       </div>
 
       {/* Charts row */}

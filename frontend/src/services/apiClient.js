@@ -15,6 +15,7 @@ export const clearStoredToken = () => {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 8000,
 });
 
 apiClient.interceptors.request.use((config) => {

@@ -13,3 +13,6 @@ build/
 coverage/
 
 *.log
+
+storage/policies/*
+!storage/policies/.gitkeep

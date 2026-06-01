@@ -349,7 +349,7 @@ const getPayrollSummary = async ({ actor }) => {
   );
 
   const trendRows = await prisma.payrollRun.findMany({
-    orderBy: [{ period: "asc" }],
+    orderBy: [{ period: "desc" }],
     take: 6,
   });
 
@@ -357,7 +357,7 @@ const getPayrollSummary = async ({ actor }) => {
     currentRun: currentRun ? mapPayrollRun(currentRun) : null,
     totals,
     currentPayroll: items,
-    trend: trendRows.map((run) => ({
+    trend: trendRows.reverse().map((run) => ({
       month: formatPeriod(run.period).split(" ")[0],
       period: run.period,
       gross: toNumber(run.grossTotal),

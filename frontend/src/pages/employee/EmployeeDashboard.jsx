@@ -20,7 +20,6 @@ import { attendanceService } from "@/services/attendanceService";
 import { dashboardService } from "@/services/dashboardService";
 import { employeeService } from "@/services/employeeService";
 import { leaveService } from "@/services/leaveService";
-import { payrollService } from "@/services/payrollService";
 import { useAuthStore, isManager } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { hasDirectReports } from "@/utils/hierarchy";
@@ -31,7 +30,6 @@ import { initials, formatCurrency, formatDate } from "@/utils/format";
 const ATTENDANCE = attendanceService.getAttendanceRecords();
 const EMPLOYEES = employeeService.getEmployees();
 const LEAVE_BALANCES = leaveService.getLeaveBalances();
-const PAYROLL_CURRENT = payrollService.getCurrentPayroll();
 
 export default function EmployeeDashboard() {
   const user = useAuthStore((s) => s.user);
@@ -47,6 +45,7 @@ export default function EmployeeDashboard() {
   const backendLeaveRequests = dashboard?.employee?.leave?.recent || [];
   const myLeaveRequests = (backendLeaveRequests.length ? backendLeaveRequests : requests.filter((request) => request.employeeId === me.id)).slice(0, 3);
   const latestAnnouncements = dashboard?.announcements?.length ? dashboard.announcements : ANNOUNCEMENTS;
+  const latestPolicies = dashboard?.policies?.recent || [];
 
   useEffect(() => {
     if (employees.length) hydrateFromHierarchy(employees);
@@ -76,7 +75,7 @@ export default function EmployeeDashboard() {
   const totalHours = attendance30d?.hours ?? myAttendance.reduce((s, a) => s + (a.hours || 0), 0);
   const pendingLeaveCount = dashboard?.employee?.leave?.pending ?? LEAVE_BALANCES[0].pending;
 
-  const myPay = dashboard?.employee?.payroll || PAYROLL_CURRENT.find(p => p.employeeId === me.id) || PAYROLL_CURRENT[0];
+  const myPay = dashboard?.employee?.payroll || null;
 
   const hoursTrend = ["W1","W2","W3","W4"].map((w, i) => ({
     week: w,
@@ -109,7 +108,7 @@ export default function EmployeeDashboard() {
         <StatCard label="Attendance · 30d" value={`${presentCount}d`} hint={`${lateCount} late arrivals`} icon={Clock} accent="success" testId="emp-kpi-att" />
         <StatCard label="Hours logged" value={`${totalHours.toFixed(0)}h`} hint="this period" icon={Clock} accent="primary" testId="emp-kpi-hours" />
         <StatCard label="Leave balance" value={`${(LEAVE_BALANCES[0].total - LEAVE_BALANCES[0].used)}d`} hint={`${pendingLeaveCount} pending requests`} icon={Calendar} accent="accent" testId="emp-kpi-leave" />
-        <StatCard label="Net salary · Feb" value={formatCurrency(myPay.net)} hint="paid by 28 Feb" icon={Wallet} accent="warning" testId="emp-kpi-salary" />
+        <StatCard label={`Net salary · ${myPay?.periodLabel || "latest"}`} value={formatCurrency(myPay?.net || 0)} hint={myPay?.status || "no payslip yet"} icon={Wallet} accent="warning" testId="emp-kpi-salary" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -213,8 +212,8 @@ export default function EmployeeDashboard() {
             <div className="bg-muted/40 rounded-xl border border-border p-5 flex items-center justify-between">
               <div>
                 <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Net pay</div>
-                <div className="font-display text-3xl font-semibold tracking-tight mt-1">{formatCurrency(myPay.net)}</div>
-                <div className="text-xs text-muted-foreground mt-1">Gross {formatCurrency(myPay.gross)} · Tax {formatCurrency(myPay.tax)}</div>
+                <div className="font-display text-3xl font-semibold tracking-tight mt-1">{formatCurrency(myPay?.net || 0)}</div>
+                <div className="text-xs text-muted-foreground mt-1">Gross {formatCurrency(myPay?.gross || 0)} · Tax {formatCurrency(myPay?.tax || 0)}</div>
               </div>
               <CheckCircle2 className="h-8 w-8 text-success" />
             </div>
@@ -222,6 +221,15 @@ export default function EmployeeDashboard() {
               <Button variant="outline" onClick={() => navigate(`/payroll/${me.id}`)} data-testid="emp-view-payslip">View payslip</Button>
               <Button variant="outline" onClick={() => navigate("/policies")} data-testid="emp-policies"><ScrollText className="h-4 w-4 mr-1.5" /> Policies</Button>
             </div>
+            {latestPolicies.length > 0 && (
+              <div className="pt-3 border-t border-border space-y-2">
+                {latestPolicies.slice(0, 3).map((policy) => (
+                  <button key={policy.id} type="button" onClick={() => navigate("/policies")} className="w-full text-left text-xs text-muted-foreground hover:text-foreground">
+                    <span className="font-medium text-foreground">{policy.title}</span> · {policy.version}
+                  </button>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

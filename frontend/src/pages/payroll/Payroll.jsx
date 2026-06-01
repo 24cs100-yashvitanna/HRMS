@@ -17,17 +17,10 @@ import {
   ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, Legend,
 } from "recharts";
 
-import { employeeService } from "@/services/employeeService";
 import { payrollService } from "@/services/payrollService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { formatCurrency, initials } from "@/utils/format";
 import { useAuthStore } from "@/store/authStore";
-
-const PAYROLL_CURRENT = payrollService.getCurrentPayroll();
-const PAYROLL_TOTALS = payrollService.getPayrollTotals();
-const PAYROLL_TREND = payrollService.getPayrollTrend();
-const SALARY_STRUCTURE = payrollService.getSalaryStructure();
-const EMPLOYEES = employeeService.getEmployees();
 
 export default function Payroll() {
   const navigate = useNavigate();
@@ -35,33 +28,27 @@ export default function Payroll() {
   const isEmployee = user?.role === "employee";
   const [search, setSearch] = useState("");
   const [payroll, setPayroll] = useState(null);
+  const [payslips, setPayslips] = useState([]);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
 
-  const myEmployeeId = user?.employeeId || EMPLOYEES[8].id;
-  const backendRows = payroll?.currentPayroll?.length ? payroll.currentPayroll : null;
-  const fallbackPay = PAYROLL_CURRENT.find((p) => String(p.employeeId) === String(myEmployeeId)) || PAYROLL_CURRENT[0];
-  const myPay = backendRows?.find((p) => String(p.employeeId) === String(myEmployeeId)) || backendRows?.[0] || fallbackPay;
-
-  const myHistory = backendRows || ["Sep 2025", "Oct 2025", "Nov 2025", "Dec 2025", "Jan 2026", "Feb 2026"].map((period, i) => ({
-    ...myPay,
-    id: `PR-${period.replace(" ", "-")}-${myEmployeeId}`,
-    period,
-    periodLabel: period,
-    gross: Math.round(myPay.gross * (1 + (i - 5) * 0.005)),
-    net: Math.round(myPay.net * (1 + (i - 5) * 0.005)),
-    status: "Paid",
-  }));
+  const currentRows = payroll?.currentPayroll || [];
+  const myEmployeeId = user?.employeeId;
+  const myPay = payslips[0] || currentRows.find((p) => String(p.employeeId) === String(myEmployeeId)) || null;
 
   const loadPayroll = async () => {
     setLoading(true);
     try {
-      setPayroll(await payrollService.fetchPayroll());
+      const summary = await payrollService.fetchPayroll();
+      const employeePayslips = isEmployee ? await payrollService.fetchPayrollItems() : [];
+      setPayroll(summary);
+      setPayslips(employeePayslips);
     } catch (error) {
       toast.error("Unable to load payroll", {
-        description: getApiErrorMessage(error, "Showing local fallback data."),
+        description: getApiErrorMessage(error, "Please try again."),
       });
       setPayroll(null);
+      setPayslips([]);
     } finally {
       setLoading(false);
     }
@@ -72,16 +59,16 @@ export default function Payroll() {
   }, []);
 
   const rows = useMemo(() => {
-    const base = isEmployee ? myHistory : (backendRows || PAYROLL_CURRENT);
+    const base = isEmployee ? payslips : currentRows;
     return base.filter((row) =>
       !search || `${row.employeeName || ""} ${row.department || ""} ${row.periodLabel || row.period || ""}`.toLowerCase().includes(search.toLowerCase())
     );
-  }, [search, isEmployee, myHistory, backendRows]);
+  }, [search, isEmployee, payslips, currentRows]);
 
-  const totals = payroll?.totals || PAYROLL_TOTALS;
-  const trend = payroll?.trend?.length ? payroll.trend : PAYROLL_TREND;
-  const salaryStructure = payroll?.salaryStructure?.length ? payroll.salaryStructure : SALARY_STRUCTURE;
-  const periodLabel = payroll?.currentRun?.periodLabel || myPay.periodLabel || myPay.period || "Current period";
+  const totals = payroll?.totals || { gross: 0, net: 0, tax: 0, bonus: 0 };
+  const trend = payroll?.trend || [];
+  const salaryStructure = payroll?.salaryStructure || [];
+  const periodLabel = payroll?.currentRun?.periodLabel || myPay?.periodLabel || myPay?.period || "Current period";
 
   const handleGeneratePayroll = async () => {
     setGenerating(true);
@@ -100,6 +87,42 @@ export default function Payroll() {
     }
   };
 
+  const handleExportPayroll = () => {
+    if (!rows.length) {
+      toast.error("Nothing to export", {
+        description: "Generate payroll first, then export the register.",
+      });
+      return;
+    }
+
+    const headers = ["Period", "Employee", "Department", "Designation", "Gross", "Deductions", "Bonus", "Net", "Status"];
+    const csvRows = rows.map((row) => [
+      row.periodLabel || row.period || "",
+      row.employeeName || "",
+      row.department || "",
+      row.title || row.designation || "",
+      row.gross || 0,
+      row.tax || row.totalDeduction || 0,
+      row.bonus || 0,
+      row.net || 0,
+      row.status || "",
+    ]);
+    const csv = [headers, ...csvRows]
+      .map((values) => values.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `payroll-register-${payroll?.currentRun?.period || "latest"}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success("Payroll register exported", {
+      description: `${rows.length} row${rows.length === 1 ? "" : "s"} downloaded.`,
+    });
+  };
+
   return (
     <div className="space-y-6" data-testid="payroll-page">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -110,7 +133,7 @@ export default function Payroll() {
         </div>
         {!isEmployee && (
           <div className="flex w-full sm:w-auto gap-2">
-            <Button variant="outline" className="flex-1 sm:flex-none" data-testid="payroll-export"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
+            <Button variant="outline" className="flex-1 sm:flex-none" onClick={handleExportPayroll} data-testid="payroll-export"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
             <Button className="flex-1 sm:flex-none" onClick={handleGeneratePayroll} disabled={generating} data-testid="payroll-run-btn">
               <Play className="h-4 w-4 mr-1.5" /> {generating ? "Generating..." : "Generate payroll"}
             </Button>
@@ -121,10 +144,10 @@ export default function Payroll() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {isEmployee ? (
           <>
-            <StatCard label={`Net - ${myPay.periodLabel || myPay.period || "latest"}`} value={formatCurrency(myPay.net)} hint={myPay.status || "latest payslip"} icon={Wallet} accent="success" testId="payroll-kpi-net" />
-            <StatCard label={`Gross - ${myPay.periodLabel || myPay.period || "latest"}`} value={formatCurrency(myPay.gross)} hint="before deductions" icon={Wallet} accent="primary" testId="payroll-kpi-gross" />
-            <StatCard label="Annual salary" value={formatCurrency(myPay.gross * 12)} hint="gross annualized" icon={TrendingUp} accent="accent" testId="payroll-kpi-annual" />
-            <StatCard label="Deductions" value={formatCurrency(myPay.tax || myPay.totalDeduction)} hint="latest period" icon={FileText} accent="warning" testId="payroll-kpi-tax" />
+            <StatCard label={`Net - ${myPay?.periodLabel || myPay?.period || "latest"}`} value={formatCurrency(myPay?.net || 0)} hint={myPay?.status || "no payslip yet"} icon={Wallet} accent="success" testId="payroll-kpi-net" />
+            <StatCard label={`Gross - ${myPay?.periodLabel || myPay?.period || "latest"}`} value={formatCurrency(myPay?.gross || 0)} hint="before deductions" icon={Wallet} accent="primary" testId="payroll-kpi-gross" />
+            <StatCard label="Annual salary" value={formatCurrency((myPay?.gross || 0) * 12)} hint="gross annualized" icon={TrendingUp} accent="accent" testId="payroll-kpi-annual" />
+            <StatCard label="Deductions" value={formatCurrency(myPay?.tax || myPay?.totalDeduction || 0)} hint="latest period" icon={FileText} accent="warning" testId="payroll-kpi-tax" />
           </>
         ) : (
           <>

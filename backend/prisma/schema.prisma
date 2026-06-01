@@ -37,6 +37,8 @@ model Employee {
   payrollRuns        PayrollRun[]    @relation("PayrollRunGenerator")
   payrollItems       PayrollItem[]
   announcements      Announcement[]  @relation("AnnouncementAuthor")
+  policyDocuments    PolicyDocument[] @relation("PolicyDocumentUpdater")
+  onboardingTasks    EmployeeOnboardingTask[]
 }
 
 model Department {
@@ -174,4 +176,63 @@ model Announcement {
   author      Employee? @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([visibility, isActive, createdAt])
+}
+
+model PolicyDocument {
+  id               Int      @id @default(autoincrement())
+  title            String
+  category         String   @default("HR")
+  version          String   @default("v1.0")
+  size             String   @default("Metadata")
+  mandatory        Boolean  @default(false)
+  status           String   @default("Active")
+  isActive         Boolean  @default(true)
+  originalFileName String?
+  storedFileName   String?
+  mimeType         String?
+  fileSize         Int?
+  storagePath      String?
+  checksum         String?
+  updatedById      Int?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  updatedBy   Employee? @relation("PolicyDocumentUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([category, isActive, status, updatedAt])
+}
+
+model OnboardingTask {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  label       String
+  owner       String   @default("Employee")
+  required    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employeeTasks EmployeeOnboardingTask[]
+
+  @@index([isActive, sortOrder])
+}
+
+model EmployeeOnboardingTask {
+  id           Int       @id @default(autoincrement())
+  employeeId   Int
+  taskId       Int
+  status       String    @default("Pending")
+  completedAt  DateTime?
+  verifiedAt   DateTime?
+  verifiedById Int?
+  note         String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  employee Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  task     OnboardingTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, taskId])
+  @@index([employeeId, status])
 }

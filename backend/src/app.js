@@ -13,6 +13,8 @@ const designationRoutes = require("./routes/designationRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const payrollRoutes = require("./routes/payrollRoutes");
 const announcementRoutes = require("./routes/announcementRoutes");
+const policyRoutes = require("./routes/policyRoutes");
+const onboardingRoutes = require("./routes/onboardingRoutes");
 const healthRoutes = require("./routes/healthRoutes");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
@@ -44,6 +46,8 @@ app.use("/api/designations", designationRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/payroll", payrollRoutes);
 app.use("/api/announcements", announcementRoutes);
+app.use("/api/policies", policyRoutes);
+app.use("/api/onboarding", onboardingRoutes);
 app.use("/api/health", healthRoutes);
 
 app.use(notFound);

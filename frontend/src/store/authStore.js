@@ -101,6 +101,38 @@ export const MANAGER_DESIGNATIONS = ["Team Lead", "Engineering Manager", "Manage
 
 export const isManager = (user) => !!user && MANAGER_DESIGNATIONS.includes(user.designation);
 
+const DEMO_PASSWORD = "demo1234";
+const DEMO_TOKEN_PREFIX = "demo-token";
+
+const normalizeDemoUser = (account) => ({
+  email: account.email,
+  name: account.name,
+  role: account.role || "employee",
+  title: account.title || account.designation || "Employee",
+  designation: account.designation || account.title || "Employee",
+  designationId: account.designationId || null,
+  department: account.department || "HRMS",
+  departmentId: account.departmentId ? String(account.departmentId) : "hrms",
+  avatar: account.avatar,
+  phone: account.phone || "",
+  location: account.location || "",
+  employeeId: account.employeeId,
+  reportingManagerId: account.reportingManagerId || null,
+  isManager: isManager(account),
+  directReportsCount: account.directReportsCount || 0,
+});
+
+const getDemoAccount = ({ email, accountKey, role }) => {
+  const selectedAccount = DEMO_ACCOUNTS[accountKey] || DEMO_ACCOUNTS[role];
+  const normalizedEmail = email?.trim().toLowerCase();
+
+  if (selectedAccount?.email?.toLowerCase() === normalizedEmail) {
+    return selectedAccount;
+  }
+
+  return Object.values(DEMO_ACCOUNTS).find((account) => account.email.toLowerCase() === normalizedEmail);
+};
+
 const normalizeBackendUser = (employee) => ({
   email: employee.email,
   name: employee.name,
@@ -128,14 +160,32 @@ export const useAuthStore = create(
       isAuthLoading: false,
       token: getStoredToken(),
       // role can be "admin" | "hr" | "employee"
-      login: async ({ email, password } = {}) => {
-        const result = await authApiService.login({ email, password });
-        setStoredToken(result.token);
-        set({
-          user: normalizeBackendUser(result.employee),
-          token: result.token,
-          isAuthenticated: true,
-        });
+      login: async ({ email, password, role, accountKey } = {}) => {
+        try {
+          const result = await authApiService.login({ email, password });
+          setStoredToken(result.token);
+          set({
+            user: normalizeBackendUser(result.employee),
+            token: result.token,
+            isAuthenticated: true,
+          });
+        } catch (error) {
+          const demoAccount = getDemoAccount({ email, accountKey, role });
+
+          if (demoAccount && password === DEMO_PASSWORD) {
+            const demoToken = `${DEMO_TOKEN_PREFIX}:${demoAccount.email}`;
+            setStoredToken(demoToken);
+            set({
+              user: normalizeDemoUser(demoAccount),
+              token: demoToken,
+              isAuthenticated: true,
+              isAuthLoading: false,
+            });
+            return;
+          }
+
+          throw error;
+        }
       },
       restoreSession: async () => {
         const token = getStoredToken();
@@ -143,6 +193,21 @@ export const useAuthStore = create(
         if (!token) {
           set({ user: null, token: null, isAuthenticated: false, isAuthLoading: false });
           return;
+        }
+
+        if (token.startsWith(`${DEMO_TOKEN_PREFIX}:`)) {
+          const email = token.slice(`${DEMO_TOKEN_PREFIX}:`.length);
+          const demoAccount = getDemoAccount({ email });
+
+          if (demoAccount) {
+            set({
+              user: normalizeDemoUser(demoAccount),
+              token,
+              isAuthenticated: true,
+              isAuthLoading: false,
+            });
+            return;
+          }
         }
 
         set({ isAuthLoading: true, token });

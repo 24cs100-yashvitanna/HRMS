@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 
@@ -17,7 +18,6 @@ import { formatCurrency } from "@/utils/format";
 
 const CHART_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 const MONTHLY_ATTENDANCE_TREND = attendanceService.getMonthlyTrend();
-const PAYROLL_TREND = payrollService.getPayrollTrend();
 const LEAVE_TREND = leaveService.getLeaveTrend();
 const DEPARTMENTS = employeeService.getDepartments();
 
@@ -30,7 +30,25 @@ const REPORTS = [
 ];
 
 export default function Reports() {
+  const [payrollTrend, setPayrollTrend] = useState([]);
   const deptData = DEPARTMENTS.map(d => ({ name: d.name, value: d.members }));
+
+  useEffect(() => {
+    let active = true;
+
+    payrollService
+      .fetchPayroll()
+      .then((payroll) => {
+        if (active) setPayrollTrend(payroll?.trend || []);
+      })
+      .catch(() => {
+        if (active) setPayrollTrend([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="space-y-6" data-testid="reports-page">
@@ -71,7 +89,7 @@ export default function Reports() {
           <CardHeader><CardTitle className="font-display text-base">Payroll · gross vs net</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>
-              <LineChart data={PAYROLL_TREND}>
+              <LineChart data={payrollTrend}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `₹${(v/1000).toFixed(0)}k`} />
