@@ -28,7 +28,7 @@ export default function Settings() {
     <div className="space-y-6" data-testid="settings-page">
       <div>
         <p className="overline">Workspace</p>
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Settings</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Settings</h2>
         <p className="text-sm text-muted-foreground mt-1">Manage your company, team structure, permissions and personal preferences.</p>
       </div>
 
@@ -42,7 +42,7 @@ export default function Settings() {
         </TabsList>
 
         <TabsContent value="company">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Company information</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl">
               {[
@@ -72,7 +72,7 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="departments">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="font-display text-base">Departments</CardTitle>
               <Button size="sm" onClick={() => toast.success("Department added")} data-testid="add-dept-btn"><Plus className="h-4 w-4 mr-1" /> Add department</Button>
@@ -108,7 +108,7 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="roles">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="font-display text-base">Roles & permissions</CardTitle>
               <Button size="sm" onClick={() => toast.success("Role created")} data-testid="add-role-btn"><Plus className="h-4 w-4 mr-1" /> New role</Button>
@@ -116,7 +116,7 @@ export default function Settings() {
             <CardContent>
               <div className="space-y-3">
                 {ROLES.map(r => (
-                  <div key={r.id} className="border border-border rounded-lg p-4 flex flex-wrap items-center gap-4" data-testid={`role-${r.id}`}>
+                  <div key={r.id} className="border border-border/80 rounded-lg p-4 flex flex-wrap items-center gap-4" data-testid={`role-${r.id}`}>
                     <div className="h-10 w-10 rounded-md bg-primary/10 text-primary flex items-center justify-center">
                       <Shield className="h-5 w-5" />
                     </div>
@@ -134,7 +134,7 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="notifications">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Notification preferences</CardTitle></CardHeader>
             <CardContent className="space-y-1 divide-y divide-border">
               {[
@@ -158,7 +158,7 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="profile">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Your profile</CardTitle></CardHeader>
             <CardContent className="space-y-6 max-w-2xl">
               <div className="flex items-center gap-5">

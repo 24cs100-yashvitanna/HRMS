@@ -141,7 +141,7 @@ function LifecycleManager({ lifecycleType, title, isAdminHr }) {
     <div className="space-y-6" data-testid={`${lifecycleType}-admin-page`}>
       <div>
         <p className="overline">{isAdminHr ? "People" : "Team"} · Employee lifecycle</p>
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">{title}</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">{title}</h2>
         <p className="text-sm text-muted-foreground mt-1">
           {isAdminHr ? "Configure templates, assign workflows, and track employee progress." : "Track lifecycle progress for employees in your reporting hierarchy."}
         </p>
@@ -261,7 +261,7 @@ function EmployeeLifecycle({ lifecycleType, title }) {
     <div className="space-y-6" data-testid={`${lifecycleType}-employee-page`}>
       <div>
         <p className="overline">My {title.toLowerCase()}</p>
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">{title}</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">{title}</h2>
         <p className="text-sm text-muted-foreground mt-1">Complete assigned lifecycle tasks and submit required documents.</p>
       </div>
 

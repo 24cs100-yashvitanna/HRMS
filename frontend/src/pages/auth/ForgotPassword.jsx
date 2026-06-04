@@ -35,7 +35,7 @@ export default function ForgotPassword() {
           <div className="h-12 w-12 rounded-full bg-success/10 flex items-center justify-center mb-5">
             <CheckCircle2 className="h-6 w-6 text-success" />
           </div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Check your inbox.</h1>
+          <h1 className="font-display text-3xl font-semibold">Check your inbox.</h1>
           <p className="text-sm text-muted-foreground mt-2">
             We've sent a password reset link to <span className="text-foreground font-medium">{getValues("email")}</span>.
             The link expires in 30 minutes.
@@ -47,7 +47,7 @@ export default function ForgotPassword() {
       ) : (
         <>
           <p className="overline mb-2">Reset password</p>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Forgot your password?</h1>
+          <h1 className="font-display text-3xl font-semibold">Forgot your password?</h1>
           <p className="text-sm text-muted-foreground mt-2">
             Enter the email associated with your account. We'll send you a secure link to reset it.
           </p>

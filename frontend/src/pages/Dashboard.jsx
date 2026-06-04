@@ -91,7 +91,7 @@ export default function Dashboard() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">{COMPANY.name} · {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
-          <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1">Good morning, Maya.</h2>
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold mt-1">Good morning, Maya.</h2>
           <p className="text-sm text-muted-foreground mt-1.5">Here's what's happening across your organization today.</p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -118,7 +118,7 @@ export default function Dashboard() {
 
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="lg:col-span-2 border-border rounded-xl shadow-none">
+        <Card className="lg:col-span-2 border-border rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <div>
               <CardTitle className="font-display text-base">Attendance trend</CardTitle>
@@ -151,7 +151,7 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardHeader>
             <CardTitle className="font-display text-base">Headcount by department</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">{employeeTotal} employees · {departmentCount} departments</p>
@@ -180,7 +180,7 @@ export default function Dashboard() {
 
       {/* Lower row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardHeader>
             <CardTitle className="font-display text-base">Payroll trend</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">Net payout, last 6 months</p>
@@ -198,7 +198,7 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <div>
               <CardTitle className="font-display text-base flex items-center gap-2">
@@ -227,7 +227,7 @@ export default function Dashboard() {
 
       {/* Activity feed */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="lg:col-span-2 border-border rounded-xl shadow-none">
+        <Card className="lg:col-span-2 border-border rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="font-display text-base flex items-center gap-2">
               <Activity className="h-4 w-4" /> Company feed
@@ -241,7 +241,7 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardHeader>
             <CardTitle className="font-display text-base">Today at Futurrizon</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">Attendance snapshot</p>

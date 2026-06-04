@@ -107,7 +107,7 @@ export default function AddEmployee() {
       </Link>
       <div>
         <p className="overline">New hire</p>
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Add employee</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Add employee</h2>
         <p className="text-sm text-muted-foreground mt-1">Fill in the essentials to add a new team member.</p>
       </div>
 

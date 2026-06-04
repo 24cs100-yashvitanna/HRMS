@@ -181,12 +181,12 @@ export default function EmployeesList() {
             <TableBody>
               {showInitialLoading && EMPTY_EMPLOYEES.map((_, index) => (
                 <TableRow key={`loading-${index}`}>
-                  <TableCell><div className="h-10 bg-muted rounded-md animate-pulse" /></TableCell>
-                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
-                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
-                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
-                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
-                  <TableCell><div className="h-4 bg-muted rounded-md animate-pulse" /></TableCell>
+                  <TableCell><div className="h-10 skeleton-shimmer rounded-md" /></TableCell>
+                  <TableCell><div className="h-4 skeleton-shimmer rounded-md" /></TableCell>
+                  <TableCell><div className="h-4 skeleton-shimmer rounded-md" /></TableCell>
+                  <TableCell><div className="h-4 skeleton-shimmer rounded-md" /></TableCell>
+                  <TableCell><div className="h-4 skeleton-shimmer rounded-md" /></TableCell>
+                  <TableCell><div className="h-4 skeleton-shimmer rounded-md" /></TableCell>
                   <TableCell />
                 </TableRow>
               ))}
@@ -246,12 +246,12 @@ export default function EmployeesList() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {showInitialLoading && EMPTY_EMPLOYEES.map((_, index) => (
-            <div key={`grid-loading-${index}`} className="bg-card border border-border rounded-xl p-5">
-              <div className="h-12 bg-muted rounded-md animate-pulse" />
+            <div key={`grid-loading-${index}`} className="surface-card rounded-xl p-5">
+              <div className="h-12 skeleton-shimmer rounded-md" />
               <div className="mt-4 space-y-2">
-                <div className="h-4 bg-muted rounded-md animate-pulse" />
-                <div className="h-4 bg-muted rounded-md animate-pulse" />
-                <div className="h-4 bg-muted rounded-md animate-pulse" />
+                <div className="h-4 skeleton-shimmer rounded-md" />
+                <div className="h-4 skeleton-shimmer rounded-md" />
+                <div className="h-4 skeleton-shimmer rounded-md" />
               </div>
             </div>
           ))}

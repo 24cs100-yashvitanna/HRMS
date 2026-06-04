@@ -21,7 +21,7 @@ export default function AuthLayout() {
 
         <div className="relative z-10 max-w-md">
           <p className="overline text-primary-foreground/60">A modern operating system</p>
-          <h1 className="font-display text-4xl lg:text-5xl font-semibold tracking-tight leading-tight mt-3">
+          <h1 className="font-display text-4xl lg:text-5xl font-semibold leading-tight mt-3">
             Run your people<br/>operations with calm clarity.
           </h1>
           <p className="text-primary-foreground/70 mt-5 text-base leading-relaxed">

@@ -52,7 +52,7 @@ export default function Payslip() {
         <Link to="/payroll" className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to payroll
         </Link>
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardContent className="p-8 text-sm text-muted-foreground">Payslip was not found for this employee or payroll item.</CardContent>
         </Card>
       </div>
@@ -106,12 +106,12 @@ export default function Payslip() {
         </div>
       </div>
 
-      <Card className="border-border rounded-xl shadow-none overflow-hidden">
+      <Card className="border-border rounded-xl overflow-hidden">
         <div className="bg-primary text-primary-foreground p-8">
           <div className="flex items-center justify-between">
             <div>
               <p className="overline text-primary-foreground/60">{COMPANY.legalName}</p>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Payslip</h2>
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Payslip</h2>
               <p className="text-primary-foreground/70 text-sm mt-1">{COMPANY.hq}</p>
             </div>
             <div className="text-right">
@@ -165,7 +165,7 @@ export default function Payslip() {
               <p className="overline">Net pay</p>
               <p className="text-xs text-muted-foreground mt-1">Payroll item #{p.id}</p>
             </div>
-            <div className="font-display text-4xl font-semibold tracking-tight">{formatCurrency(p.net)}</div>
+            <div className="font-display text-4xl font-semibold">{formatCurrency(p.net)}</div>
           </div>
 
           <p className="text-xs text-muted-foreground">

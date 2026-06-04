@@ -139,7 +139,7 @@ export default function Announcements() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">Workplace · Communication</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Announcements & notice board</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Announcements & notice board</h2>
           <p className="text-sm text-muted-foreground mt-1">
             {canManage ? "Share company-wide updates and pin important notices." : "Stay informed about company-wide updates."}
           </p>
@@ -231,7 +231,7 @@ export default function Announcements() {
               <div className="overline mb-3 flex items-center gap-1.5"><Pin className="h-3 w-3" /> Pinned</div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {pinned.map(a => (
-                  <Card key={a.id} className="border-accent/20 bg-accent/5 rounded-xl shadow-none" data-testid={`pinned-${a.id}`}>
+                  <Card key={a.id} className="border-accent/20 bg-accent/5 rounded-xl" data-testid={`pinned-${a.id}`}>
                     <CardContent className="p-5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2">
@@ -256,7 +256,7 @@ export default function Announcements() {
 
           <div>
             <div className="overline mb-3 flex items-center gap-1.5"><Bell className="h-3 w-3" /> Notices</div>
-            <div className="bg-card border border-border rounded-xl divide-y divide-border">
+            <div className="surface-card rounded-xl divide-y divide-border">
               {notices.map(n => (
                 <div key={n.id} className="p-4 flex items-center gap-4" data-testid={`notice-${n.id}`}>
                   <div className="h-9 w-9 rounded-md bg-muted flex items-center justify-center shrink-0">
@@ -275,7 +275,7 @@ export default function Announcements() {
         <TabsContent value="all" className="mt-5 space-y-3">
           {!source.length && <p className="text-sm text-muted-foreground">No announcements yet.</p>}
           {[...pinned, ...recent].map(a => (
-            <Card key={a.id} className="border-border rounded-xl shadow-none" data-testid={`ann-${a.id}`}>
+            <Card key={a.id} className="border-border rounded-xl" data-testid={`ann-${a.id}`}>
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2 flex-wrap">

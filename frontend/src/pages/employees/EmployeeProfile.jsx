@@ -193,7 +193,7 @@ export default function EmployeeProfile() {
       </Link>
 
       {/* Header card */}
-      <div className="bg-card border border-border rounded-xl p-6">
+      <div className="surface-card rounded-xl p-6">
         <div className="flex flex-wrap items-start gap-5 justify-between">
           <div className="flex items-start gap-5 flex-1 min-w-0">
             <Avatar className="h-20 w-20 ring-2 ring-border">
@@ -202,7 +202,7 @@ export default function EmployeeProfile() {
             </Avatar>
             <div className="min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
-                <h2 className="font-display text-2xl font-semibold tracking-tight">{e.name}</h2>
+                <h2 className="font-display text-2xl font-semibold">{e.name}</h2>
                 <StatusBadge status={e.status} />
               </div>
               <div className="text-sm text-muted-foreground mt-1">{e.title} · {e.department}</div>
@@ -228,7 +228,7 @@ export default function EmployeeProfile() {
           </DialogHeader>
 
           <form onSubmit={handleSubmit(onEditSubmit)} className="space-y-5">
-            <Card className="border-border rounded-xl shadow-none">
+            <Card className="border-border rounded-xl">
               <CardHeader><CardTitle className="font-display text-base">Personal information</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {fld("First name", "firstName", "text", "e.g. Avery")}
@@ -239,7 +239,7 @@ export default function EmployeeProfile() {
               </CardContent>
             </Card>
 
-            <Card className="border-border rounded-xl shadow-none">
+            <Card className="border-border rounded-xl">
               <CardHeader><CardTitle className="font-display text-base">Role & employment</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="space-y-1.5">
@@ -334,7 +334,7 @@ export default function EmployeeProfile() {
 
         <TabsContent value="overview" className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <Card className="lg:col-span-2 border-border rounded-xl shadow-none">
+            <Card className="lg:col-span-2 border-border rounded-xl">
               <CardHeader><CardTitle className="font-display text-base">Personal & employment</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
                 {[
@@ -356,7 +356,7 @@ export default function EmployeeProfile() {
               </CardContent>
             </Card>
 
-            <Card className="border-border rounded-xl shadow-none">
+            <Card className="border-border rounded-xl">
               <CardHeader><CardTitle className="font-display text-base">Skills</CardTitle></CardHeader>
               <CardContent className="flex flex-wrap gap-2">
                 {(e.skills?.length ? e.skills : ["Communication", "Leadership", "Strategy"]).map(s => (
@@ -375,7 +375,7 @@ export default function EmployeeProfile() {
             </Card>
 
             {directReports.length > 0 && (
-              <Card className="border-border rounded-xl shadow-none lg:col-span-3">
+              <Card className="border-border rounded-xl lg:col-span-3">
                 <CardHeader><CardTitle className="font-display text-base">Reporting hierarchy</CardTitle></CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
@@ -397,7 +397,7 @@ export default function EmployeeProfile() {
         </TabsContent>
 
         <TabsContent value="documents">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="font-display text-base">Documents</CardTitle>
               <Button variant="outline" size="sm" data-testid="docs-upload-btn">Upload</Button>
@@ -422,7 +422,7 @@ export default function EmployeeProfile() {
         </TabsContent>
 
         <TabsContent value="timeline">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Activity timeline</CardTitle></CardHeader>
             <CardContent>
               <ol className="relative border-l border-border pl-6 space-y-6">
@@ -439,7 +439,7 @@ export default function EmployeeProfile() {
         </TabsContent>
 
         <TabsContent value="compensation">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Compensation summary</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 text-sm">
               <div>

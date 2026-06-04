@@ -42,7 +42,7 @@ export default function MyProfile() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">My workspace · Personal</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">My profile</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">My profile</h2>
           <p className="text-sm text-muted-foreground mt-1">Manage your personal information, documents and emergency details.</p>
         </div>
         <Button variant={editing ? "default" : "outline"} onClick={() => { setEditing(e => !e); if (editing) toast.success("Profile updated"); }} data-testid="profile-edit-toggle">
@@ -51,7 +51,7 @@ export default function MyProfile() {
       </div>
 
       {/* Header card */}
-      <div className="bg-card border border-border rounded-xl p-6">
+      <div className="surface-card rounded-xl p-6">
         <div className="flex flex-wrap items-start gap-5">
           <Avatar className="h-20 w-20 ring-2 ring-border">
             <AvatarImage src={me.avatar} />
@@ -59,7 +59,7 @@ export default function MyProfile() {
           </Avatar>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
-              <h2 className="font-display text-2xl font-semibold tracking-tight">{me.name}</h2>
+              <h2 className="font-display text-2xl font-semibold">{me.name}</h2>
               <StatusBadge status="Active" />
               <Badge variant="secondary" className="bg-muted"><BadgeCheck className="h-3 w-3 mr-1" /> {me.designation}</Badge>
             </div>
@@ -83,7 +83,7 @@ export default function MyProfile() {
         </TabsList>
 
         <TabsContent value="personal">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Personal details</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {[
@@ -104,7 +104,7 @@ export default function MyProfile() {
         </TabsContent>
 
         <TabsContent value="employment">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Employment information</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {[
@@ -129,7 +129,7 @@ export default function MyProfile() {
 
         <TabsContent value="bank">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="border-border rounded-xl shadow-none">
+            <Card className="border-border rounded-xl">
               <CardHeader><CardTitle className="font-display text-base flex items-center gap-2"><Building className="h-4 w-4" /> Bank details</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 {[["Account holder", me.name], ["Bank name", "Caixa Geral de Depósitos"], ["IBAN", "PT50 0035 0000 1234 5678 9012"], ["SWIFT", "CGDIPTPL"]].map(([k, v]) => (
@@ -140,7 +140,7 @@ export default function MyProfile() {
                 ))}
               </CardContent>
             </Card>
-            <Card className="border-border rounded-xl shadow-none">
+            <Card className="border-border rounded-xl">
               <CardHeader><CardTitle className="font-display text-base flex items-center gap-2"><Shield className="h-4 w-4" /> Emergency contact</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 {[["Contact name", "Anika Khan"], ["Relationship", "Spouse"], ["Phone", "+44 7700 900123"], ["Email", "anika.k@mail.com"]].map(([k, v]) => (
@@ -155,7 +155,7 @@ export default function MyProfile() {
         </TabsContent>
 
         <TabsContent value="documents">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="font-display text-base">My documents</CardTitle>
               <Button variant="outline" size="sm" onClick={() => toast.success("File uploaded")} data-testid="my-docs-upload"><Upload className="h-4 w-4 mr-1.5" /> Upload</Button>

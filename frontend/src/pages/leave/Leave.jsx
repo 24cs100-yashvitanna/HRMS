@@ -153,7 +153,7 @@ export default function Leave() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="overline">{isAdminView ? "People · Time off" : "My time off"}</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">
             {isAdminView ? "Leave management" : "My leave"}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -209,10 +209,10 @@ export default function Leave() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-border rounded-xl shadow-none"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Total</CardTitle></CardHeader><CardContent className="kpi-number">{stats.total}</CardContent></Card>
-        <Card className="border-border rounded-xl shadow-none"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Pending</CardTitle></CardHeader><CardContent className="kpi-number">{stats.pending}</CardContent></Card>
-        <Card className="border-border rounded-xl shadow-none"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Approved</CardTitle></CardHeader><CardContent className="kpi-number">{stats.approved}</CardContent></Card>
-        <Card className="border-border rounded-xl shadow-none"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Rejected</CardTitle></CardHeader><CardContent className="kpi-number">{stats.rejected}</CardContent></Card>
+        <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Total</CardTitle></CardHeader><CardContent className="kpi-number">{stats.total}</CardContent></Card>
+        <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Pending</CardTitle></CardHeader><CardContent className="kpi-number">{stats.pending}</CardContent></Card>
+        <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Approved</CardTitle></CardHeader><CardContent className="kpi-number">{stats.approved}</CardContent></Card>
+        <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Rejected</CardTitle></CardHeader><CardContent className="kpi-number">{stats.rejected}</CardContent></Card>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
@@ -222,9 +222,9 @@ export default function Leave() {
         </TabsList>
 
         <TabsContent value="requests" className="mt-5 space-y-4">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardContent className="pt-6 space-y-4">
-              <div className="bg-muted/40 border border-border rounded-xl p-3 flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="control-panel flex flex-col gap-3 lg:flex-row lg:items-center">
                 <div className="relative w-full lg:flex-1 lg:min-w-[220px]">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search requests…" className="pl-9" data-testid="leave-search" />
@@ -262,13 +262,13 @@ export default function Leave() {
                   <TableBody>
                     {loading && Array.from({ length: 4 }).map((_, index) => (
                       <TableRow key={`leave-skel-${index}`}>
-                        {isAdminView && <TableCell><div className="h-10 w-40 rounded-md bg-muted animate-pulse" /></TableCell>}
-                        <TableCell><div className="h-4 w-24 rounded bg-muted animate-pulse" /></TableCell>
-                        <TableCell><div className="h-4 w-32 rounded bg-muted animate-pulse" /></TableCell>
-                        <TableCell><div className="h-4 w-12 rounded bg-muted animate-pulse" /></TableCell>
-                        <TableCell><div className="h-4 w-28 rounded bg-muted animate-pulse" /></TableCell>
-                        <TableCell><div className="h-4 w-40 rounded bg-muted animate-pulse" /></TableCell>
-                        <TableCell><div className="h-6 w-20 rounded-full bg-muted animate-pulse" /></TableCell>
+                        {isAdminView && <TableCell><div className="h-10 w-40 rounded-md skeleton-shimmer" /></TableCell>}
+                        <TableCell><div className="h-4 w-24 rounded skeleton-shimmer" /></TableCell>
+                        <TableCell><div className="h-4 w-32 rounded skeleton-shimmer" /></TableCell>
+                        <TableCell><div className="h-4 w-12 rounded skeleton-shimmer" /></TableCell>
+                        <TableCell><div className="h-4 w-28 rounded skeleton-shimmer" /></TableCell>
+                        <TableCell><div className="h-4 w-40 rounded skeleton-shimmer" /></TableCell>
+                        <TableCell><div className="h-6 w-20 rounded-full skeleton-shimmer" /></TableCell>
                       </TableRow>
                     ))}
 
@@ -330,13 +330,13 @@ export default function Leave() {
 
         {isAdminView && (
           <TabsContent value="approvals" className="mt-5 space-y-3">
-            <Card className="border-border rounded-xl shadow-none">
+            <Card className="border-border rounded-xl">
               <CardHeader>
                 <CardTitle className="font-display text-base">Pending approvals</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {pendingRequests.map((request) => (
-                  <div key={request.id} className="bg-card border border-border rounded-xl p-4 flex flex-col gap-4 lg:flex-row lg:items-center" data-testid={`approval-${request.id}`}>
+                  <div key={request.id} className="surface-card rounded-xl p-4 flex flex-col gap-4 lg:flex-row lg:items-center" data-testid={`approval-${request.id}`}>
                     <div className="flex items-center gap-3 min-w-0">
                       <Avatar className="h-10 w-10">
                         <AvatarImage src={request.avatar || undefined} />

@@ -38,7 +38,7 @@ export default function ResetPassword() {
       <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-5">
         <ShieldCheck className="h-6 w-6 text-primary" />
       </div>
-      <h1 className="font-display text-3xl font-semibold tracking-tight">Set a new password.</h1>
+      <h1 className="font-display text-3xl font-semibold">Set a new password.</h1>
       <p className="text-sm text-muted-foreground mt-2">Choose a strong password you haven't used before.</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">

@@ -160,7 +160,7 @@ export default function Performance() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">Performance · Review cycles</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Performance Management</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Performance Management</h2>
           <p className="text-sm text-muted-foreground mt-1">
             Self-assessments, manager reviews, status tracking, and lightweight feedback.
           </p>
@@ -186,7 +186,7 @@ export default function Performance() {
       </div>
 
       {activeCycle && (
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-sm font-medium">{activeCycle.name}</div>
@@ -215,7 +215,7 @@ export default function Performance() {
 
         {selfReview && (
           <TabsContent value="self" className="mt-5">
-            <Card className="border-border rounded-xl shadow-none">
+            <Card className="border-border rounded-xl">
               <CardHeader>
                 <CardTitle className="font-display text-base">My self-assessment</CardTitle>
                 <p className="text-xs text-muted-foreground">Status: {selfReview.status}</p>
@@ -260,7 +260,7 @@ export default function Performance() {
 
         {canReviewTeam && (
           <TabsContent value="team" className="mt-5">
-            <Card className="border-border rounded-xl shadow-none">
+            <Card className="border-border rounded-xl">
               <CardHeader><CardTitle className="font-display text-base">{isPeople ? "Company reviews" : "Team reviews"}</CardTitle></CardHeader>
               <CardContent>
                 <Table>
@@ -333,7 +333,7 @@ export default function Performance() {
 
         {canReviewTeam && (
           <TabsContent value="summary" className="mt-5">
-            <Card className="border-border rounded-xl shadow-none">
+            <Card className="border-border rounded-xl">
               <CardHeader><CardTitle className="font-display text-base">Department rating summary</CardTitle></CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={260}>
@@ -353,7 +353,7 @@ export default function Performance() {
         {isPeople && (
           <TabsContent value="cycles" className="mt-5">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Card className="border-border rounded-xl shadow-none">
+              <Card className="border-border rounded-xl">
                 <CardHeader><CardTitle className="font-display text-base">Create review cycle</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   <Input value={cycleForm.name} onChange={(event) => setCycleForm({ ...cycleForm, name: event.target.value })} placeholder="Cycle name" />
@@ -365,7 +365,7 @@ export default function Performance() {
                 </CardContent>
               </Card>
 
-              <Card className="border-border rounded-xl shadow-none">
+              <Card className="border-border rounded-xl">
                 <CardHeader><CardTitle className="font-display text-base">Existing cycles</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   {(performance?.cycles || []).map((cycle) => (

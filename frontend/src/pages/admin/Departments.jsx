@@ -32,7 +32,7 @@ export default function Departments() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">Organization · Structure</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Departments</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Departments</h2>
           <p className="text-sm text-muted-foreground mt-1">Create and manage departments and their leads.</p>
         </div>
         <Button onClick={startCreate} data-testid="add-dept-btn"><Plus className="h-4 w-4 mr-1.5" /> New department</Button>
@@ -40,25 +40,25 @@ export default function Departments() {
 
       {/* Stat strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="surface-card rounded-xl p-5">
           <div className="overline">Total departments</div>
           <div className="kpi-number mt-2">{DEPARTMENTS.length}</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="surface-card rounded-xl p-5">
           <div className="overline">Largest</div>
           <div className="kpi-number mt-2">{DEPARTMENTS.slice().sort((a,b)=>b.members-a.members)[0].name}</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="surface-card rounded-xl p-5">
           <div className="overline">Total members</div>
           <div className="kpi-number mt-2">{DEPARTMENTS.reduce((s,d)=>s+d.members,0)}</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="surface-card rounded-xl p-5">
           <div className="overline">Without head</div>
           <div className="kpi-number mt-2">0</div>
         </div>
       </div>
 
-      <Card className="border-border rounded-xl shadow-none">
+      <Card className="border-border rounded-xl">
         <CardHeader><CardTitle className="font-display text-base">All departments</CardTitle></CardHeader>
         <CardContent>
           <Table className="data-table">

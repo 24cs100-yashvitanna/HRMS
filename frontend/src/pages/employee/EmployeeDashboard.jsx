@@ -93,7 +93,7 @@ export default function EmployeeDashboard() {
           <Avatar className="h-14 w-14"><AvatarImage src={me.avatar} /><AvatarFallback>{initials(me.name)}</AvatarFallback></Avatar>
           <div>
             <p className="overline">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">Hi {firstName}, welcome back.</h2>
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Hi {firstName}, welcome back.</h2>
             <div className="text-sm text-muted-foreground mt-1 flex items-center flex-wrap gap-2">
               <span>{me.title} · {me.department}</span>
               {isManager(me) && <Badge variant="secondary" className="bg-accent/15 text-accent border-accent/20 hover:bg-accent/20">Manager</Badge>}
@@ -118,7 +118,7 @@ export default function EmployeeDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* hours chart */}
-        <Card className="lg:col-span-2 border-border rounded-xl shadow-none">
+        <Card className="lg:col-span-2 border-border rounded-xl">
           <CardHeader>
             <CardTitle className="font-display text-base">Hours this month</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">Weekly breakdown</p>
@@ -137,7 +137,7 @@ export default function EmployeeDashboard() {
         </Card>
 
         {/* leave balance */}
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardHeader>
             <CardTitle className="font-display text-base">My leave balance</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">2026 allocation</p>
@@ -157,7 +157,7 @@ export default function EmployeeDashboard() {
         </Card>
       </div>
 
-      <Card className="border-border rounded-xl shadow-none">
+      <Card className="border-border rounded-xl">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="font-display text-base">Leave approval workflow</CardTitle>
           <Button variant="ghost" size="sm" className="text-xs" onClick={() => navigate("/leave")}>Open leave module <ArrowUpRight className="h-3 w-3 ml-1" /></Button>
@@ -165,7 +165,7 @@ export default function EmployeeDashboard() {
         <CardContent className="space-y-3">
           {myLeaveRequests.length === 0 && <p className="text-sm text-muted-foreground">No leave requests submitted yet.</p>}
           {myLeaveRequests.map((request) => (
-            <div key={request.id} className="border border-border rounded-lg p-3">
+            <div key={request.id} className="border border-border/80 rounded-lg p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-sm font-medium">{request.type} · {formatDate(request.startDate)} → {formatDate(request.endDate)}</div>
                 <StatusBadge status={request.status} />
@@ -185,7 +185,7 @@ export default function EmployeeDashboard() {
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="font-display text-base">Recent activity</CardTitle>
             <Button variant="ghost" size="sm" className="text-xs" onClick={() => navigate("/announcements")}>Company feed <ArrowUpRight className="h-3 w-3 ml-1" /></Button>
@@ -196,7 +196,7 @@ export default function EmployeeDashboard() {
         </Card>
 
         {/* announcements */}
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="font-display text-base flex items-center gap-2"><Megaphone className="h-4 w-4" /> Latest announcements</CardTitle>
             <Button variant="ghost" size="sm" className="text-xs" onClick={() => navigate("/announcements")}>View all <ArrowUpRight className="h-3 w-3 ml-1" /></Button>
@@ -218,7 +218,7 @@ export default function EmployeeDashboard() {
         </Card>
 
         {/* payslip + quick links */}
-        <Card className="border-border rounded-xl shadow-none">
+        <Card className="border-border rounded-xl">
           <CardHeader>
             <CardTitle className="font-display text-base">Latest payslip</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">February 2026</p>
@@ -227,7 +227,7 @@ export default function EmployeeDashboard() {
             <div className="bg-muted/40 rounded-xl border border-border p-5 flex items-center justify-between">
               <div>
                 <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Net pay</div>
-                <div className="font-display text-3xl font-semibold tracking-tight mt-1">{formatCurrency(myPay?.net || 0)}</div>
+                <div className="font-display text-3xl font-semibold mt-1">{formatCurrency(myPay?.net || 0)}</div>
                 <div className="text-xs text-muted-foreground mt-1">Gross {formatCurrency(myPay?.gross || 0)} · Tax {formatCurrency(myPay?.tax || 0)}</div>
               </div>
               <CheckCircle2 className="h-8 w-8 text-success" />

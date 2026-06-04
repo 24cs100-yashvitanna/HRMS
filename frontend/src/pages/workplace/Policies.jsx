@@ -394,19 +394,19 @@ export default function Policies() {
       </Dialog>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="surface-card rounded-xl p-5">
           <div className="overline">Total policies</div>
           <div className="kpi-number mt-2">{policies.length}</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="surface-card rounded-xl p-5">
           <div className="overline">Mandatory</div>
           <div className="kpi-number mt-2">{mandatoryCount}</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="surface-card rounded-xl p-5">
           <div className="overline">Categories</div>
           <div className="kpi-number mt-2">{categoryCount}</div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-5">
+        <div className="surface-card rounded-xl p-5">
           <div className="overline">Updated this month</div>
           <div className="kpi-number mt-2">{updatedThisMonth}</div>
         </div>
@@ -429,7 +429,7 @@ export default function Policies() {
           <p className="text-sm text-muted-foreground">No policies found.</p>
         )}
         {filtered.map((policy) => (
-          <Card key={policy.id} className="border-border rounded-xl shadow-none hover:-translate-y-0.5 hover:shadow-sm transition-all" data-testid={`policy-${policy.id}`}>
+          <Card key={policy.id} className="border-border rounded-xl hover:-translate-y-0.5 hover:shadow-sm transition-all" data-testid={`policy-${policy.id}`}>
             <CardContent className="p-5">
               <div className="flex items-start gap-3">
                 <div className="h-11 w-11 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">

@@ -128,7 +128,7 @@ export default function Payroll() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="overline">{isEmployee ? "My payslips" : `${periodLabel} cycle`}</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">{isEmployee ? "My salary & payslips" : "Payroll"}</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">{isEmployee ? "My salary & payslips" : "Payroll"}</h2>
           <p className="text-sm text-muted-foreground mt-1">{isEmployee ? "View and download your monthly payslips." : "Generate and review lightweight payroll runs across your organization."}</p>
         </div>
         {!isEmployee && (
@@ -168,7 +168,7 @@ export default function Payroll() {
 
         <TabsContent value="register" className="mt-5 space-y-4">
           {!isEmployee && (
-            <div className="bg-card border border-border rounded-xl p-3 flex flex-wrap gap-3 items-center">
+            <div className="surface-card rounded-xl p-3 flex flex-wrap gap-3 items-center">
               <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
                 <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee..." className="pl-9" data-testid="payroll-search" />

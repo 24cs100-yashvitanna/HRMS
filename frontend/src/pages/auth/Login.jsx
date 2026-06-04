@@ -92,7 +92,7 @@ export default function Login() {
       </div>
 
       <p className="overline mb-2">Sign in · Role-based access</p>
-      <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Welcome to Futurrizon.</h1>
+      <h1 className="font-display text-3xl sm:text-4xl font-semibold">Welcome to Futurrizon.</h1>
       <p className="text-sm text-muted-foreground mt-2">Choose your role to sign in to the demo workspace.</p>
 
       <Tabs value={role} onValueChange={handleRoleChange} className="mt-6">
@@ -110,7 +110,7 @@ export default function Login() {
       </Tabs>
 
       {/* role hero card */}
-      <div className="mt-4 border border-border rounded-xl p-4 bg-muted/30 flex items-start gap-3">
+      <div className="mt-4 border border-border/80 rounded-xl p-4 bg-muted/30 flex items-start gap-3">
         <div className={cn("h-10 w-10 rounded-md flex items-center justify-center shrink-0",
           role === "admin" ? "bg-primary text-primary-foreground" :
           role === "hr" ? "bg-accent text-accent-foreground" :

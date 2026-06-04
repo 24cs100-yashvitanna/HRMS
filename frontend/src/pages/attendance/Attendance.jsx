@@ -127,7 +127,7 @@ export default function Attendance() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="overline">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">
             {isAdminView ? "Attendance list" : "My attendance"}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -164,7 +164,7 @@ export default function Attendance() {
         <StatCard label="Total hours" value={`${totalHours.toFixed(1)}h`} hint="current filtered view" icon={Clock} accent="accent" testId="kpi-hours" />
       </div>
 
-      <Card className="border-border rounded-xl shadow-none">
+      <Card className="border-border rounded-xl">
         <CardHeader className="space-y-3 sm:space-y-0 sm:flex sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <CardTitle className="font-display text-base">Attendance history</CardTitle>
@@ -175,7 +175,7 @@ export default function Attendance() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="bg-muted/40 border border-border rounded-xl p-3 flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="control-panel flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
               <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -227,15 +227,15 @@ export default function Attendance() {
                     <TableRow key={`attendance-skeleton-${index}`}>
                       {isAdminView && (
                         <TableCell>
-                          <div className="h-10 w-40 rounded-md bg-muted animate-pulse" />
+                          <div className="h-10 w-40 rounded-md skeleton-shimmer" />
                         </TableCell>
                       )}
-                      {isAdminView && <TableCell><div className="h-4 w-24 rounded bg-muted animate-pulse" /></TableCell>}
-                      <TableCell><div className="h-4 w-24 rounded bg-muted animate-pulse" /></TableCell>
-                      <TableCell><div className="h-4 w-20 rounded bg-muted animate-pulse" /></TableCell>
-                      <TableCell><div className="h-4 w-20 rounded bg-muted animate-pulse" /></TableCell>
-                      <TableCell><div className="h-4 w-16 rounded bg-muted animate-pulse" /></TableCell>
-                      <TableCell><div className="h-6 w-20 rounded-full bg-muted animate-pulse" /></TableCell>
+                      {isAdminView && <TableCell><div className="h-4 w-24 rounded skeleton-shimmer" /></TableCell>}
+                      <TableCell><div className="h-4 w-24 rounded skeleton-shimmer" /></TableCell>
+                      <TableCell><div className="h-4 w-20 rounded skeleton-shimmer" /></TableCell>
+                      <TableCell><div className="h-4 w-20 rounded skeleton-shimmer" /></TableCell>
+                      <TableCell><div className="h-4 w-16 rounded skeleton-shimmer" /></TableCell>
+                      <TableCell><div className="h-6 w-20 rounded-full skeleton-shimmer" /></TableCell>
                     </TableRow>
                   ))
                 )}

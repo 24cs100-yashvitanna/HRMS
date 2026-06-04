@@ -137,7 +137,7 @@ export default function Team() {
     <div className="space-y-6" data-testid="team-page">
       <div>
         <p className="overline">Manager · Team operations</p>
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">My team</h2>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">My team</h2>
         <p className="text-sm text-muted-foreground mt-1">{user?.department} · {(dashboardTeam?.directReports ?? directReports.length)} direct reports · {teamSize} people in scope</p>
       </div>
 
@@ -156,7 +156,7 @@ export default function Team() {
         </TabsList>
 
         <TabsContent value="overview" className="mt-5">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Your reports</CardTitle></CardHeader>
             <CardContent>
               <Table className="data-table">
@@ -199,7 +199,7 @@ export default function Team() {
         </TabsContent>
 
         <TabsContent value="attendance" className="mt-5">
-          <Card className="border-border rounded-xl shadow-none">
+          <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Team attendance · today</CardTitle></CardHeader>
             <CardContent>
               <Table className="data-table">
@@ -238,7 +238,7 @@ export default function Team() {
         <TabsContent value="approvals" className="mt-5 space-y-3">
           {teamLeaves.length === 0 && <p className="text-sm text-muted-foreground p-4">No pending leave requests in your team.</p>}
           {teamLeaves.map(r => (
-            <div key={r.id} className="bg-card border border-border rounded-xl p-4 flex flex-wrap items-center gap-4" data-testid={`team-approval-${r.id}`}>
+            <div key={r.id} className="surface-card rounded-xl p-4 flex flex-wrap items-center gap-4" data-testid={`team-approval-${r.id}`}>
               <Avatar className="h-10 w-10"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
               <div className="flex-1 min-w-[200px]">
                 <div className="font-medium">{r.employeeName} · <span className="text-muted-foreground font-normal">{r.type}</span></div>
