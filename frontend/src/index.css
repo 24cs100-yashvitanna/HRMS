@@ -7,14 +7,16 @@ body {
   font-family: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: hsl(var(--background));
+  background:
+    linear-gradient(180deg, hsl(218 62% 98%) 0%, hsl(var(--background)) 280px),
+    hsl(var(--background));
   color: hsl(var(--foreground));
 }
 
 h1, h2, h3, h4, h5, h6,
 .font-display {
   font-family: "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 code, pre, .font-mono {
@@ -23,39 +25,39 @@ code, pre, .font-mono {
 
 @layer base {
   :root {
-    --background: 60 11% 96%;
-    --foreground: 60 4% 10%;
+    --background: 220 33% 97%;
+    --foreground: 224 34% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 60 4% 10%;
+    --card-foreground: 224 34% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 60 4% 10%;
-    --primary: 133 14% 12%;
+    --popover-foreground: 224 34% 12%;
+    --primary: 217 91% 52%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 60 7% 92%;
-    --secondary-foreground: 133 14% 12%;
-    --muted: 60 9% 94%;
-    --muted-foreground: 60 5% 45%;
-    --accent: 16 66% 55%;
+    --secondary: 218 35% 93%;
+    --secondary-foreground: 221 48% 21%;
+    --muted: 220 30% 95%;
+    --muted-foreground: 221 14% 45%;
+    --accent: 264 77% 60%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --success: 142 51% 38%;
+    --success: 158 64% 38%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
+    --warning: 36 92% 50%;
     --warning-foreground: 0 0% 100%;
-    --info: 200 70% 45%;
+    --info: 199 89% 48%;
     --info-foreground: 0 0% 100%;
-    --border: 60 6% 88%;
-    --input: 60 6% 88%;
-    --ring: 133 14% 12%;
-    --chart-1: 133 22% 28%;
-    --chart-2: 16 66% 55%;
-    --chart-3: 75 30% 40%;
-    --chart-4: 38 70% 55%;
-    --chart-5: 200 35% 45%;
+    --border: 220 24% 88%;
+    --input: 220 24% 88%;
+    --ring: 217 91% 52%;
+    --chart-1: 217 91% 52%;
+    --chart-2: 264 77% 60%;
+    --chart-3: 158 64% 38%;
+    --chart-4: 36 92% 50%;
+    --chart-5: 199 89% 48%;
     --radius: 0.5rem;
-    --sidebar: 60 9% 94%;
-    --sidebar-foreground: 60 4% 18%;
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 224 34% 16%;
   }
 }
 
@@ -66,6 +68,12 @@ code, pre, .font-mono {
   body {
     @apply bg-background text-foreground;
   }
+  html {
+    scroll-behavior: smooth;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.16);
+  }
   /* Scrollbar */
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -75,17 +83,47 @@ code, pre, .font-mono {
 
 @layer components {
   .overline {
-    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground;
+    @apply text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground;
   }
   .kpi-number {
-    @apply font-display text-3xl font-semibold tracking-tight;
+    @apply font-display text-3xl font-semibold;
   }
   .data-table thead th {
-    @apply bg-muted/40 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground;
+    @apply bg-muted/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground;
   }
   .data-table {
     @apply min-w-[720px] sm:min-w-0;
   }
+  .data-table tbody tr {
+    @apply transition-colors;
+  }
+  .data-table tbody tr:hover {
+    @apply bg-primary/[0.03];
+  }
+  .surface-card {
+    @apply border border-border/80 bg-card shadow-[0_1px_2px_hsl(222_47%_11%/0.04),0_12px_30px_hsl(222_47%_11%/0.06)];
+  }
+  .soft-panel {
+    @apply border border-border/70 bg-white/70 shadow-[0_1px_2px_hsl(222_47%_11%/0.03)];
+  }
+  .page-enter {
+    animation: page-enter 260ms ease-out both;
+  }
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(220 35% 98%) 50%, hsl(var(--muted)) 100%);
+    background-size: 220% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
 }
 
 @layer base {

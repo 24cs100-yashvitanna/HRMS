@@ -55,7 +55,7 @@ export default function Topbar() {
   const canOpenSettings = user?.role === "admin";
 
   return (
-    <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border" data-testid="app-topbar">
+    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/80 backdrop-blur-xl" data-testid="app-topbar">
       <div className="h-16 px-4 sm:px-6 flex items-center gap-3 max-w-[1600px] w-full mx-auto">
         <Button variant="ghost" size="icon" className="lg:hidden" onClick={toggleMobileSidebar} data-testid="topbar-menu-btn">
           <Menu className="h-5 w-5" />
@@ -72,7 +72,7 @@ export default function Topbar() {
               </span>
             ))}
           </div>
-          <h1 className="font-display text-lg sm:text-xl font-semibold tracking-tight truncate" data-testid="page-title">
+          <h1 className="font-display text-lg sm:text-xl font-semibold truncate" data-testid="page-title">
             {title}
           </h1>
         </div>
@@ -82,21 +82,21 @@ export default function Topbar() {
           <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search people, leave, payroll…"
-            className="pl-9 h-9 bg-card border-border"
+            className="pl-9 h-10 bg-card/90 border-border/80 shadow-sm"
             data-testid="global-search-input"
           />
-          <kbd className="hidden xl:flex absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded border border-border text-muted-foreground bg-muted">⌘K</kbd>
+          <kbd className="hidden xl:flex absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded border border-border text-muted-foreground bg-muted">Ctrl K</kbd>
         </div>
 
         {/* notifications */}
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="relative" data-testid="topbar-notifications-btn">
+            <Button variant="ghost" size="icon" className="relative rounded-full" data-testid="topbar-notifications-btn">
               <Bell className="h-5 w-5" />
               <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-accent"></span>
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-[calc(100vw-2rem)] sm:w-96 p-0">
+          <PopoverContent align="end" className="w-[calc(100vw-2rem)] sm:w-96 p-0 rounded-xl border-border/80 shadow-[0_18px_50px_hsl(222_47%_11%/0.14)]">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <div>
                 <div className="font-display font-semibold">Notifications</div>
@@ -132,7 +132,7 @@ export default function Topbar() {
         {/* user menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full hover:bg-muted/60 transition-colors" data-testid="topbar-user-menu">
+            <button className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border border-transparent hover:border-border hover:bg-card hover:shadow-sm transition-all" data-testid="topbar-user-menu">
               <Avatar className="h-8 w-8">
                 <AvatarImage src={user?.avatar} />
                 <AvatarFallback>{initials(user?.name)}</AvatarFallback>

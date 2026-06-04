@@ -12,11 +12,11 @@ export function EmployeeCard({ employee: e }) {
   return (
     <Link
       to={`/employees/${e.id}`}
-      className="block bg-card border border-border rounded-xl p-5 hover:-translate-y-0.5 hover:shadow-sm transition-all"
+      className="group block surface-card rounded-xl p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_hsl(222_47%_11%/0.10)]"
       data-testid={`employee-card-${e.id}`}
     >
       <div className="flex items-start gap-3">
-        <Avatar className="h-12 w-12">
+        <Avatar className="h-12 w-12 ring-4 ring-primary/10 transition-transform duration-300 group-hover:scale-105">
           <AvatarImage src={avatarSrc(e.avatar)} />
           <AvatarFallback>{initials(e.name)}</AvatarFallback>
         </Avatar>
