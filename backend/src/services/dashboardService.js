@@ -2,6 +2,8 @@ const prisma = require("../database/prisma");
 const announcementService = require("./announcementService");
 const policyDocumentService = require("./policyService");
 const onboardingService = require("./onboardingService");
+const activityService = require("./activityService");
+const performanceService = require("./performanceService");
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -255,6 +257,8 @@ const getDashboard = async (employee) => {
     announcements,
     policies,
     onboarding,
+    activityFeed,
+    performance,
   ] = await Promise.all([
     prisma.attendance.findMany({
       where: { date: todayKey, employeeId: { in: scopedIds } },
@@ -315,6 +319,8 @@ const getDashboard = async (employee) => {
     announcementService.getRecentAnnouncements({ employee, take: 4 }),
     policyDocumentService.getPolicies(),
     onboardingService.getOnboarding({ actor: employee }),
+    activityService.getActivityFeed({ actor: employee, take: 8 }),
+    performanceService.getPerformanceSummary(employee),
   ]);
 
   const attendanceSummary = buildAttendanceSummary({
@@ -384,6 +390,8 @@ const getDashboard = async (employee) => {
       me: onboarding.me,
       employees: onboarding.employees.slice(0, 5),
     },
+    activityFeed,
+    performance,
     team: {
       managerId: employee.id,
       directReports: employees.filter((item) => item.reportingManagerId === employee.id).length,

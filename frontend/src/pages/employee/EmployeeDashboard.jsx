@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Clock, Calendar, Wallet, FileText, LogIn, ArrowUpRight, Megaphone, ScrollText, CheckCircle2,
+  Star,
 } from "lucide-react";
 import {
   BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -13,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ActivityTimeline } from "@/components/ActivityTimeline";
 
 import { StatCard } from "@/components/StatCard";
 import { ANNOUNCEMENTS } from "@/mock-data";
@@ -46,6 +48,8 @@ export default function EmployeeDashboard() {
   const myLeaveRequests = (backendLeaveRequests.length ? backendLeaveRequests : requests.filter((request) => request.employeeId === me.id)).slice(0, 3);
   const latestAnnouncements = dashboard?.announcements?.length ? dashboard.announcements : ANNOUNCEMENTS;
   const latestPolicies = dashboard?.policies?.recent || [];
+  const activityFeed = dashboard?.activityFeed || [];
+  const myPerformance = dashboard?.performance?.me;
 
   useEffect(() => {
     if (employees.length) hydrateFromHierarchy(employees);
@@ -104,11 +108,12 @@ export default function EmployeeDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
         <StatCard label="Attendance · 30d" value={`${presentCount}d`} hint={`${lateCount} late arrivals`} icon={Clock} accent="success" testId="emp-kpi-att" />
         <StatCard label="Hours logged" value={`${totalHours.toFixed(0)}h`} hint="this period" icon={Clock} accent="primary" testId="emp-kpi-hours" />
         <StatCard label="Leave balance" value={`${(LEAVE_BALANCES[0].total - LEAVE_BALANCES[0].used)}d`} hint={`${pendingLeaveCount} pending requests`} icon={Calendar} accent="accent" testId="emp-kpi-leave" />
         <StatCard label={`Net salary · ${myPay?.periodLabel || "latest"}`} value={formatCurrency(myPay?.net || 0)} hint={myPay?.status || "no payslip yet"} icon={Wallet} accent="warning" testId="emp-kpi-salary" />
+        <StatCard label="My review" value={myPerformance?.managerRating || myPerformance?.selfRating || "—"} hint={myPerformance?.status || "not started"} icon={Star} accent="primary" testId="emp-kpi-performance" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -180,6 +185,16 @@ export default function EmployeeDashboard() {
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card className="border-border rounded-xl shadow-none">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardTitle className="font-display text-base">Recent activity</CardTitle>
+            <Button variant="ghost" size="sm" className="text-xs" onClick={() => navigate("/announcements")}>Company feed <ArrowUpRight className="h-3 w-3 ml-1" /></Button>
+          </CardHeader>
+          <CardContent>
+            <ActivityTimeline items={activityFeed} limit={5} onOpen={navigate} />
+          </CardContent>
+        </Card>
+
         {/* announcements */}
         <Card className="border-border rounded-xl shadow-none">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">

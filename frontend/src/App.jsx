@@ -24,6 +24,7 @@ import Settings from "@/pages/settings/Settings";
 import Policies from "@/pages/workplace/Policies";
 import Announcements from "@/pages/workplace/Announcements";
 import Onboarding from "@/pages/workplace/Onboarding";
+import Offboarding from "@/pages/workplace/Offboarding";
 import Departments from "@/pages/admin/Departments";
 import Designations from "@/pages/admin/Designations";
 import MyProfile from "@/pages/employee/MyProfile";
@@ -62,7 +63,7 @@ function PerformanceRoute({ children }) {
 	const user = useAuthStore((state) => state.user);
 	const employees = usePeopleStore((state) => state.employees);
 	const role = user?.role;
-	const permitted = role === "admin" || role === "hr" || canAccessTeamTools(user, employees);
+	const permitted = role === "admin" || role === "hr" || role === "employee" || canAccessTeamTools(user, employees);
 
 	if (!user) return <Navigate to="/login" replace />;
 	if (!permitted) return <Navigate to="/dashboard" replace />;
@@ -101,6 +102,7 @@ export default function App() {
 					<Route path="/policies" element={<Policies />} />
 					<Route path="/announcements" element={<Announcements />} />
 					<Route path="/onboarding" element={<Onboarding />} />
+					<Route path="/offboarding" element={<Offboarding />} />
 					<Route path="/departments" element={<RoleRoute allow={["admin"]}><Departments /></RoleRoute>} />
 					<Route path="/designations" element={<RoleRoute allow={["admin"]}><Designations /></RoleRoute>} />
 					<Route path="/my-profile" element={<MyProfile />} />

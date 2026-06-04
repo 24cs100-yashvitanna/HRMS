@@ -1,13 +1,6 @@
-import { apiClient } from "@/services/apiClient";
-import { getApiItem } from "@/services/apiResponse";
+import { lifecycleService } from "@/services/lifecycleService";
 
 export const onboardingService = {
-  fetchOnboarding: async () => {
-    const response = await apiClient.get("/onboarding");
-    return getApiItem(response, "onboarding");
-  },
-  updateTask: async (itemId, completed, note = "") => {
-    const response = await apiClient.patch(`/onboarding/tasks/${itemId}`, { completed, note });
-    return getApiItem(response, "task");
-  },
+  fetchOnboarding: () => lifecycleService.fetchLifecycle("onboarding"),
+  updateTask: (itemId, completed, note = "") => lifecycleService.updateTask(itemId, { completed, note }),
 };

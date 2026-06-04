@@ -39,6 +39,12 @@ model Employee {
   announcements      Announcement[]  @relation("AnnouncementAuthor")
   policyDocuments    PolicyDocument[] @relation("PolicyDocumentUpdater")
   onboardingTasks    EmployeeOnboardingTask[]
+  lifecycleProcesses LifecycleProcess[] @relation("LifecycleEmployee")
+  lifecycleCreated    LifecycleProcess[] @relation("LifecycleCreator")
+  lifecycleApprovals  LifecycleTask[]    @relation("LifecycleTaskApprover")
+  performanceReviews  PerformanceReview[] @relation("PerformanceReviewEmployee")
+  managedPerformanceReviews PerformanceReview[] @relation("PerformanceReviewManager")
+  performanceCyclesCreated PerformanceReviewCycle[] @relation("PerformanceCycleCreator")
 }
 
 model Department {
@@ -235,4 +241,140 @@ model EmployeeOnboardingTask {
 
   @@unique([employeeId, taskId])
   @@index([employeeId, status])
+}
+
+model LifecycleTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  type        String
+  description String?
+  isDefault   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tasks     LifecycleTaskTemplate[]
+  processes LifecycleProcess[]
+
+  @@index([type, isActive, isDefault])
+}
+
+model LifecycleTaskTemplate {
+  id                 Int      @id @default(autoincrement())
+  templateId         Int
+  title              String
+  description        String?
+  assigneeType       String   @default("Employee")
+  assigneeRole       String?
+  assigneeDepartment String?
+  required           Boolean  @default(true)
+  requiresDocument   Boolean  @default(false)
+  requiresApproval   Boolean  @default(false)
+  dueDays            Int?
+  sortOrder          Int      @default(0)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  template LifecycleTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  tasks    LifecycleTask[]
+
+  @@index([templateId, isActive, sortOrder])
+}
+
+model LifecycleProcess {
+  id           Int       @id @default(autoincrement())
+  employeeId   Int
+  templateId   Int
+  type         String
+  status       String    @default("In Progress")
+  startDate    DateTime  @default(now())
+  targetDate   DateTime?
+  completedAt  DateTime?
+  createdById  Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  employee  Employee          @relation("LifecycleEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  template  LifecycleTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  createdBy Employee?         @relation("LifecycleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  tasks     LifecycleTask[]
+
+  @@index([employeeId, type, status])
+  @@index([type, status, targetDate])
+}
+
+model LifecycleTask {
+  id                 Int       @id @default(autoincrement())
+  processId          Int
+  taskTemplateId     Int?
+  title              String
+  description        String?
+  assigneeType       String    @default("Employee")
+  assigneeRole       String?
+  assigneeDepartment String?
+  required           Boolean   @default(true)
+  requiresDocument   Boolean   @default(false)
+  requiresApproval   Boolean   @default(false)
+  dueDate            DateTime?
+  status             String    @default("Pending")
+  completedAt        DateTime?
+  approvedAt         DateTime?
+  approvedById       Int?
+  documentName       String?
+  documentUrl        String?
+  note               String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  process      LifecycleProcess       @relation(fields: [processId], references: [id], onDelete: Cascade)
+  taskTemplate LifecycleTaskTemplate? @relation(fields: [taskTemplateId], references: [id], onDelete: SetNull)
+  approvedBy   Employee?              @relation("LifecycleTaskApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([processId, status])
+  @@index([assigneeType, assigneeRole, assigneeDepartment])
+  @@index([dueDate, status])
+}
+
+model PerformanceReviewCycle {
+  id          Int      @id @default(autoincrement())
+  name        String
+  periodStart DateTime
+  periodEnd   DateTime
+  status      String   @default("Active")
+  createdById Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy Employee? @relation("PerformanceCycleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  reviews   PerformanceReview[]
+
+  @@index([status, periodStart, periodEnd])
+}
+
+model PerformanceReview {
+  id                 Int       @id @default(autoincrement())
+  cycleId            Int
+  employeeId         Int
+  managerId          Int?
+  status             String    @default("Not Started")
+  selfRating         Int?
+  selfAssessment     String?
+  selfSubmittedAt    DateTime?
+  managerRating      Int?
+  managerAssessment  String?
+  managerFeedback    String?
+  managerSubmittedAt DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  cycle    PerformanceReviewCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  employee Employee @relation("PerformanceReviewEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  manager  Employee? @relation("PerformanceReviewManager", fields: [managerId], references: [id], onDelete: SetNull)
+
+  @@unique([cycleId, employeeId])
+  @@index([employeeId, status])
+  @@index([managerId, status])
+  @@index([cycleId, status])
 }

@@ -34,6 +34,7 @@ function buildNav(user, employees) {
       items: [
         { to: "/performance", label: "Performance", icon: TrendingUp },
         { to: "/onboarding", label: "Onboarding", icon: ClipboardList },
+        { to: "/offboarding", label: "Offboarding", icon: ClipboardList },
       ],
     });
 
@@ -69,6 +70,7 @@ function buildNav(user, employees) {
         { to: "/attendance", label: "Attendance", icon: CalendarCheck },
         { to: "/leave", label: "Leave", icon: FileText },
         { to: "/payroll", label: "Payslips", icon: Wallet },
+        { to: "/performance", label: "Performance", icon: TrendingUp },
       ],
     });
 
@@ -76,6 +78,7 @@ function buildNav(user, employees) {
       { to: "/policies", label: "Policies", icon: ScrollText },
       { to: "/announcements", label: "Announcements", icon: Megaphone },
       { to: "/onboarding", label: "Onboarding", icon: ClipboardList },
+      { to: "/offboarding", label: "Offboarding", icon: ClipboardList },
     ];
     sections.push({ label: "Workplace", items: workplace });
 
@@ -85,7 +88,6 @@ function buildNav(user, employees) {
         label: "Team",
         items: [
           { to: "/team", label: "My Team", icon: UsersRound },
-          { to: "/performance", label: "Performance", icon: TrendingUp },
         ],
       });
     }
