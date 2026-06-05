@@ -3,6 +3,10 @@ import axios from "axios";
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 export const AUTH_TOKEN_KEY = "hrms_auth_token";
 
+if (!import.meta.env.PROD && !import.meta.env.VITE_API_BASE_URL) {
+  console.warn("VITE_API_BASE_URL is not set; using http://localhost:5000/api");
+}
+
 export const getStoredToken = () => localStorage.getItem(AUTH_TOKEN_KEY);
 
 export const setStoredToken = (token) => {

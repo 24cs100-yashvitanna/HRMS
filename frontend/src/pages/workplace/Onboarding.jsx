@@ -63,8 +63,14 @@ function LifecycleManager({ lifecycleType, title, isAdminHr }) {
       setLifecycle(lifecycleData);
       setTemplates(templateData);
       setEmployees(employeeData);
-      setSelectedTemplateId((current) => current || String(templateData[0]?.id || ""));
-      setAssignEmployeeId((current) => current || String(employeeData[0]?.id || ""));
+      setSelectedTemplateId((current) => {
+        const hasCurrent = templateData.some((template) => String(template.id) === String(current));
+        return hasCurrent ? current : String(templateData[0]?.id || "");
+      });
+      setAssignEmployeeId((current) => {
+        const hasCurrent = employeeData.some((employee) => String(employee.id) === String(current));
+        return hasCurrent ? current : String(employeeData[0]?.id || "");
+      });
     } catch (error) {
       toast.error(`Unable to load ${title.toLowerCase()}`, {
         description: getApiErrorMessage(error, "Please try again."),
@@ -137,6 +143,35 @@ function LifecycleManager({ lifecycleType, title, isAdminHr }) {
     }
   };
 
+  const archiveTemplate = async () => {
+    if (!selectedTemplate?.id) return;
+    setBusy(true);
+    try {
+      await lifecycleService.updateTemplate(selectedTemplate.id, { isActive: false });
+      await loadLifecycle();
+      toast.success("Template archived", { description: selectedTemplate.name });
+    } catch (error) {
+      toast.error("Unable to archive template", { description: getApiErrorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const updateLifecycleTask = async (task, input) => {
+    setBusy(true);
+    try {
+      await lifecycleService.updateTask(task.id, input);
+      await loadLifecycle();
+      toast.success("Task updated", { description: task.title });
+    } catch (error) {
+      toast.error("Unable to update task", {
+        description: getApiErrorMessage(error, "Please try again."),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid={`${lifecycleType}-admin-page`}>
       <div>
@@ -167,7 +202,7 @@ function LifecycleManager({ lifecycleType, title, isAdminHr }) {
                 <select className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)}>
                   {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
                 </select>
-                <Button variant="outline" onClick={() => lifecycleService.updateTemplate(selectedTemplate.id, { isActive: false }).then(loadLifecycle)} disabled={!selectedTemplate}>Archive</Button>
+                <Button variant="outline" onClick={archiveTemplate} disabled={busy || !selectedTemplate}>Archive</Button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Input value={newTask.title} onChange={(event) => setNewTask({ ...newTask, title: event.target.value })} placeholder="Task title" />
@@ -208,7 +243,7 @@ function LifecycleManager({ lifecycleType, title, isAdminHr }) {
         </div>
       )}
 
-      <LifecycleTable rows={rows} loading={loading} />
+      <LifecycleTable rows={rows} loading={loading} onTaskUpdate={updateLifecycleTask} busy={busy} />
     </div>
   );
 }
@@ -236,13 +271,15 @@ function EmployeeLifecycle({ lifecycleType, title }) {
     loadLifecycle();
   }, [lifecycleType]);
 
-  const toggle = async (task, upload = false) => {
+  const toggle = async (task) => {
+    if (task.requiresDocument && !task.documentName && !task.completed) {
+      toast.error("Document required", { description: "Upload the required document before submitting this task." });
+      return;
+    }
+
     setSavingId(task.id);
     try {
-      await lifecycleService.updateTask(task.id, {
-        completed: !task.completed,
-        documentName: upload ? `${task.title}.pdf` : task.documentName,
-      });
+      await lifecycleService.updateTask(task.id, { completed: !task.completed });
       await loadLifecycle();
       toast.success(!task.completed ? "Task submitted" : "Task reopened", { description: task.title });
     } catch (error) {
@@ -251,6 +288,44 @@ function EmployeeLifecycle({ lifecycleType, title }) {
       });
     } finally {
       setSavingId(null);
+    }
+  };
+
+  const uploadTaskDocument = async (task, event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setSavingId(task.id);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      await lifecycleService.uploadTaskDocument(task.id, data);
+      await loadLifecycle();
+      toast.success("Document uploaded", { description: file.name });
+    } catch (error) {
+      toast.error("Unable to upload document", {
+        description: getApiErrorMessage(error, "Please try again."),
+      });
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const downloadTaskDocument = async (task) => {
+    try {
+      const blob = await lifecycleService.downloadTaskDocument(task.id);
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement("a");
+      link.href = url;
+      link.download = task.documentName || `${task.title}.pdf`;
+      window.document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error("Unable to download document", {
+        description: getApiErrorMessage(error, "Please try again."),
+      });
     }
   };
 
@@ -294,8 +369,16 @@ function EmployeeLifecycle({ lifecycleType, title }) {
                   </div>
                 </div>
                 {employeeOwned && task.requiresDocument && !task.completed && (
-                  <Button variant="outline" size="sm" disabled={savingId === task.id} onClick={(event) => { event.preventDefault(); toggle(task, true); }}>
-                    <Upload className="h-3.5 w-3.5 mr-1" /> Upload
+                  <Button variant="outline" size="sm" asChild disabled={savingId === task.id}>
+                    <label onClick={(event) => event.stopPropagation()} className="cursor-pointer">
+                      <Upload className="h-3.5 w-3.5 mr-1" /> Upload
+                      <input type="file" className="hidden" onChange={(event) => uploadTaskDocument(task, event)} />
+                    </label>
+                  </Button>
+                )}
+                {task.documentName && (
+                  <Button variant="ghost" size="sm" onClick={(event) => { event.preventDefault(); downloadTaskDocument(task); }}>
+                    {task.documentName}
                   </Button>
                 )}
                 {task.completed && <CheckCircle2 className="h-5 w-5 text-success" />}
@@ -308,7 +391,17 @@ function EmployeeLifecycle({ lifecycleType, title }) {
   );
 }
 
-function LifecycleTable({ rows, loading }) {
+function getLifecycleActions(row) {
+  return (row.tasks || []).filter((task) => {
+    if (task.requiresApproval && task.status === "In Review") return true;
+    if (task.assigneeType === "Manager" && !task.completed && task.status !== "In Review") return true;
+    return false;
+  });
+}
+
+function LifecycleTable({ rows, loading, onTaskUpdate, busy }) {
+  const showActions = Boolean(onTaskUpdate);
+
   return (
     <AppCard>
       <CardHeader><CardTitle className="font-display text-base">Employee workflows</CardTitle></CardHeader>
@@ -322,46 +415,68 @@ function LifecycleTable({ rows, loading }) {
               <TableHead>Progress</TableHead>
               <TableHead>Docs</TableHead>
               <TableHead>Status</TableHead>
+              {showActions && <TableHead>Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {!rows.length && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
+                <TableCell colSpan={showActions ? 7 : 6} className="text-center text-sm text-muted-foreground py-8">
                   {loading ? "Loading lifecycle workflows..." : "No lifecycle workflows found."}
                 </TableCell>
               </TableRow>
             )}
-            {rows.map((row) => (
-              <TableRow key={row.processId || row.employeeId} data-testid={`lifecycle-row-${row.processId || row.employeeId}`}>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-9 w-9"><AvatarFallback>{initials(row.name)}</AvatarFallback></Avatar>
-                    <div>
-                      <div className="font-medium text-sm">{row.name}</div>
-                      <div className="text-xs text-muted-foreground">{row.title}</div>
+            {rows.map((row) => {
+              const actions = getLifecycleActions(row);
+              return (
+                <TableRow key={row.processId || row.employeeId} data-testid={`lifecycle-row-${row.processId || row.employeeId}`}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-9 w-9"><AvatarFallback>{initials(row.name)}</AvatarFallback></Avatar>
+                      <div>
+                        <div className="font-medium text-sm">{row.name}</div>
+                        <div className="text-xs text-muted-foreground">{row.title}</div>
+                      </div>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell className="text-sm">{row.templateName || "Default"}</TableCell>
-                <TableCell className="text-sm">{formatDate(row.startDate)}</TableCell>
-                <TableCell>
-                  <div className="w-40">
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-muted-foreground">{row.completed} / {row.total} tasks</span>
-                      <span className="font-medium">{row.percent}%</span>
+                  </TableCell>
+                  <TableCell className="text-sm">{row.templateName || "Default"}</TableCell>
+                  <TableCell className="text-sm">{formatDate(row.startDate)}</TableCell>
+                  <TableCell>
+                    <div className="w-40">
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="text-muted-foreground">{row.completed} / {row.total} tasks</span>
+                        <span className="font-medium">{row.percent}%</span>
+                      </div>
+                      <Progress value={row.percent} className="h-1.5" />
                     </div>
-                    <Progress value={row.percent} className="h-1.5" />
-                  </div>
-                </TableCell>
-                <TableCell>
-                  {row.docsVerified
-                    ? <span className="inline-flex items-center gap-1 text-success text-xs"><FileCheck className="h-3.5 w-3.5" /> Verified</span>
-                    : <span className="inline-flex items-center gap-1 text-warning text-xs"><Clock className="h-3.5 w-3.5" /> Pending</span>}
-                </TableCell>
-                <TableCell><StatusBadge status={row.status === "Almost Done" ? "On Track" : row.status === "In Progress" ? "Pending" : row.status === "Completed" ? "Completed" : "Pending"} /></TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell>
+                    {row.docsVerified
+                      ? <span className="inline-flex items-center gap-1 text-success text-xs"><FileCheck className="h-3.5 w-3.5" /> Verified</span>
+                      : <span className="inline-flex items-center gap-1 text-warning text-xs"><Clock className="h-3.5 w-3.5" /> Pending</span>}
+                  </TableCell>
+                  <TableCell><StatusBadge status={row.status === "Almost Done" ? "On Track" : row.status === "In Progress" ? "Pending" : row.status === "Completed" ? "Completed" : "Pending"} /></TableCell>
+                  {showActions && (
+                    <TableCell>
+                      <div className="flex flex-wrap gap-2">
+                        {!actions.length && <span className="text-xs text-muted-foreground">No action</span>}
+                        {actions.slice(0, 3).map((task) => (
+                          task.requiresApproval && task.status === "In Review" ? (
+                            <Button key={task.id} size="sm" variant="outline" disabled={busy} onClick={() => onTaskUpdate(task, { approve: true })}>
+                              Approve
+                            </Button>
+                          ) : (
+                            <Button key={task.id} size="sm" variant="outline" disabled={busy} onClick={() => onTaskUpdate(task, { completed: true })}>
+                              Complete
+                            </Button>
+                          )
+                        ))}
+                      </div>
+                    </TableCell>
+                  )}
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </CardContent>

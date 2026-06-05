@@ -194,6 +194,29 @@ const getEmployeeById = async (id) => {
   return employee ? mapEmployee(employee) : null;
 };
 
+const isInReportingHierarchy = async ({ managerId, employeeId }) => {
+  if (!managerId || !employeeId || Number(managerId) === Number(employeeId)) return false;
+
+  let current = await prisma.employee.findUnique({
+    where: { id: Number(employeeId) },
+    select: { reportingManagerId: true },
+  });
+  const visited = new Set([Number(employeeId)]);
+
+  while (current?.reportingManagerId) {
+    const currentManagerId = Number(current.reportingManagerId);
+    if (currentManagerId === Number(managerId)) return true;
+    if (visited.has(currentManagerId)) return false;
+    visited.add(currentManagerId);
+    current = await prisma.employee.findUnique({
+      where: { id: currentManagerId },
+      select: { reportingManagerId: true },
+    });
+  }
+
+  return false;
+};
+
 const createEmployee = async ({ name, email, password, role, department, phone, designation, avatar, joiningDate, status, departmentId, designationId, reportingManagerId }) => {
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
   const data = {
@@ -248,6 +271,7 @@ const updateEmployee = async (id, data) => {
 module.exports = {
   getEmployees,
   getEmployeeById,
+  isInReportingHierarchy,
   createEmployee,
   updateEmployee,
 };

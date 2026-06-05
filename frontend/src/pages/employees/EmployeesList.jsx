@@ -20,8 +20,10 @@ import { FilterBar, SearchField } from "@/components/data/FilterBar";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { EmployeeCard } from "@/pages/employees/_EmployeeCard";
 import { employeeService } from "@/services/employeeService";
+import { getApiErrorMessage } from "@/services/apiResponse";
 import { usePeopleStore } from "@/store/peopleStore";
 import { initials, formatCurrency } from "@/utils/format";
+import { toast } from "sonner";
 
 const DEPARTMENTS = employeeService.getDepartments();
 const EMPTY_EMPLOYEES = Array.from({ length: 5 });
@@ -51,6 +53,7 @@ export default function EmployeesList() {
   const isLoading = usePeopleStore((s) => s.isLoading);
   const error = usePeopleStore((s) => s.error);
   const fetchEmployees = usePeopleStore((s) => s.fetchEmployees);
+  const updateEmployee = usePeopleStore((s) => s.updateEmployee);
   const [view, setView] = useState("table");
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("all");
@@ -90,6 +93,42 @@ export default function EmployeesList() {
     setPage(1);
   };
 
+  const exportEmployees = () => {
+    const headers = ["ID", "Name", "Email", "Department", "Designation", "Phone", "Status", "Manager"];
+    const csvRows = filtered.map((employee) => [
+      employee.id,
+      employee.name,
+      employee.email,
+      employee.department,
+      employee.designation || employee.title,
+      employee.phone,
+      employee.status,
+      employee.reportingManagerName || employee.manager || "",
+    ]);
+    const csv = [headers, ...csvRows]
+      .map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "employees-export.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success("Employees exported", { description: `${filtered.length} row${filtered.length === 1 ? "" : "s"} downloaded.` });
+  };
+
+  const deactivateEmployee = async (employee) => {
+    if (!window.confirm(`Deactivate "${employee.name}"?`)) return;
+    try {
+      await updateEmployee(employee.id, { status: "Inactive" });
+      toast.success("Employee deactivated", { description: employee.name });
+    } catch (error) {
+      toast.error("Unable to deactivate employee", { description: getApiErrorMessage(error) });
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="employees-page">
       <PageHeader
@@ -98,7 +137,7 @@ export default function EmployeesList() {
         description={isLoading ? "Loading employees from backend..." : error ? "Showing saved employee data. Backend sync is unavailable." : "Search, filter and manage your team in one place."}
         actions={
           <div className="flex w-full sm:w-auto items-center gap-2">
-            <Button variant="outline" className="flex-1 sm:flex-none" data-testid="employees-export-btn"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
+            <Button variant="outline" className="flex-1 sm:flex-none" onClick={exportEmployees} data-testid="employees-export-btn"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
             <Button onClick={() => navigate("/employees/new")} className="flex-1 sm:flex-none" data-testid="employees-add-btn"><Plus className="h-4 w-4 mr-1.5" /> Add Employee</Button>
           </div>
         }
@@ -231,10 +270,10 @@ export default function EmployeesList() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => navigate(`/employees/${e.id}`)}>View profile</DropdownMenuItem>
-                        <DropdownMenuItem>Edit details</DropdownMenuItem>
-                        <DropdownMenuItem>Send message</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate(`/employees/${e.id}`, { state: { openEdit: true } })}>Edit details</DropdownMenuItem>
+                        <DropdownMenuItem disabled>Send message</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive">Deactivate</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive" onClick={() => deactivateEmployee(e)}>Deactivate</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

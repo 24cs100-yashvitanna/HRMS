@@ -1,0 +1,16 @@
+{
+  "company": {
+    "name": "Futurrizon HR",
+    "legalName": "Futurrizon Private Limited",
+    "domain": "futurrizon.co",
+    "industry": "Technology",
+    "hq": "Bangalore, IN",
+    "timezone": "Asia/Kolkata",
+    "currency": "INR",
+    "founded": "2024",
+    "tagline": "Verified 1780597260"
+  },
+  "notifications": {
+    "Leave": true
+  }
+}

@@ -24,6 +24,14 @@ const demoEmployees = [
     isManager: true,
   },
   {
+    name: "Manager User",
+    email: "manager@futurrizon.co",
+    role: "employee",
+    department: "Engineering",
+    designation: "Team Lead",
+    isManager: true,
+  },
+  {
     name: "Employee User",
     email: "employee@futurrizon.co",
     role: "employee",
@@ -78,11 +86,13 @@ async function main() {
     designationByName.set(`${item.department}:${item.name}`, designation);
   }
 
+  const employeeByEmail = new Map();
+
   for (const employee of demoEmployees) {
     const department = departmentByName.get(employee.department);
     const designation = designationByName.get(`${employee.department}:${employee.designation}`);
 
-    await prisma.employee.upsert({
+    const saved = await prisma.employee.upsert({
       where: { email: employee.email },
       update: {
         name: employee.name,
@@ -103,6 +113,15 @@ async function main() {
         designation: designation?.name,
         designationId: designation?.id,
       },
+    });
+    employeeByEmail.set(employee.email, saved);
+  }
+
+  const manager = employeeByEmail.get("manager@futurrizon.co");
+  if (manager) {
+    await prisma.employee.update({
+      where: { email: "employee@futurrizon.co" },
+      data: { reportingManagerId: manager.id },
     });
   }
 

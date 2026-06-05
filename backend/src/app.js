@@ -20,6 +20,7 @@ const onboardingRoutes = require("./routes/onboardingRoutes");
 const lifecycleRoutes = require("./routes/lifecycleRoutes");
 const activityRoutes = require("./routes/activityRoutes");
 const healthRoutes = require("./routes/healthRoutes");
+const settingsRoutes = require("./routes/settingsRoutes");
 const notFound = require("./middleware/notFound");
 const errorHandler = require("./middleware/errorHandler");
 
@@ -57,6 +58,7 @@ app.use("/api/onboarding", onboardingRoutes);
 app.use("/api/lifecycle", lifecycleRoutes);
 app.use("/api/activity", activityRoutes);
 app.use("/api/health", healthRoutes);
+app.use("/api/settings", settingsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

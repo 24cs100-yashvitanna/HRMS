@@ -30,4 +30,12 @@ export const lifecycleService = {
     const response = await apiClient.patch(`/lifecycle/tasks/${taskId}`, input);
     return getApiItem(response, "task");
   },
+  uploadTaskDocument: async (taskId, payload) => {
+    const response = await apiClient.post(`/lifecycle/tasks/${taskId}/document`, payload);
+    return getApiItem(response, "task");
+  },
+  downloadTaskDocument: async (taskId) => {
+    const response = await apiClient.get(`/lifecycle/tasks/${taskId}/document/download`, { responseType: "blob" });
+    return response.data;
+  },
 };

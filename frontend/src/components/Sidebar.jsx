@@ -71,6 +71,7 @@ function buildNav(user, employees) {
         { to: "/leave", label: "Leave", icon: FileText },
         { to: "/payroll", label: "Payslips", icon: Wallet },
         { to: "/performance", label: "Performance", icon: TrendingUp },
+        { to: "/reports", label: "Reports", icon: BarChart3 },
       ],
     });
 

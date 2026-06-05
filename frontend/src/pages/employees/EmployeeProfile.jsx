@@ -1,422 +1,313 @@
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { toast } from "sonner";
-import { ArrowLeft, Mail, Phone, MapPin, Calendar, Briefcase, Building, Users, FileText, Activity, Download, Edit3 } from "lucide-react";
+import { ArrowLeft, Calendar, Download, Edit3, FileText, Mail, MapPin, Phone, Upload } from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Badge } from "@/components/ui/badge";
-
-import { EMPLOYEES as MOCK_EMPLOYEES } from "@/mock-data";
+import { employeeDocumentService } from "@/services/employeeDocumentService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { usePeopleStore } from "@/store/peopleStore";
 import { getDirectReports, getManagerOptions, getReportingPath } from "@/utils/hierarchy";
-import { initials, formatCurrency, formatDate } from "@/utils/format";
+import { formatDate, initials } from "@/utils/format";
 
-const EMPLOYEES = MOCK_EMPLOYEES;
-
-const editSchema = z.object({
-  firstName: z.string().trim().min(2, "First name must be at least 2 characters"),
-  lastName: z.string().trim().min(2, "Last name must be at least 2 characters"),
-  email: z.string().trim().email("Enter a valid work email"),
-  phone: z.string().trim().min(7, "Phone must be at least 7 characters"),
-  department: z.string().min(1, "Select a department"),
-  designation: z.string().trim().min(2, "Designation must be at least 2 characters"),
-  designationId: z.string().optional(),
-  role: z.string().min(1, "Select an access role"),
-  employmentType: z.string().min(1, "Select employment type"),
-  location: z.string().trim().min(2, "Location must be at least 2 characters"),
-  startDate: z.string().min(4, "Select a start date"),
-  salary: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Enter a valid salary"),
-  avatar: z.string().trim().optional().refine((value) => !value || /^https?:\/\/\S+$/i.test(value), "Enter a valid avatar URL"),
-  reportingManagerId: z.string().optional(),
-});
-
-function avatarSrc(avatar) {
-  return typeof avatar === "string" && avatar.trim() ? avatar : undefined;
-}
-
-function getErrorDescription(error) {
-  return getApiErrorMessage(error, "Please check the employee details and try again.");
-}
-
-function splitEmployeeName(employee) {
-  if (employee.firstName || employee.lastName) {
-    return {
-      firstName: employee.firstName || employee.name?.split(" ")[0] || "",
-      lastName: employee.lastName || employee.name?.split(" ").slice(1).join(" ") || "",
-    };
-  }
-
-  const [firstName = "", ...rest] = (employee.name || "").split(" ");
+const splitName = (name = "") => {
+  const [firstName = "", ...rest] = name.split(" ");
   return { firstName, lastName: rest.join(" ") };
-}
+};
 
-function getEditDefaults(employee) {
-  const name = splitEmployeeName(employee);
-
-  return {
-    firstName: name.firstName,
-    lastName: name.lastName,
-    email: employee.email || "",
-    phone: employee.phone || "",
-    department: employee.departmentId || "",
-    designation: employee.designation || employee.title || "",
-    designationId: employee.designationId || "",
-    role: employee.role || "employee",
-    employmentType: employee.employmentType || "Full-time",
-    location: employee.location || "",
-    startDate: employee.joinedAt || "",
-    salary: employee.salary ? String(employee.salary) : "0",
-    avatar: employee.avatar || "",
-    reportingManagerId: employee.reportingManagerId || "__none__",
-  };
-}
-
-const DOCUMENTS = [
-  { name: "Offer Letter.pdf", size: "224 KB", date: "2024-01-15", type: "Onboarding" },
-  { name: "ID Verification.pdf", size: "1.2 MB", date: "2024-01-15", type: "Compliance" },
-  { name: "Tax Form W4.pdf", size: "112 KB", date: "2024-01-16", type: "Tax" },
-  { name: "NDA — Signed.pdf", size: "180 KB", date: "2024-01-15", type: "Legal" },
-  { name: "Performance Review Q4.pdf", size: "340 KB", date: "2025-12-20", type: "Review" },
-];
-
-const TIMELINE = [
-  { date: "2026-02-08", event: "Submitted Q1 self-assessment", type: "review" },
-  { date: "2026-01-22", event: "Promoted to Senior Engineer", type: "promotion" },
-  { date: "2025-12-15", event: "Completed Q4 performance review", type: "review" },
-  { date: "2025-09-04", event: "Took 5 days annual leave", type: "leave" },
-  { date: "2024-01-15", event: "Joined Futurrizon HR", type: "milestone" },
-];
+const avatarSrc = (avatar) => (typeof avatar === "string" && avatar.trim() ? avatar : undefined);
 
 export default function EmployeeProfile() {
   const { id } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const employees = usePeopleStore((s) => s.employees);
   const departments = usePeopleStore((s) => s.departments);
   const designations = usePeopleStore((s) => s.designations);
-  const fetchOrganizationStructure = usePeopleStore((s) => s.fetchOrganizationStructure);
   const fetchEmployeeById = usePeopleStore((s) => s.fetchEmployeeById);
+  const fetchOrganizationStructure = usePeopleStore((s) => s.fetchOrganizationStructure);
   const updateEmployee = usePeopleStore((s) => s.updateEmployee);
+  const [profile, setProfile] = useState(null);
+  const employee = profile;
   const [editOpen, setEditOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const e = employees.find(x => x.id === id) || EMPLOYEES[0];
-  const manager = e.reportingManagerId ? employees.find((employee) => employee.id === e.reportingManagerId) : null;
-  const directReports = getDirectReports(employees, e);
-  const reportingPath = getReportingPath(employees, e);
-  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm({
-    resolver: zodResolver(editSchema),
-    defaultValues: getEditDefaults(e),
-  });
-  const selectedDepartment = watch("department");
+  const [saving, setSaving] = useState(false);
+  const [documents, setDocuments] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [loadMessage, setLoadMessage] = useState("Loading employee profile...");
+  const [form, setForm] = useState({});
+
+  const manager = employee?.reportingManagerId ? employees.find((item) => String(item.id) === String(employee.reportingManagerId)) : null;
+  const directReports = employee ? getDirectReports(employees, employee) : [];
+  const reportingPath = employee ? getReportingPath(employees, employee) : [];
+  const selectedDepartment = form.departmentId || "";
   const managerOptions = useMemo(
-    () => getManagerOptions(employees, selectedDepartment || null).filter((option) => option.value !== e.id),
-    [employees, selectedDepartment, e.id]
+    () => getManagerOptions(employees, selectedDepartment || null).filter((option) => String(option.value) !== String(employee?.id)),
+    [employees, selectedDepartment, employee?.id]
   );
   const designationOptions = useMemo(
-    () => designations.filter((designation) => !designation.departmentId || designation.departmentId === selectedDepartment),
+    () => designations.filter((designation) => !designation.departmentId || String(designation.departmentId) === String(selectedDepartment)),
     [designations, selectedDepartment]
   );
 
-  useEffect(() => {
-    fetchEmployeeById(id);
-    fetchOrganizationStructure();
-  }, [fetchEmployeeById, fetchOrganizationStructure, id]);
+  const resetForm = (target = employee) => {
+    if (!target) return;
+    const name = splitName(target.name);
+    setForm({
+      firstName: name.firstName,
+      lastName: name.lastName,
+      email: target.email || "",
+      phone: target.phone || "",
+      avatar: target.avatar || "",
+      departmentId: target.departmentId ? String(target.departmentId) : "",
+      designationId: target.designationId ? String(target.designationId) : "",
+      designation: target.designation || target.title || "",
+      role: target.role || "employee",
+      status: target.status || "Active",
+      reportingManagerId: target.reportingManagerId ? String(target.reportingManagerId) : "__none__",
+      joiningDate: target.joinedAt || target.joiningDate?.slice?.(0, 10) || "",
+    });
+  };
 
-  useEffect(() => {
-    if (editOpen) reset(getEditDefaults(e));
-  }, [e, editOpen, reset]);
-
-  const onEditSubmit = async (data) => {
-    setIsSubmitting(true);
-
+  const loadDocuments = async () => {
     try {
-      const department = departments.find((item) => item.id === data.department) || departments[0] || { name: e.department };
-      const reportingManager = employees.find((employee) => employee.id === data.reportingManagerId) || null;
-      const designation = data.designation.trim();
-      const updated = await updateEmployee(e.id, {
-        firstName: data.firstName.trim(),
-        lastName: data.lastName.trim(),
-        name: `${data.firstName.trim()} ${data.lastName.trim()}`,
-        email: data.email.trim(),
-        phone: data.phone.trim(),
-        departmentId: data.department,
-        department: department.name,
-        designation,
-        designationId: data.designationId || null,
-        title: designation,
-        role: data.role,
-        employmentType: data.employmentType,
-        location: data.location.trim(),
-        joinedAt: data.startDate,
-        salary: Number(data.salary),
-        avatar: data.avatar?.trim() || null,
-        reportingManagerId: data.reportingManagerId === "__none__" ? null : data.reportingManagerId || null,
-        reportingManagerName: reportingManager?.name || null,
-        manager: reportingManager?.name || "—",
-        isManager: /manager|lead|head/i.test(designation),
-      });
-
-      toast.success("Employee updated", { description: `${updated.name} was saved successfully.` });
-      setEditOpen(false);
+      setDocuments(await employeeDocumentService.fetchDocuments(id));
     } catch (error) {
-      toast.error("Unable to update employee", {
-        description: getErrorDescription(error),
-      });
-    } finally {
-      setIsSubmitting(false);
+      toast.error("Unable to load employee documents", { description: getApiErrorMessage(error) });
     }
   };
 
-  const fld = (label, name, type = "text", placeholder = "") => (
-    <div className="space-y-1.5">
-      <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
-      <Input type={type} placeholder={placeholder} {...register(name)} data-testid={`edit-${name}`} />
-      {errors[name] && <p className="text-xs text-destructive">{errors[name].message}</p>}
-    </div>
-  );
+  useEffect(() => {
+    fetchOrganizationStructure();
+    setProfile(null);
+    fetchEmployeeById(id).then((loaded) => {
+      if (loaded && String(loaded.id) === String(id)) {
+        setProfile(loaded);
+      } else {
+        setLoadMessage("Employee not found or not visible to your role.");
+      }
+    });
+    loadDocuments();
+  }, [id]);
+
+  useEffect(() => {
+    resetForm(employee);
+  }, [employee?.id]);
+
+  useEffect(() => {
+    if (location.state?.openEdit && employee) setEditOpen(true);
+  }, [location.state, employee]);
+
+  if (!employee) {
+    return (
+      <div className="space-y-4" data-testid="employee-profile-page">
+        <Link to="/employees" className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5">
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to employees
+        </Link>
+        <Card className="border-border rounded-xl">
+          <CardContent className="p-6 text-sm text-muted-foreground">{loadMessage}</CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const saveEmployee = async () => {
+    setSaving(true);
+    try {
+      const department = departments.find((item) => String(item.id) === String(form.departmentId));
+      const designation = designationOptions.find((item) => String(item.id) === String(form.designationId));
+      await updateEmployee(employee.id, {
+        name: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        avatar: form.avatar.trim() || null,
+        departmentId: form.departmentId,
+        department: department?.name,
+        designationId: form.designationId || null,
+        designation: designation?.name || form.designation,
+        role: form.role,
+        status: form.status,
+        joinedAt: form.joiningDate,
+        reportingManagerId: form.reportingManagerId === "__none__" ? null : form.reportingManagerId,
+      });
+      toast.success("Employee updated", { description: employee.name });
+      setEditOpen(false);
+    } catch (error) {
+      toast.error("Unable to update employee", { description: getApiErrorMessage(error) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const uploadDocument = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      data.append("type", "Employee");
+      await employeeDocumentService.uploadDocument(employee.id, data);
+      toast.success("Document uploaded", { description: file.name });
+      await loadDocuments();
+    } catch (error) {
+      toast.error("Unable to upload document", { description: getApiErrorMessage(error) });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const downloadDocument = async (item) => {
+    try {
+      const { blob, filename } = await employeeDocumentService.downloadDocument(employee.id, item.id);
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement("a");
+      link.href = url;
+      link.download = filename || item.name;
+      window.document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error("Unable to download document", { description: getApiErrorMessage(error) });
+    }
+  };
 
   return (
     <div className="space-y-6" data-testid="employee-profile-page">
-      <Link to="/employees" className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5">
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to employees
-      </Link>
+      <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5">
+        <ArrowLeft className="h-3.5 w-3.5" /> Back
+      </button>
 
-      {/* Header card */}
       <div className="surface-card rounded-xl p-6">
         <div className="flex flex-wrap items-start gap-5 justify-between">
           <div className="flex items-start gap-5 flex-1 min-w-0">
             <Avatar className="h-20 w-20 ring-2 ring-border">
-              <AvatarImage src={avatarSrc(e.avatar)} />
-              <AvatarFallback className="text-xl">{initials(e.name)}</AvatarFallback>
+              <AvatarImage src={avatarSrc(employee.avatar)} />
+              <AvatarFallback className="text-xl">{initials(employee.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
-                <h2 className="font-display text-2xl font-semibold">{e.name}</h2>
-                <StatusBadge status={e.status} />
+                <h2 className="font-display text-2xl font-semibold">{employee.name}</h2>
+                <StatusBadge status={employee.status} />
               </div>
-              <div className="text-sm text-muted-foreground mt-1">{e.title} · {e.department}</div>
+              <div className="text-sm text-muted-foreground mt-1">{employee.title} - {employee.department}</div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" /> {e.email}</span>
-                <span className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" /> {e.phone}</span>
-                <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {e.location}</span>
-                <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" /> Joined {formatDate(e.joinedAt)}</span>
+                <span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" /> {employee.email}</span>
+                <span className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" /> {employee.phone || "-"}</span>
+                <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {employee.location || "-"}</span>
+                <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" /> Joined {formatDate(employee.joinedAt || employee.joiningDate)}</span>
               </div>
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" data-testid="profile-message-btn">Message</Button>
-            <Button onClick={() => setEditOpen(true)} data-testid="profile-edit-btn"><Edit3 className="h-4 w-4 mr-1.5" /> Edit</Button>
+            <Button variant="outline" disabled data-testid="profile-message-btn">Message</Button>
+            <Button onClick={() => { resetForm(employee); setEditOpen(true); }} data-testid="profile-edit-btn"><Edit3 className="h-4 w-4 mr-1.5" /> Edit</Button>
           </div>
         </div>
       </div>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-display">Edit employee</DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleSubmit(onEditSubmit)} className="space-y-5">
-            <Card className="border-border rounded-xl">
-              <CardHeader><CardTitle className="font-display text-base">Personal information</CardTitle></CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {fld("First name", "firstName", "text", "e.g. Avery")}
-                {fld("Last name", "lastName", "text", "e.g. Vela")}
-                {fld("Work email", "email", "email", "name@futurrizon.co")}
-                {fld("Phone", "phone", "tel", "+1 (555) 123-4567")}
-                {fld("Avatar URL", "avatar", "url", "https://example.com/avatar.jpg")}
-              </CardContent>
-            </Card>
-
-            <Card className="border-border rounded-xl">
-              <CardHeader><CardTitle className="font-display text-base">Role & employment</CardTitle></CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Department</label>
-                  <Select value={watch("department")} onValueChange={(v) => setValue("department", v, { shouldValidate: true })}>
-                    <SelectTrigger data-testid="edit-department"><SelectValue placeholder="Select department" /></SelectTrigger>
-                    <SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                  {errors.department && <p className="text-xs text-destructive">{errors.department.message}</p>}
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Designation</label>
-                  <Select
-                    value={watch("designationId") || ""}
-                    onValueChange={(v) => {
-                      const selected = designationOptions.find((designationOption) => designationOption.id === v);
-                      setValue("designationId", v, { shouldValidate: true });
-                      setValue("designation", selected?.name || "", { shouldValidate: true });
-                    }}
-                  >
-                    <SelectTrigger data-testid="edit-designation"><SelectValue placeholder="Select designation" /></SelectTrigger>
-                    <SelectContent>
-                      {designationOptions.map((designationOption) => (
-                        <SelectItem key={designationOption.id} value={designationOption.id}>{designationOption.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {errors.designation && <p className="text-xs text-destructive">{errors.designation.message}</p>}
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Access role</label>
-                  <Select value={watch("role")} onValueChange={(v) => setValue("role", v, { shouldValidate: true })}>
-                    <SelectTrigger data-testid="edit-role"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="employee">Employee</SelectItem>
-                      <SelectItem value="hr">HR</SelectItem>
-                      <SelectItem value="admin">Admin</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {errors.role && <p className="text-xs text-destructive">{errors.role.message}</p>}
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Employment type</label>
-                  <Select value={watch("employmentType")} onValueChange={(v) => setValue("employmentType", v, { shouldValidate: true })}>
-                    <SelectTrigger data-testid="edit-emp-type"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Full-time">Full-time</SelectItem>
-                      <SelectItem value="Part-time">Part-time</SelectItem>
-                      <SelectItem value="Contract">Contract</SelectItem>
-                      <SelectItem value="Intern">Intern</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reporting manager</label>
-                  <Select value={watch("reportingManagerId")} onValueChange={(v) => setValue("reportingManagerId", v, { shouldValidate: true })}>
-                    <SelectTrigger data-testid="edit-reporting-manager"><SelectValue placeholder="Select manager" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__none__">No manager / top level</SelectItem>
-                      {managerOptions.map((managerOption) => (
-                        <SelectItem key={managerOption.value} value={managerOption.value}>
-                          {managerOption.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-[11px] text-muted-foreground">Choose the reporting manager for hierarchy-based approvals and team visibility.</p>
-                </div>
-                {fld("Location", "location", "text", "e.g. Berlin, DE")}
-                {fld("Start date", "startDate", "date")}
-                {fld("Annual salary (INR)", "salary", "number", "850000")}
-              </CardContent>
-            </Card>
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditOpen(false)} disabled={isSubmitting} data-testid="edit-cancel-btn">Cancel</Button>
-              <Button type="submit" disabled={isSubmitting} data-testid="edit-submit-btn">
-                {isSubmitting ? "Saving..." : "Save changes"}
-              </Button>
-            </DialogFooter>
-          </form>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="font-display">Edit employee</DialogTitle></DialogHeader>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <Field label="First name" value={form.firstName} onChange={(value) => setForm({ ...form, firstName: value })} />
+            <Field label="Last name" value={form.lastName} onChange={(value) => setForm({ ...form, lastName: value })} />
+            <Field label="Work email" value={form.email} onChange={(value) => setForm({ ...form, email: value })} />
+            <Field label="Phone" value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />
+            <Field label="Avatar URL" value={form.avatar} onChange={(value) => setForm({ ...form, avatar: value })} />
+            <Field label="Start date" type="date" value={form.joiningDate} onChange={(value) => setForm({ ...form, joiningDate: value })} />
+            <SelectField label="Department" value={form.departmentId} onChange={(value) => setForm({ ...form, departmentId: value, designationId: "" })}>
+              {departments.map((department) => <SelectItem key={department.id} value={department.id}>{department.name}</SelectItem>)}
+            </SelectField>
+            <SelectField label="Designation" value={form.designationId} onChange={(value) => setForm({ ...form, designationId: value })}>
+              {designationOptions.map((designation) => <SelectItem key={designation.id} value={designation.id}>{designation.name}</SelectItem>)}
+            </SelectField>
+            <SelectField label="Role" value={form.role} onChange={(value) => setForm({ ...form, role: value })}>
+              <SelectItem value="employee">Employee</SelectItem>
+              <SelectItem value="hr">HR</SelectItem>
+              <SelectItem value="admin">Admin</SelectItem>
+            </SelectField>
+            <SelectField label="Status" value={form.status} onChange={(value) => setForm({ ...form, status: value })}>
+              <SelectItem value="Active">Active</SelectItem>
+              <SelectItem value="On Leave">On Leave</SelectItem>
+              <SelectItem value="Probation">Probation</SelectItem>
+              <SelectItem value="Inactive">Inactive</SelectItem>
+            </SelectField>
+            <SelectField label="Reporting manager" value={form.reportingManagerId} onChange={(value) => setForm({ ...form, reportingManagerId: value })}>
+              <SelectItem value="__none__">No manager</SelectItem>
+              {managerOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+            </SelectField>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button onClick={saveEmployee} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Tabs defaultValue="overview" className="space-y-5">
         <TabsList className="bg-muted/50">
-          <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
-          <TabsTrigger value="documents" data-testid="tab-documents">Documents</TabsTrigger>
-          <TabsTrigger value="timeline" data-testid="tab-timeline">Timeline</TabsTrigger>
-          <TabsTrigger value="compensation" data-testid="tab-comp">Compensation</TabsTrigger>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="documents">Documents</TabsTrigger>
+          <TabsTrigger value="timeline">Timeline</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <Card className="lg:col-span-2 border-border rounded-xl">
-              <CardHeader><CardTitle className="font-display text-base">Personal & employment</CardTitle></CardHeader>
-              <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                {[
-                  ["Employee ID", e.code],
-                  ["Department", e.department],
-                  ["Title", e.title],
-                  ["Employment type", e.employmentType],
-                  ["Manager", manager?.name || e.manager],
-                  ["Reports to chain", reportingPath.length ? reportingPath.map((item) => item.name).join(" → ") : "—"],
-                  ["Location", e.location],
-                  ["Date of birth", formatDate(e.birthday)],
-                  ["Joined", formatDate(e.joinedAt)],
-                ].map(([k, v]) => (
-                  <div key={k}>
-                    <div className="text-xs uppercase tracking-wider text-muted-foreground">{k}</div>
-                    <div className="font-medium mt-0.5">{v}</div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
+          <Card className="border-border rounded-xl">
+            <CardHeader><CardTitle className="font-display text-base">Personal & employment</CardTitle></CardHeader>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+              <Info label="Employee ID" value={employee.code || employee.id} />
+              <Info label="Department" value={employee.department} />
+              <Info label="Title" value={employee.title || employee.designation} />
+              <Info label="Manager" value={manager?.name || employee.reportingManagerName || "-"} />
+              <Info label="Reports to chain" value={reportingPath.length ? reportingPath.map((item) => item.name).join(" -> ") : "-"} />
+              <Info label="Direct reports" value={directReports.length} />
+            </CardContent>
+          </Card>
+          {!!directReports.length && (
             <Card className="border-border rounded-xl">
-              <CardHeader><CardTitle className="font-display text-base">Skills</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="font-display text-base">Reporting hierarchy</CardTitle></CardHeader>
               <CardContent className="flex flex-wrap gap-2">
-                {(e.skills?.length ? e.skills : ["Communication", "Leadership", "Strategy"]).map(s => (
-                  <Badge key={s} variant="secondary" className="bg-muted">{s}</Badge>
-                ))}
-              </CardContent>
-              <Separator />
-              <CardHeader><CardTitle className="font-display text-base">Quick stats</CardTitle></CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <div className="flex justify-between"><span className="text-muted-foreground">Leave balance</span><span className="font-semibold">13 / 24 days</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Performance rating</span><span className="font-semibold">4.6 / 5.0</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Goals on track</span><span className="font-semibold">4 / 6</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Tenure</span><span className="font-semibold">2 yrs 1 mo</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Direct reports</span><span className="font-semibold">{directReports.length}</span></div>
+                {directReports.map((report) => <Badge key={report.id} variant="secondary" className="bg-muted">{report.name}</Badge>)}
               </CardContent>
             </Card>
-
-            {directReports.length > 0 && (
-              <Card className="border-border rounded-xl lg:col-span-3">
-                <CardHeader><CardTitle className="font-display text-base">Reporting hierarchy</CardTitle></CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <div className="text-xs uppercase tracking-wider text-muted-foreground">Direct reports</div>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {directReports.map((report) => (
-                        <Badge key={report.id} variant="secondary" className="bg-muted">{report.name}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs uppercase tracking-wider text-muted-foreground">Reporting chain</div>
-                    <div className="mt-2 text-muted-foreground">{reportingPath.length ? reportingPath.map((item) => item.name).join(" → ") : "—"}</div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
+          )}
         </TabsContent>
 
         <TabsContent value="documents">
           <Card className="border-border rounded-xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="font-display text-base">Documents</CardTitle>
-              <Button variant="outline" size="sm" data-testid="docs-upload-btn">Upload</Button>
+              <Button variant="outline" size="sm" asChild disabled={uploading} data-testid="docs-upload-btn">
+                <label className="cursor-pointer">
+                  <Upload className="h-4 w-4 mr-1.5" /> {uploading ? "Uploading..." : "Upload"}
+                  <input type="file" className="hidden" onChange={uploadDocument} />
+                </label>
+              </Button>
             </CardHeader>
-            <CardContent>
-              <div className="divide-y divide-border">
-                {DOCUMENTS.map((d, i) => (
-                  <div key={i} className="py-3 flex items-center gap-3" data-testid={`doc-${i}`}>
-                    <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center">
-                      <FileText className="h-5 w-5 text-muted-foreground" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{d.name}</div>
-                      <div className="text-xs text-muted-foreground">{d.type} · {d.size} · {formatDate(d.date)}</div>
-                    </div>
-                    <Button variant="ghost" size="icon"><Download className="h-4 w-4" /></Button>
+            <CardContent className="divide-y divide-border">
+              {!documents.length && <div className="py-8 text-center text-sm text-muted-foreground">No documents uploaded yet.</div>}
+              {documents.map((document, index) => (
+                <div key={document.id} className="py-3 flex items-center gap-3" data-testid={`doc-${index}`}>
+                  <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center">
+                    <FileText className="h-5 w-5 text-muted-foreground" />
                   </div>
-                ))}
-              </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium truncate">{document.name}</div>
+                    <div className="text-xs text-muted-foreground">{document.type} - {document.size} - {formatDate(document.uploadedAt)}</div>
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => downloadDocument(document)}><Download className="h-4 w-4" /></Button>
+                </div>
+              ))}
             </CardContent>
           </Card>
         </TabsContent>
@@ -424,44 +315,40 @@ export default function EmployeeProfile() {
         <TabsContent value="timeline">
           <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Activity timeline</CardTitle></CardHeader>
-            <CardContent>
-              <ol className="relative border-l border-border pl-6 space-y-6">
-                {TIMELINE.map((t, i) => (
-                  <li key={i} className="relative" data-testid={`timeline-${i}`}>
-                    <span className="absolute -left-[31px] top-1 h-3 w-3 rounded-full bg-accent ring-4 ring-background" />
-                    <div className="text-xs text-muted-foreground">{formatDate(t.date)}</div>
-                    <div className="text-sm font-medium mt-0.5">{t.event}</div>
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="compensation">
-          <Card className="border-border rounded-xl">
-            <CardHeader><CardTitle className="font-display text-base">Compensation summary</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 text-sm">
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Annual salary</div>
-                <div className="kpi-number mt-1">{formatCurrency(e.salary)}</div>
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Monthly gross</div>
-                <div className="kpi-number mt-1">{formatCurrency(e.salary / 12)}</div>
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Last bonus</div>
-                <div className="kpi-number mt-1">{formatCurrency(e.salary * 0.08)}</div>
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Next review</div>
-                <div className="kpi-number mt-1">Mar 31</div>
-              </div>
-            </CardContent>
+            <CardContent className="text-sm text-muted-foreground">Employee timeline data is not available for this profile yet.</CardContent>
           </Card>
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, type = "text" }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
+      <Input type={type} value={value || ""} onChange={(event) => onChange(event.target.value)} />
+    </div>
+  );
+}
+
+function SelectField({ label, value, onChange, children }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
+      <Select value={value || ""} onValueChange={onChange}>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>{children}</SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function Info({ label, value }) {
+  return (
+    <div>
+      <div className="text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="font-medium mt-0.5">{value || "-"}</div>
     </div>
   );
 }

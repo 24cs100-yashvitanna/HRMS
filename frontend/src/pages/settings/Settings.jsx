@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Building2, Users, Shield, Bell, User, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -15,6 +15,8 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@
 
 import { COMPANY } from "@/mock-data";
 import { employeeService } from "@/services/employeeService";
+import { settingsService } from "@/services/settingsService";
+import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore } from "@/store/authStore";
 import { initials } from "@/utils/format";
 
@@ -23,6 +25,60 @@ const ROLES = employeeService.getRoles();
 
 export default function Settings() {
   const user = useAuthStore((s) => s.user);
+  const [settings, setSettings] = useState({ company: COMPANY, notifications: {} });
+  const [companyForm, setCompanyForm] = useState(COMPANY);
+  const [notificationForm, setNotificationForm] = useState({});
+  const [profileForm, setProfileForm] = useState({ name: user?.name || "", email: user?.email || "", phone: user?.phone || "", location: user?.location || "" });
+
+  useEffect(() => {
+    settingsService.fetchSettings()
+      .then((data) => {
+        if (!data) return;
+        setSettings(data);
+        setCompanyForm(data.company || COMPANY);
+        setNotificationForm(data.notifications || {});
+      })
+      .catch((error) => {
+        toast.error("Unable to load settings", { description: getApiErrorMessage(error) });
+      });
+  }, []);
+
+  useEffect(() => {
+    setProfileForm({ name: user?.name || "", email: user?.email || "", phone: user?.phone || "", location: user?.location || "" });
+  }, [user]);
+
+  const saveCompany = async () => {
+    try {
+      const updated = await settingsService.updateSettings({ company: companyForm });
+      setSettings(updated);
+      toast.success("Company settings saved");
+    } catch (error) {
+      toast.error("Unable to save company settings", { description: getApiErrorMessage(error) });
+    }
+  };
+
+  const saveNotifications = async () => {
+    try {
+      const updated = await settingsService.updateSettings({ notifications: notificationForm });
+      setSettings(updated);
+      toast.success("Notification preferences saved");
+    } catch (error) {
+      toast.error("Unable to save notifications", { description: getApiErrorMessage(error) });
+    }
+  };
+
+  const saveProfile = async () => {
+    try {
+      await employeeService.updateEmployee(user.employeeId, {
+        name: profileForm.name,
+        email: profileForm.email,
+        phone: profileForm.phone,
+      });
+      toast.success("Profile updated");
+    } catch (error) {
+      toast.error("Unable to update profile", { description: getApiErrorMessage(error) });
+    }
+  };
 
   return (
     <div className="space-y-6" data-testid="settings-page">
@@ -46,26 +102,26 @@ export default function Settings() {
             <CardHeader><CardTitle className="font-display text-base">Company information</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl">
               {[
-                ["Company name", COMPANY.name],
-                ["Legal entity", COMPANY.legalName],
-                ["Domain", COMPANY.domain],
-                ["Industry", COMPANY.industry],
-                ["Headquarters", COMPANY.hq],
-                ["Time zone", COMPANY.timezone],
-                ["Currency", COMPANY.currency],
-                ["Founded", COMPANY.founded],
-              ].map(([label, val]) => (
+                ["Company name", "name"],
+                ["Legal entity", "legalName"],
+                ["Domain", "domain"],
+                ["Industry", "industry"],
+                ["Headquarters", "hq"],
+                ["Time zone", "timezone"],
+                ["Currency", "currency"],
+                ["Founded", "founded"],
+              ].map(([label, key]) => (
                 <div key={label} className="space-y-1.5">
                   <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
-                  <Input defaultValue={val} />
+                  <Input value={companyForm[key] || ""} onChange={(event) => setCompanyForm({ ...companyForm, [key]: event.target.value })} />
                 </div>
               ))}
               <div className="md:col-span-2 space-y-1.5">
                 <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tagline</label>
-                <Textarea defaultValue={COMPANY.tagline} rows={2} />
+                <Textarea value={companyForm.tagline || ""} onChange={(event) => setCompanyForm({ ...companyForm, tagline: event.target.value })} rows={2} />
               </div>
               <div className="md:col-span-2 flex justify-end">
-                <Button onClick={() => toast.success("Company settings saved")} data-testid="save-company">Save changes</Button>
+                <Button onClick={saveCompany} data-testid="save-company">Save changes</Button>
               </div>
             </CardContent>
           </Card>
@@ -75,7 +131,7 @@ export default function Settings() {
           <Card className="border-border rounded-xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="font-display text-base">Departments</CardTitle>
-              <Button size="sm" onClick={() => toast.success("Department added")} data-testid="add-dept-btn"><Plus className="h-4 w-4 mr-1" /> Add department</Button>
+              <Button size="sm" onClick={() => window.location.assign("/departments")} data-testid="add-dept-btn"><Plus className="h-4 w-4 mr-1" /> Add department</Button>
             </CardHeader>
             <CardContent>
               <Table className="data-table">
@@ -98,7 +154,7 @@ export default function Settings() {
                       </TableCell>
                       <TableCell className="text-sm">{d.head}</TableCell>
                       <TableCell className="font-mono text-sm">{d.members}</TableCell>
-                      <TableCell><Button variant="ghost" size="icon" className="h-8 w-8"><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></TableCell>
+                      <TableCell><Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => window.location.assign("/departments")}><Trash2 className="h-4 w-4 text-muted-foreground" /></Button></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -111,7 +167,7 @@ export default function Settings() {
           <Card className="border-border rounded-xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="font-display text-base">Roles & permissions</CardTitle>
-              <Button size="sm" onClick={() => toast.success("Role created")} data-testid="add-role-btn"><Plus className="h-4 w-4 mr-1" /> New role</Button>
+              <Button size="sm" disabled data-testid="add-role-btn"><Plus className="h-4 w-4 mr-1" /> New role</Button>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -125,7 +181,7 @@ export default function Settings() {
                       <div className="text-xs text-muted-foreground">{r.users} users · {r.permissions} permissions</div>
                     </div>
                     <Badge variant="secondary" className="bg-muted">{r.permissions} perms</Badge>
-                    <Button variant="outline" size="sm">Manage</Button>
+                    <Button variant="outline" size="sm" disabled>Manage</Button>
                   </div>
                 ))}
               </div>
@@ -150,9 +206,15 @@ export default function Settings() {
                     <Label className="text-sm font-medium">{label}</Label>
                     <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>
                   </div>
-                  <Switch defaultChecked={i % 2 === 0} />
+                  <Switch
+                    checked={notificationForm[label] ?? i % 2 === 0}
+                    onCheckedChange={(checked) => setNotificationForm({ ...notificationForm, [label]: checked })}
+                  />
                 </div>
               ))}
+              <div className="pt-4 flex justify-end">
+                <Button onClick={saveNotifications}>Save preferences</Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -171,19 +233,19 @@ export default function Settings() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {[
-                  ["Full name", user?.name],
-                  ["Work email", user?.email],
-                  ["Phone", user?.phone],
-                  ["Location", user?.location],
-                ].map(([label, val]) => (
+                  ["Full name", "name"],
+                  ["Work email", "email"],
+                  ["Phone", "phone"],
+                  ["Location", "location"],
+                ].map(([label, key]) => (
                   <div key={label} className="space-y-1.5">
                     <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</label>
-                    <Input defaultValue={val} />
+                    <Input value={profileForm[key] || ""} onChange={(event) => setProfileForm({ ...profileForm, [key]: event.target.value })} disabled={key === "location"} />
                   </div>
                 ))}
               </div>
               <div className="flex justify-end">
-                <Button onClick={() => toast.success("Profile updated")} data-testid="save-profile">Save profile</Button>
+                <Button onClick={saveProfile} data-testid="save-profile">Save profile</Button>
               </div>
             </CardContent>
           </Card>

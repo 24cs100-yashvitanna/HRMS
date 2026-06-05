@@ -54,3 +54,120 @@
 [2m10:31:54 am[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/badge.jsx, /src/index.css[22m
 [2m10:31:54 am[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/skeleton.jsx[22m
 [2m10:31:54 am[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/tabs.jsx, /src/index.css[22m
+[2m10:14:41 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m10:14:41 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/card.jsx, /src/index.css[22m
+[2m10:14:41 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/progress.jsx, /src/index.css[22m
+[2m10:14:41 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/sheet.jsx[22m
+[2m10:14:41 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/layout/PageHeader.jsx, /src/index.css[22m
+[2m10:14:41 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/alert.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/data/DataTableShell.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/data/FilterBar.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/layout/PageHeader.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/accordion.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/alert-dialog.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/alert.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/aspect-ratio.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/avatar.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/badge.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/breadcrumb.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/button.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/calendar.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/card.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/carousel.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/checkbox.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/collapsible.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/command.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/context-menu.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/dialog.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/drawer.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/dropdown-menu.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/form.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/hover-card.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/input-otp.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/input.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/label.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/menubar.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/navigation-menu.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/pagination.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/popover.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/progress.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/radio-group.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/resizable.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/scroll-area.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/select.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/separator.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/sheet.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/skeleton.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/slider.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/sonner.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/switch.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/table.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/tabs.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/textarea.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/toast.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/toaster.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/toggle-group.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/toggle.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/tooltip.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ActivityTimeline.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/AppCard.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/EmptyState.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/SectionHeader.jsx[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Sidebar.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/StatCard.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/StatusBadge.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Topbar.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/layouts/AppLayout.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/layouts/AuthLayout.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/admin/Departments.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/admin/Designations.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/attendance/Attendance.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/auth/ForgotPassword.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employee/EmployeeDashboard.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employees/AddEmployee.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/leave/Leave.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/manager/Team.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/payroll/Payroll.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/auth/Login.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/auth/ResetPassword.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employee/MyProfile.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employees/EmployeeProfile.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employees/EmployeesList.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employees/_EmployeeCard.jsx, /src/index.css[22m
+[2m10:14:55 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/payroll/Payslip.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/performance/Performance.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/reports/Reports.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/settings/Settings.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/workplace/Announcements.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/Dashboard.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/workplace/Offboarding.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/workplace/Onboarding.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/workplace/Policies.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/index.jsx[22m
+[2m10:14:56 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/main.jsx[22m
+[2m10:14:58 pm[22m [36m[1m[vite][22m[39m [33mhmr invalidate [39m[2m/src/components/ui/badge.jsx[22m Could not Fast Refresh ("badgeVariants" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m10:14:58 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/settings/Settings.jsx, /src/pages/workplace/Announcements.jsx, /src/pages/workplace/Policies.jsx, /src/pages/employees/EmployeeProfile.jsx, /src/pages/admin/Designations.jsx, /src/pages/employee/MyProfile.jsx, /src/pages/employee/EmployeeDashboard.jsx, /src/components/Topbar.jsx[22m
+[2m10:14:58 pm[22m [36m[1m[vite][22m[39m [33mhmr invalidate [39m[2m/src/components/ui/button.jsx[22m Could not Fast Refresh ("buttonVariants" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m10:14:58 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/auth/ForgotPassword.jsx, /src/pages/reports/Reports.jsx, /src/pages/attendance/Attendance.jsx, /src/pages/settings/Settings.jsx, /src/pages/auth/Login.jsx, /src/pages/employees/EmployeesList.jsx, /src/pages/employees/AddEmployee.jsx, /src/pages/admin/Departments.jsx, /src/pages/workplace/Onboarding.jsx, /src/pages/workplace/Announcements.jsx, /src/pages/payroll/Payslip.jsx, /src/pages/auth/ResetPassword.jsx, /src/pages/workplace/Policies.jsx, /src/pages/payroll/Payroll.jsx, /src/pages/employees/EmployeeProfile.jsx, /src/pages/leave/Leave.jsx, /src/pages/Dashboard.jsx, /src/pages/admin/Designations.jsx, /src/pages/performance/Performance.jsx, /src/pages/manager/Team.jsx, /src/pages/employee/MyProfile.jsx, /src/pages/employee/EmployeeDashboard.jsx, /src/components/Topbar.jsx, /src/components/ActivityTimeline.jsx[22m
+[2m10:15:26 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m10:15:26 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/attendance/Attendance.jsx, /src/index.css[22m
+[2m10:15:26 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/leave/Leave.jsx, /src/index.css[22m
+[2m10:28:39 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/reports/Reports.jsx, /src/index.css[22m
+[2m11:00:23 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css, /src/layouts/AppLayout.jsx, /src/pages/attendance/Attendance.jsx, /src/pages/settings/Settings.jsx, /src/pages/auth/Login.jsx, /src/layouts/AuthLayout.jsx, /src/pages/workplace/Onboarding.jsx, /src/pages/workplace/Announcements.jsx, /src/pages/workplace/Policies.jsx, /src/pages/payroll/Payroll.jsx, /src/pages/leave/Leave.jsx, /src/pages/Dashboard.jsx, /src/pages/performance/Performance.jsx, /src/pages/manager/Team.jsx, /src/pages/employee/MyProfile.jsx, /src/components/Sidebar.jsx, /src/pages/employee/EmployeeDashboard.jsx, /src/components/Topbar.jsx[22m
+[2m11:01:11 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m11:01:19 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/layouts/AuthLayout.jsx, /src/index.css[22m
+[2m11:01:25 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css, /src/App.jsx, /src/layouts/AppLayout.jsx, /src/pages/attendance/Attendance.jsx, /src/pages/settings/Settings.jsx, /src/pages/auth/Login.jsx, /src/layouts/AuthLayout.jsx, /src/pages/workplace/Onboarding.jsx, /src/pages/workplace/Announcements.jsx, /src/pages/workplace/Policies.jsx, /src/pages/payroll/Payroll.jsx, /src/pages/leave/Leave.jsx, /src/pages/Dashboard.jsx, /src/pages/performance/Performance.jsx, /src/pages/manager/Team.jsx, /src/pages/employee/MyProfile.jsx, /src/components/Sidebar.jsx, /src/pages/employee/EmployeeDashboard.jsx, /src/components/Topbar.jsx, /src/pages/employees/EmployeesList.jsx, /src/pages/employees/AddEmployee.jsx, /src/pages/employees/EmployeeProfile.jsx, /src/pages/admin/Departments.jsx, /src/pages/payroll/Payslip.jsx, /src/pages/reports/Reports.jsx[22m
+[2m11:01:36 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mindex.html[22m
+[2m11:03:13 pm[22m [36m[1m[vite][22m[39m [32m.env changed, restarting server...[39m
+[2m11:03:14 pm[22m [36m[1m[vite][22m[39m server restarted.
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://169.254.51.236:[1m5173[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.10.46:[1m5173[22m/[39m
+[2m11:06:13 pm[22m [36m[1m[vite][22m[39m [32mvite.config.js changed, restarting server...[39m
+Re-optimizing dependencies because lockfile has changed
+[2m11:06:13 pm[22m [36m[1m[vite][22m[39m server restarted.
+[2m11:07:55 pm[22m [36m[1m[vite][22m[39m [32mvite.config.mjs changed, restarting server...[39m
+[2m11:07:56 pm[22m [36m[1m[vite][22m[39m server restarted.
+[2m11:27:28 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mindex.html[22m

@@ -66,9 +66,31 @@ export const employeeService = {
     const response = await apiClient.get("/departments");
     return getApiList(response, "departments").map(mapBackendDepartment);
   },
+  createDepartment: async (input) => {
+    const response = await apiClient.post("/departments", input);
+    return mapBackendDepartment(getApiItem(response, "department"));
+  },
+  updateDepartment: async (id, input) => {
+    const response = await apiClient.put(`/departments/${id}`, input);
+    return mapBackendDepartment(getApiItem(response, "department"));
+  },
+  deleteDepartment: async (id) => {
+    await apiClient.delete(`/departments/${id}`);
+  },
   fetchDesignations: async () => {
     const response = await apiClient.get("/designations");
     return getApiList(response, "designations").map(mapBackendDesignation);
+  },
+  createDesignation: async (input) => {
+    const response = await apiClient.post("/designations", input);
+    return mapBackendDesignation(getApiItem(response, "designation"));
+  },
+  updateDesignation: async (id, input) => {
+    const response = await apiClient.put(`/designations/${id}`, input);
+    return mapBackendDesignation(getApiItem(response, "designation"));
+  },
+  deleteDesignation: async (id) => {
+    await apiClient.delete(`/designations/${id}`);
   },
   fetchEmployees: async () => {
     const response = await apiClient.get("/employees");

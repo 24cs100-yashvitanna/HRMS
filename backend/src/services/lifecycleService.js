@@ -1,8 +1,13 @@
 const prisma = require("../database/prisma");
+const fs = require("fs");
+const path = require("path");
+const { storageRoot: documentStorageRoot } = require("../middleware/documentUpload");
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const VALID_TYPES = new Set(["onboarding", "offboarding"]);
 const PEOPLE_ROLES = new Set(["admin", "hr"]);
+const VALID_ASSIGNEE_TYPES = new Set(["Employee", "Manager", "Role", "Department", "HR", "Admin", "IT", "Finance"]);
+const VALID_TASK_STATUSES = new Set(["Pending", "In Progress", "In Review", "Completed", "Approved"]);
 
 const isPeopleRole = (role) => PEOPLE_ROLES.has(String(role || "").toLowerCase());
 const normalizeType = (type = "onboarding") => String(type || "onboarding").toLowerCase();
@@ -189,9 +194,16 @@ const createTemplate = async ({ actor, input }) => {
   }
 
   const type = assertType(input.type);
+  const name = String(input.name || "").trim();
+  if (!name) {
+    const error = new Error("Template name is required");
+    error.statusCode = 400;
+    throw error;
+  }
+
   const template = await prisma.lifecycleTemplate.create({
     data: {
-      name: String(input.name || "").trim(),
+      name,
       type,
       description: input.description ? String(input.description).trim() : null,
       isDefault: Boolean(input.isDefault),
@@ -209,7 +221,14 @@ const updateTemplate = async ({ actor, templateId, input }) => {
   }
 
   const data = {};
-  if (input.name !== undefined) data.name = String(input.name).trim();
+  if (input.name !== undefined) {
+    data.name = String(input.name).trim();
+    if (!data.name) {
+      const error = new Error("Template name is required");
+      error.statusCode = 400;
+      throw error;
+    }
+  }
   if (input.description !== undefined) data.description = input.description ? String(input.description).trim() : null;
   if (input.isActive !== undefined) data.isActive = Boolean(input.isActive);
   if (input.isDefault !== undefined) data.isDefault = Boolean(input.isDefault);
@@ -229,19 +248,54 @@ const addTemplateTask = async ({ actor, templateId, input }) => {
     throw error;
   }
 
+  const title = String(input.title || "").trim();
+  if (!title) {
+    const error = new Error("Task title is required");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const template = await prisma.lifecycleTemplate.findUnique({ where: { id: templateId } });
+  if (!template || !template.isActive) {
+    const error = new Error("Lifecycle template not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const assigneeType = input.assigneeType || "Employee";
+  if (!VALID_ASSIGNEE_TYPES.has(assigneeType)) {
+    const error = new Error("Invalid lifecycle task assignee");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const dueDays = input.dueDays === undefined || input.dueDays === null || input.dueDays === "" ? null : Number(input.dueDays);
+  if (dueDays !== null && (!Number.isInteger(dueDays) || dueDays < 0)) {
+    const error = new Error("Due days must be a whole number greater than or equal to zero");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const sortOrder = input.sortOrder === undefined ? 0 : Number(input.sortOrder);
+  if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+    const error = new Error("Task sort order must be a whole number greater than or equal to zero");
+    error.statusCode = 400;
+    throw error;
+  }
+
   const task = await prisma.lifecycleTaskTemplate.create({
     data: {
       templateId,
-      title: String(input.title || "").trim(),
+      title,
       description: input.description ? String(input.description).trim() : null,
-      assigneeType: input.assigneeType || "Employee",
+      assigneeType,
       assigneeRole: input.assigneeRole || null,
       assigneeDepartment: input.assigneeDepartment || null,
       required: input.required !== undefined ? Boolean(input.required) : true,
       requiresDocument: Boolean(input.requiresDocument),
       requiresApproval: Boolean(input.requiresApproval),
-      dueDays: input.dueDays === undefined || input.dueDays === null || input.dueDays === "" ? null : Number(input.dueDays),
-      sortOrder: input.sortOrder === undefined ? 0 : Number(input.sortOrder),
+      dueDays,
+      sortOrder,
     },
   });
   return mapTemplateTask(task);
@@ -285,9 +339,34 @@ const assignProcess = async ({ actor, employeeId, type, templateId, startDate, t
     throw error;
   }
 
-  const template = templateId
+  const employee = await prisma.employee.findUnique({ where: { id: employeeId }, select: { id: true } });
+  if (!employee) {
+    const error = new Error("Employee not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const existing = await prisma.lifecycleProcess.findFirst({
+    where: { employeeId, type: processType, status: { not: "Cancelled" } },
+    include: processInclude,
+    orderBy: [{ createdAt: "desc" }],
+  });
+  if (existing) {
+    const error = new Error(`Active ${processType} workflow already exists for this employee`);
+    error.statusCode = 409;
+    throw error;
+  }
+
+  const normalizedTemplateId = templateId === undefined || templateId === null || templateId === "" ? undefined : Number(templateId);
+  if (normalizedTemplateId !== undefined && (!Number.isInteger(normalizedTemplateId) || normalizedTemplateId <= 0)) {
+    const error = new Error("Valid lifecycle template id is required");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const template = normalizedTemplateId
     ? await prisma.lifecycleTemplate.findUnique({
-        where: { id: templateId },
+        where: { id: normalizedTemplateId },
         include: { tasks: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } },
       })
     : await getDefaultTemplate(processType);
@@ -299,13 +378,30 @@ const assignProcess = async ({ actor, employeeId, type, templateId, startDate, t
   }
 
   const startedAt = startDate ? new Date(startDate) : new Date();
+  if (Number.isNaN(startedAt.getTime())) {
+    const error = new Error("Valid lifecycle start date is required");
+    error.statusCode = 400;
+    throw error;
+  }
+  const targetAt = targetDate ? new Date(targetDate) : null;
+  if (targetAt && Number.isNaN(targetAt.getTime())) {
+    const error = new Error("Valid lifecycle target date is required");
+    error.statusCode = 400;
+    throw error;
+  }
+  if (targetAt && targetAt < startedAt) {
+    const error = new Error("Lifecycle target date cannot be before the start date");
+    error.statusCode = 400;
+    throw error;
+  }
+
   const process = await prisma.lifecycleProcess.create({
     data: {
       employeeId,
       templateId: template.id,
       type: processType,
       startDate: startedAt,
-      targetDate: targetDate ? new Date(targetDate) : null,
+      targetDate: targetAt,
       createdById: actor.id,
       tasks: {
         create: template.tasks.map((task) => ({
@@ -361,6 +457,7 @@ const getLifecycle = async ({ actor, type = "onboarding", ensureSelf = true }) =
 const canUpdateTask = ({ actor, process, task }) => {
   if (isPeopleRole(actor.role)) return true;
   if (process.employeeId === actor.id) return task.assigneeType === "Employee";
+  if (task.requiresApproval && task.status === "In Review") return true;
   if (task.assigneeType === "Manager") return true;
   return false;
 };
@@ -389,18 +486,39 @@ const updateTask = async ({ actor, taskId, completed, status, documentName, docu
   }
 
   const data = {};
-  if (documentName !== undefined) data.documentName = documentName ? String(documentName).trim() : null;
+  const nextDocumentName = documentName !== undefined ? (documentName ? String(documentName).trim() : null) : task.documentName;
+  if (documentName !== undefined) data.documentName = nextDocumentName;
   if (documentUrl !== undefined) data.documentUrl = documentUrl ? String(documentUrl).trim() : null;
   if (note !== undefined) data.note = String(note || "").trim();
   if (approve !== undefined && task.requiresApproval) {
+    if (approve && task.requiresDocument && !nextDocumentName) {
+      const error = new Error("Required document must be uploaded before approval");
+      error.statusCode = 400;
+      throw error;
+    }
     data.status = approve ? "Approved" : "In Review";
     data.approvedAt = approve ? new Date() : null;
     data.approvedById = approve ? actor.id : null;
     data.completedAt = approve ? new Date() : task.completedAt;
   } else if (status) {
     data.status = String(status);
+    if (!VALID_TASK_STATUSES.has(data.status)) {
+      const error = new Error("Invalid lifecycle task status");
+      error.statusCode = 400;
+      throw error;
+    }
+    if (["Completed", "Approved", "In Review"].includes(data.status) && task.requiresDocument && !nextDocumentName) {
+      const error = new Error("Required document must be uploaded before completing this task");
+      error.statusCode = 400;
+      throw error;
+    }
     data.completedAt = ["Completed", "Approved"].includes(data.status) ? new Date() : null;
   } else if (completed !== undefined) {
+    if (completed && task.requiresDocument && !nextDocumentName) {
+      const error = new Error("Required document must be uploaded before completing this task");
+      error.statusCode = 400;
+      throw error;
+    }
     data.status = completed ? (task.requiresApproval ? "In Review" : "Completed") : "Pending";
     data.completedAt = completed ? new Date() : null;
     data.approvedAt = completed ? task.approvedAt : null;
@@ -420,6 +538,51 @@ const updateTask = async ({ actor, taskId, completed, status, documentName, docu
   return mapTask(updated);
 };
 
+const uploadTaskDocument = async ({ actor, taskId, file }) => {
+  if (!file) {
+    const error = new Error("Document file is required");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  return updateTask({
+    actor,
+    taskId,
+    completed: true,
+    documentName: file.originalname,
+    documentUrl: file.filename,
+  });
+};
+
+const getTaskDocumentFile = async ({ actor, taskId }) => {
+  const task = await prisma.lifecycleTask.findUnique({
+    where: { id: taskId },
+    include: { process: true },
+  });
+
+  if (!task || !task.documentUrl) {
+    const error = new Error("Lifecycle task document not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const visibleIds = await getVisibleEmployeeIds(actor);
+  if (!visibleIds.includes(task.process.employeeId)) {
+    const error = new Error("You do not have permission to download this lifecycle document");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const absolutePath = path.resolve(documentStorageRoot, task.documentUrl);
+  if (!absolutePath.startsWith(documentStorageRoot) || !fs.existsSync(absolutePath)) {
+    const error = new Error("Lifecycle task document file is not available");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return { task, absolutePath };
+};
+
 const refreshProcessStatus = async (processId) => {
   const process = await prisma.lifecycleProcess.findUnique({
     where: { id: processId },
@@ -428,8 +591,10 @@ const refreshProcessStatus = async (processId) => {
   if (!process) return null;
 
   const required = process.tasks.filter((task) => task.required);
-  const requiredDone = required.every((task) => ["Completed", "Approved"].includes(task.status));
-  const status = required.length && requiredDone ? "Completed" : "In Progress";
+  const completionScope = required.length ? required : process.tasks;
+  const requiredDone = completionScope.length ? completionScope.every((task) => ["Completed", "Approved"].includes(task.status)) : false;
+  const anyStarted = process.tasks.some((task) => ["In Progress", "In Review", "Completed", "Approved"].includes(task.status));
+  const status = requiredDone ? "Completed" : anyStarted ? "In Progress" : "Not Started";
   return prisma.lifecycleProcess.update({
     where: { id: processId },
     data: {
@@ -444,6 +609,8 @@ module.exports = {
   createTemplate,
   getLifecycle,
   getTemplates,
+  getTaskDocumentFile,
+  uploadTaskDocument,
   updateTask,
   updateTemplate,
   addTemplateTask,

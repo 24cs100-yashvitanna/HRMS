@@ -109,12 +109,46 @@ const updateTask = async (req, res, next) => {
   }
 };
 
+const uploadTaskDocument = async (req, res, next) => {
+  try {
+    const taskId = parseId(req.params.id);
+    if (!taskId) return sendError(res, 400, "Valid lifecycle task id is required");
+    const task = await lifecycleService.uploadTaskDocument({
+      actor: req.employee,
+      taskId,
+      file: req.file,
+    });
+    return sendSuccess(res, 200, "Lifecycle task document uploaded successfully", { task });
+  } catch (error) {
+    if (error.statusCode) return sendError(res, error.statusCode, error.message);
+    return next(error);
+  }
+};
+
+const downloadTaskDocument = async (req, res, next) => {
+  try {
+    const taskId = parseId(req.params.id);
+    if (!taskId) return sendError(res, 400, "Valid lifecycle task id is required");
+    const { task, absolutePath } = await lifecycleService.getTaskDocumentFile({
+      actor: req.employee,
+      taskId,
+    });
+    res.setHeader("Content-Disposition", `attachment; filename="${String(task.documentName || "document").replace(/"/g, "")}"`);
+    return res.sendFile(absolutePath);
+  } catch (error) {
+    if (error.statusCode) return sendError(res, error.statusCode, error.message);
+    return next(error);
+  }
+};
+
 module.exports = {
   addTemplateTask,
   assignProcess,
   createTemplate,
   getLifecycle,
   getTemplates,
+  downloadTaskDocument,
+  uploadTaskDocument,
   updateTask,
   updateTemplate,
 };

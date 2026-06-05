@@ -121,6 +121,9 @@ export const usePeopleStore = create(
           return normalizedEmployee;
         } catch (error) {
           set({ error: getApiErrorMessage(error, "Unable to load employee from backend") });
+          if (error?.response?.status === 401 || error?.response?.status === 403 || error?.response?.status === 404) {
+            return null;
+          }
           return get().getEmployeeById(employeeId);
         }
       },

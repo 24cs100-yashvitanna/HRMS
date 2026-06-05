@@ -4,51 +4,57 @@ import { useAuthStore } from "@/store/authStore";
 export default function AuthLayout() {
   const isAuth = useAuthStore((s) => s.isAuthenticated);
   const isAuthLoading = useAuthStore((s) => s.isAuthLoading);
-  if (isAuthLoading) return null;
+  const hasRestoredSession = useAuthStore((s) => s.hasRestoredSession);
+
+  if (isAuthLoading || !hasRestoredSession) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-sm text-slate-500">
+        <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full w-1/2 animate-pulse rounded-full bg-[#2563EB]" />
+        </div>
+      </div>
+    );
+  }
+
   if (isAuth) return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-[1.05fr_1fr] bg-background">
-      {/* Left: hero / brand */}
-      <div className="relative hidden lg:flex flex-col justify-between p-12 bg-primary text-primary-foreground overflow-hidden">
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="h-10 w-10 rounded-md bg-accent flex items-center justify-center font-display font-bold text-accent-foreground text-lg">F</div>
-          <div>
-            <div className="font-display text-xl font-semibold">Futurrizon HR</div>
-            <div className="text-xs uppercase tracking-[0.22em] text-primary-foreground/60">Enterprise HRMS</div>
+    <div
+      className="min-h-screen bg-[#F8FAFC] text-[#0F172A]"
+      style={{ fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif' }}
+    >
+      <div className="mx-auto grid min-h-screen w-full max-w-7xl lg:grid-cols-[0.92fr_1fr]">
+        <div className="relative hidden lg:flex flex-col justify-between px-10 py-10">
+          <div className="flex items-center gap-3">
+            <div className="h-11 w-11 rounded-2xl bg-[#2563EB] flex items-center justify-center font-bold text-white text-lg shadow-[0_14px_32px_rgba(37,99,235,0.24)]">
+              F
+            </div>
+            <div>
+              <div className="text-xl font-bold tracking-[-0.01em]">Futurrizon HR</div>
+              <div className="text-xs uppercase tracking-[0.22em] text-slate-500">Enterprise HRMS</div>
+            </div>
+          </div>
+
+          <div className="max-w-md">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#2563EB]">A modern operating system</p>
+            <h1 className="mt-4 text-5xl font-bold leading-[1.04] tracking-[-0.03em] text-[#0F172A]">
+              Run your people<br />operations with calm clarity.
+            </h1>
+            <p className="mt-5 text-base leading-7 text-slate-600">
+              Futurrizon brings hiring, payroll, attendance and performance into one
+              grounded, human-centered workspace.
+            </p>
+          </div>
+
+          <div className="text-xs text-slate-500">
+            © 2026 Futurrizon Labs · Demo UI · Light theme only
           </div>
         </div>
 
-        <div className="relative z-10 max-w-md">
-          <p className="overline text-primary-foreground/60">A modern operating system</p>
-          <h1 className="font-display text-4xl lg:text-5xl font-semibold leading-tight mt-3">
-            Run your people<br/>operations with calm clarity.
-          </h1>
-          <p className="text-primary-foreground/70 mt-5 text-base leading-relaxed">
-            Futurrizon brings hiring, payroll, attendance and performance into one
-            grounded, human-centered workspace.
-          </p>
-        </div>
-
-        <div className="relative z-10 text-xs text-primary-foreground/50">
-          © 2026 Futurrizon Labs · Demo UI · Light theme only
-        </div>
-
-        {/* decorative grain */}
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 20% 30%, rgba(255,255,255,0.4) 0, transparent 40%), radial-gradient(circle at 80% 80%, rgba(255,255,255,0.3) 0, transparent 35%)",
-          }}
-        />
-      </div>
-
-      {/* Right: form */}
-      <div className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md">
-          <Outlet />
+        <div className="flex items-center justify-center px-4 py-8 sm:px-8 lg:px-12">
+          <div className="w-full max-w-[468px]">
+            <Outlet />
+          </div>
         </div>
       </div>
     </div>

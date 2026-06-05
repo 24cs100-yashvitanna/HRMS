@@ -3,7 +3,11 @@ const path = require("path");
 
 const multer = require("multer");
 
-const storageRoot = path.resolve(__dirname, "../../storage/policies");
+const env = require("../config/env");
+
+const storageRoot = env.policyStorageRoot
+  ? path.resolve(env.policyStorageRoot)
+  : path.resolve(__dirname, "../../storage/policies");
 
 fs.mkdirSync(storageRoot, { recursive: true });
 

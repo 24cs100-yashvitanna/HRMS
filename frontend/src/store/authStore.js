@@ -103,6 +103,7 @@ export const isManager = (user) => !!user && MANAGER_DESIGNATIONS.includes(user.
 
 const DEMO_PASSWORD = "demo1234";
 const DEMO_TOKEN_PREFIX = "demo-token";
+const DEMO_AUTH_ENABLED = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_AUTH === "true";
 
 const normalizeDemoUser = (account) => ({
   email: account.email,
@@ -157,7 +158,8 @@ export const useAuthStore = create(
     (set, get) => ({
       user: null,
       isAuthenticated: false,
-      isAuthLoading: false,
+      isAuthLoading: true,
+      hasRestoredSession: false,
       token: getStoredToken(),
       // role can be "admin" | "hr" | "employee"
       login: async ({ email, password, role, accountKey } = {}) => {
@@ -168,11 +170,13 @@ export const useAuthStore = create(
             user: normalizeBackendUser(result.employee),
             token: result.token,
             isAuthenticated: true,
+            isAuthLoading: false,
+            hasRestoredSession: true,
           });
         } catch (error) {
           const demoAccount = getDemoAccount({ email, accountKey, role });
 
-          if (demoAccount && password === DEMO_PASSWORD) {
+          if (DEMO_AUTH_ENABLED && demoAccount && password === DEMO_PASSWORD) {
             const demoToken = `${DEMO_TOKEN_PREFIX}:${demoAccount.email}`;
             setStoredToken(demoToken);
             set({
@@ -180,6 +184,7 @@ export const useAuthStore = create(
               token: demoToken,
               isAuthenticated: true,
               isAuthLoading: false,
+              hasRestoredSession: true,
             });
             return;
           }
@@ -191,11 +196,11 @@ export const useAuthStore = create(
         const token = getStoredToken();
 
         if (!token) {
-          set({ user: null, token: null, isAuthenticated: false, isAuthLoading: false });
+          set({ user: null, token: null, isAuthenticated: false, isAuthLoading: false, hasRestoredSession: true });
           return;
         }
 
-        if (token.startsWith(`${DEMO_TOKEN_PREFIX}:`)) {
+        if (DEMO_AUTH_ENABLED && token.startsWith(`${DEMO_TOKEN_PREFIX}:`)) {
           const email = token.slice(`${DEMO_TOKEN_PREFIX}:`.length);
           const demoAccount = getDemoAccount({ email });
 
@@ -205,6 +210,7 @@ export const useAuthStore = create(
               token,
               isAuthenticated: true,
               isAuthLoading: false,
+              hasRestoredSession: true,
             });
             return;
           }
@@ -219,6 +225,7 @@ export const useAuthStore = create(
             token,
             isAuthenticated: true,
             isAuthLoading: false,
+            hasRestoredSession: true,
           });
         } catch (error) {
           clearStoredToken();
@@ -227,12 +234,13 @@ export const useAuthStore = create(
             token: null,
             isAuthenticated: false,
             isAuthLoading: false,
+            hasRestoredSession: true,
           });
         }
       },
       logout: () => {
         clearStoredToken();
-        set({ user: null, token: null, isAuthenticated: false, isAuthLoading: false });
+        set({ user: null, token: null, isAuthenticated: false, isAuthLoading: false, hasRestoredSession: true });
       },
     }),
     {
@@ -241,6 +249,7 @@ export const useAuthStore = create(
         user: state.user,
         isAuthenticated: state.isAuthenticated,
         token: state.token,
+        hasRestoredSession: state.hasRestoredSession,
       }),
     }
   )
