@@ -159,6 +159,27 @@ export const usePeopleStore = create(
 
         return created;
       },
+      importEmployees: async (file) => {
+        const result = await employeeService.importEmployees(file);
+
+        if (result.created?.length) {
+          set((state) => {
+            const existingIds = new Set(state.employees.map((employee) => String(employee.id)));
+            const nextEmployees = [
+              ...result.created.filter((employee) => !existingIds.has(String(employee.id))),
+              ...state.employees,
+            ];
+            return {
+              employees: nextEmployees,
+              error: null,
+            };
+          });
+
+          await get().fetchEmployees();
+        }
+
+        return result;
+      },
       updateEmployee: async (employeeId, updates) => {
         const backendUpdates = {};
 

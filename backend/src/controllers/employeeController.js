@@ -1,5 +1,6 @@
 const employeeService = require("../services/employeeService");
 const employeeDocumentService = require("../services/employeeDocumentService");
+const employeeImportService = require("../services/employeeImportService");
 const { sendError, sendSuccess } = require("../utils/apiResponse");
 const { validateAuthInput, validateEmployeeProfileInput, validateEmployeeUpdateInput } = require("../utils/validation");
 
@@ -138,6 +139,29 @@ const updateEmployee = async (req, res, next) => {
   }
 };
 
+const downloadImportTemplate = async (req, res, next) => {
+  try {
+    const file = await employeeImportService.buildTemplateWorkbook({ format: req.query.format });
+    res.setHeader("Content-Type", file.contentType);
+    res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
+    return res.send(file.buffer);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const importEmployees = async (req, res, next) => {
+  try {
+    const result = await employeeImportService.importEmployees({ file: req.file });
+    const statusCode = result.errors.length ? 422 : 201;
+    const message = result.errors.length ? "Employee import validation failed" : "Employees imported successfully";
+    return sendSuccess(res, statusCode, message, result);
+  } catch (error) {
+    if (error.statusCode) return sendError(res, error.statusCode, error.message);
+    return next(error);
+  }
+};
+
 const getEmployeeDocuments = async (req, res, next) => {
   try {
     const employeeId = parseEmployeeId(req.params.id);
@@ -198,7 +222,9 @@ module.exports = {
   getEmployees,
   getEmployeeById,
   createEmployee,
+  downloadImportTemplate,
   updateEmployee,
+  importEmployees,
   getEmployeeDocuments,
   uploadEmployeeDocument,
   downloadEmployeeDocument,

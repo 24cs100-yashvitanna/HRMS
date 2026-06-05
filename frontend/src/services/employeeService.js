@@ -1,5 +1,5 @@
 import { apiClient } from "@/services/apiClient";
-import { getApiItem, getApiList } from "@/services/apiResponse";
+import { getApiData, getApiItem, getApiList } from "@/services/apiResponse";
 import { CURRENT_USER, DEPARTMENTS, DESIGNATIONS, EMPLOYEES, ROLES } from "@/mock-data";
 
 const getFallbackEmployee = (index = 0) => EMPLOYEES[index % EMPLOYEES.length] || {};
@@ -95,6 +95,28 @@ export const employeeService = {
   fetchEmployees: async () => {
     const response = await apiClient.get("/employees");
     return getApiList(response, "employees").map((employee, index) => mapBackendEmployee(employee, getFallbackEmployee(index)));
+  },
+  downloadImportTemplate: async (format = "xlsx") => {
+    const response = await apiClient.get(`/employees/import/template?format=${encodeURIComponent(format)}`, {
+      responseType: "blob",
+    });
+    return response.data;
+  },
+  importEmployees: async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await apiClient.post("/employees/import", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      validateStatus: (status) => status < 500,
+    });
+    const data = getApiData(response);
+    return {
+      ...data,
+      created: Array.isArray(data.created)
+        ? data.created.map((employee, index) => mapBackendEmployee(employee, getFallbackEmployee(index)))
+        : [],
+      errors: Array.isArray(data.errors) ? data.errors : [],
+    };
   },
   fetchEmployeeById: async (id) => {
     const response = await apiClient.get(`/employees/${id}`);

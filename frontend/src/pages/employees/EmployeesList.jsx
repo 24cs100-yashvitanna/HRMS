@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Plus, LayoutGrid, List, Download, MoreHorizontal, RefreshCw } from "lucide-react";
+import { AlertCircle, Plus, LayoutGrid, List, Download, MoreHorizontal, RefreshCw, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -13,6 +13,10 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { DataTableShell } from "@/components/data/DataTableShell";
@@ -54,11 +58,16 @@ export default function EmployeesList() {
   const error = usePeopleStore((s) => s.error);
   const fetchEmployees = usePeopleStore((s) => s.fetchEmployees);
   const updateEmployee = usePeopleStore((s) => s.updateEmployee);
+  const importEmployees = usePeopleStore((s) => s.importEmployees);
   const [view, setView] = useState("table");
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("all");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importFile, setImportFile] = useState(null);
+  const [importResult, setImportResult] = useState(null);
+  const [isImporting, setIsImporting] = useState(false);
   const pageSize = 10;
 
   useEffect(() => {
@@ -119,6 +128,51 @@ export default function EmployeesList() {
     toast.success("Employees exported", { description: `${filtered.length} row${filtered.length === 1 ? "" : "s"} downloaded.` });
   };
 
+  const downloadTemplate = async (format = "xlsx") => {
+    try {
+      const blob = await employeeService.downloadImportTemplate(format);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `employee-import-template.${format === "csv" ? "csv" : "xlsx"}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Template downloaded");
+    } catch (error) {
+      toast.error("Unable to download template", { description: getApiErrorMessage(error) });
+    }
+  };
+
+  const openImport = () => {
+    setImportFile(null);
+    setImportResult(null);
+    setImportOpen(true);
+  };
+
+  const runImport = async () => {
+    if (!importFile) {
+      toast.error("Choose a CSV or XLSX file first.");
+      return;
+    }
+
+    setIsImporting(true);
+    try {
+      const result = await importEmployees(importFile);
+      setImportResult(result);
+      if (result.errors?.length) {
+        toast.error("Import validation failed", { description: `${result.errors.length} row-level issue${result.errors.length === 1 ? "" : "s"} found.` });
+      } else {
+        toast.success("Employees imported", { description: `${result.summary?.created || 0} employee${result.summary?.created === 1 ? "" : "s"} created.` });
+      }
+    } catch (error) {
+      toast.error("Unable to import employees", { description: getApiErrorMessage(error) });
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   const deactivateEmployee = async (employee) => {
     if (!window.confirm(`Deactivate "${employee.name}"?`)) return;
     try {
@@ -136,12 +190,81 @@ export default function EmployeesList() {
         title="Employee directory"
         description={isLoading ? "Loading employees from backend..." : error ? "Showing saved employee data. Backend sync is unavailable." : "Search, filter and manage your team in one place."}
         actions={
-          <div className="flex w-full sm:w-auto items-center gap-2">
+          <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
             <Button variant="outline" className="flex-1 sm:flex-none" onClick={exportEmployees} data-testid="employees-export-btn"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="flex-1 sm:flex-none" data-testid="employees-template-btn"><Download className="h-4 w-4 mr-1.5" /> Download Template</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => downloadTemplate("xlsx")}>Excel template (.xlsx)</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => downloadTemplate("csv")}>CSV template (.csv)</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="outline" className="flex-1 sm:flex-none" onClick={openImport} data-testid="employees-bulk-import-btn"><Upload className="h-4 w-4 mr-1.5" /> Bulk Import</Button>
             <Button onClick={() => navigate("/employees/new")} className="flex-1 sm:flex-none" data-testid="employees-add-btn"><Plus className="h-4 w-4 mr-1.5" /> Add Employee</Button>
           </div>
         }
       />
+
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-display">Bulk import employees</DialogTitle>
+            <DialogDescription>
+              Upload the employee template as CSV or Excel. Rows are validated before employees are created.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+              Required fields: name or firstName/lastName, email, password, phone, department, designation, role, employmentType, location, joiningDate, salary, and optional reportingManagerId or reportingManagerEmail.
+            </div>
+            <Input
+              type="file"
+              accept=".csv,.xlsx"
+              onChange={(event) => {
+                setImportFile(event.target.files?.[0] || null);
+                setImportResult(null);
+              }}
+              data-testid="employees-import-file"
+            />
+            {importResult?.summary && (
+              <div className="rounded-xl border border-border p-4 text-sm" data-testid="employees-import-summary">
+                <div className="font-medium">Rows: {importResult.summary.totalRows} · Created: {importResult.summary.created} · Errors: {importResult.summary.errors}</div>
+                {!!importResult.summary.managerLinks && <div className="text-xs text-muted-foreground mt-1">Manager links created: {importResult.summary.managerLinks}</div>}
+              </div>
+            )}
+            {!!importResult?.errors?.length && (
+              <div className="max-h-56 overflow-auto rounded-xl border border-destructive/20 bg-destructive/5" data-testid="employees-import-errors">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-20">Row</TableHead>
+                      <TableHead className="w-40">Field</TableHead>
+                      <TableHead>Issue</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {importResult.errors.map((item, index) => (
+                      <TableRow key={`${item.row}-${item.field}-${index}`}>
+                        <TableCell className="font-mono text-xs">{item.row}</TableCell>
+                        <TableCell className="font-mono text-xs">{item.field}</TableCell>
+                        <TableCell className="text-sm">{item.message}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setImportOpen(false)} disabled={isImporting}>Close</Button>
+            <Button onClick={runImport} disabled={isImporting} data-testid="employees-import-submit">
+              <Upload className="h-4 w-4 mr-1.5" /> {isImporting ? "Importing..." : "Import Employees"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <FilterBar className="sm:p-4">
         <SearchField
