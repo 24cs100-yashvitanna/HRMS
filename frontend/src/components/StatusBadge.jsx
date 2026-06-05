@@ -18,6 +18,8 @@ const styles = {
   Closed: "bg-muted text-muted-foreground border-border",
   "On Track": "bg-success/10 text-success border-success/20",
   "At Risk": "bg-warning/10 text-warning border-warning/20",
+  "Not Started": "bg-muted text-muted-foreground border-border",
+  "In Progress": "bg-warning/10 text-warning border-warning/20",
   Completed: "bg-info/10 text-info border-info/20",
   Outstanding: "bg-accent/10 text-accent border-accent/20",
   Exceeds: "bg-success/10 text-success border-success/20",

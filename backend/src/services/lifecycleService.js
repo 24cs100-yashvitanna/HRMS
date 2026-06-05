@@ -6,8 +6,25 @@ const { storageRoot: documentStorageRoot } = require("../middleware/documentUplo
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const VALID_TYPES = new Set(["onboarding", "offboarding"]);
 const PEOPLE_ROLES = new Set(["admin", "hr"]);
-const VALID_ASSIGNEE_TYPES = new Set(["Employee", "Manager", "Role", "Department", "HR", "Admin", "IT", "Finance"]);
-const VALID_TASK_STATUSES = new Set(["Pending", "In Progress", "In Review", "Completed", "Approved"]);
+const CHECKLIST_STATUSES = new Set(["Not Started", "In Progress", "Completed"]);
+const DEFAULT_CHECKLIST_NAMES = {
+  onboarding: "Default Onboarding Checklist",
+  offboarding: "Default Offboarding Checklist",
+};
+const DEFAULT_CHECKLIST_ITEMS = {
+  onboarding: [
+    { title: "Complete employee profile", required: true, requiresDocument: false, sortOrder: 10 },
+    { title: "Upload identity document", required: true, requiresDocument: true, sortOrder: 20 },
+    { title: "Review company policies", required: true, requiresDocument: false, sortOrder: 30 },
+    { title: "Confirm bank and payroll details", required: true, requiresDocument: false, sortOrder: 40 },
+  ],
+  offboarding: [
+    { title: "Confirm final working day", required: true, requiresDocument: false, sortOrder: 10 },
+    { title: "Return company assets", required: true, requiresDocument: false, sortOrder: 20 },
+    { title: "Upload exit clearance document", required: false, requiresDocument: true, sortOrder: 30 },
+    { title: "Complete exit feedback", required: false, requiresDocument: false, sortOrder: 40 },
+  ],
+};
 
 const isPeopleRole = (role) => PEOPLE_ROLES.has(String(role || "").toLowerCase());
 const normalizeType = (type = "onboarding") => String(type || "onboarding").toLowerCase();
@@ -42,7 +59,6 @@ const processInclude = {
   tasks: {
     include: {
       taskTemplate: true,
-      approvedBy: { select: { id: true, name: true } },
     },
     orderBy: [{ taskTemplate: { sortOrder: "asc" } }, { id: "asc" }],
   },
@@ -69,7 +85,6 @@ const getVisibleEmployeeIds = async (actor) => {
 const statusFor = ({ completed, total }) => {
   if (!total || completed === 0) return "Not Started";
   if (completed >= total) return "Completed";
-  if (completed / total >= 0.8) return "Almost Done";
   return "In Progress";
 };
 
@@ -77,13 +92,8 @@ const mapTemplateTask = (task) => ({
   id: task.id,
   title: task.title,
   description: task.description || "",
-  assigneeType: task.assigneeType,
-  assigneeRole: task.assigneeRole,
-  assigneeDepartment: task.assigneeDepartment,
-  owner: task.assigneeType,
   required: task.required,
   requiresDocument: task.requiresDocument,
-  requiresApproval: task.requiresApproval,
   dueDays: task.dueDays,
   sortOrder: task.sortOrder,
   isActive: task.isActive,
@@ -106,19 +116,12 @@ const mapTask = (task) => ({
   title: task.title,
   label: task.title,
   description: task.description || "",
-  assigneeType: task.assigneeType,
-  assigneeRole: task.assigneeRole,
-  assigneeDepartment: task.assigneeDepartment,
-  owner: task.assigneeType,
   required: task.required,
   requiresDocument: task.requiresDocument,
-  requiresApproval: task.requiresApproval,
   dueDate: task.dueDate?.toISOString?.() || null,
   status: task.status,
-  completed: ["Completed", "Approved"].includes(task.status),
+  completed: task.status === "Completed",
   completedAt: task.completedAt?.toISOString?.() || null,
-  approvedAt: task.approvedAt?.toISOString?.() || null,
-  approvedByName: task.approvedBy?.name || null,
   documentName: task.documentName || "",
   documentUrl: task.documentUrl || "",
   note: task.note || "",
@@ -127,12 +130,12 @@ const mapTask = (task) => ({
 const mapProcess = (process) => {
   const tasks = process.tasks || [];
   const total = tasks.length;
-  const completed = tasks.filter((task) => ["Completed", "Approved"].includes(task.status)).length;
+  const completed = tasks.filter((task) => task.status === "Completed").length;
   const requiredTasks = tasks.filter((task) => task.required);
-  const requiredCompleted = requiredTasks.filter((task) => ["Completed", "Approved"].includes(task.status)).length;
-  const documentTasks = tasks.filter((task) => task.requiresDocument);
-  const docsVerified = documentTasks.length ? documentTasks.every((task) => task.documentName && ["Completed", "Approved"].includes(task.status)) : true;
-  const derivedStatus = process.status === "Completed" ? "Completed" : statusFor({ completed: requiredCompleted, total: requiredTasks.length || total });
+  const requiredCompleted = requiredTasks.filter((task) => task.status === "Completed").length;
+  const requiredDocumentTasks = tasks.filter((task) => task.required && task.requiresDocument);
+  const docsVerified = requiredDocumentTasks.length ? requiredDocumentTasks.every((task) => task.documentName) : true;
+  const derivedStatus = statusFor({ completed: requiredCompleted, total: requiredTasks.length || total });
 
   return {
     id: process.id,
@@ -163,147 +166,15 @@ const mapProcess = (process) => {
 
 const buildSummary = (processes) => ({
   total: processes.length,
-  inProgress: processes.filter((item) => item.status === "In Progress" || item.status === "Almost Done").length,
+  inProgress: processes.filter((item) => item.status === "In Progress").length,
   completed: processes.filter((item) => item.status === "Completed").length,
   docsPending: processes.filter((item) => !item.docsVerified).length,
   overdue: processes.filter((item) => item.tasks.some((task) => task.dueDate && new Date(task.dueDate) < new Date() && !task.completed)).length,
 });
 
-const getTemplates = async ({ type, includeInactive = false } = {}) => {
-  const where = {
-    ...(type ? { type: assertType(type) } : {}),
-    ...(includeInactive ? {} : { isActive: true }),
-  };
-  const templates = await prisma.lifecycleTemplate.findMany({
-    where,
-    include: {
-      tasks: {
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-      },
-    },
-    orderBy: [{ type: "asc" }, { isDefault: "desc" }, { name: "asc" }],
-  });
-  return templates.map(mapTemplate);
-};
-
-const createTemplate = async ({ actor, input }) => {
-  if (!isPeopleRole(actor.role)) {
-    const error = new Error("Only Admin and HR can manage lifecycle templates");
-    error.statusCode = 403;
-    throw error;
-  }
-
-  const type = assertType(input.type);
-  const name = String(input.name || "").trim();
-  if (!name) {
-    const error = new Error("Template name is required");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const template = await prisma.lifecycleTemplate.create({
-    data: {
-      name,
-      type,
-      description: input.description ? String(input.description).trim() : null,
-      isDefault: Boolean(input.isDefault),
-    },
-    include: { tasks: true },
-  });
-  return mapTemplate(template);
-};
-
-const updateTemplate = async ({ actor, templateId, input }) => {
-  if (!isPeopleRole(actor.role)) {
-    const error = new Error("Only Admin and HR can manage lifecycle templates");
-    error.statusCode = 403;
-    throw error;
-  }
-
-  const data = {};
-  if (input.name !== undefined) {
-    data.name = String(input.name).trim();
-    if (!data.name) {
-      const error = new Error("Template name is required");
-      error.statusCode = 400;
-      throw error;
-    }
-  }
-  if (input.description !== undefined) data.description = input.description ? String(input.description).trim() : null;
-  if (input.isActive !== undefined) data.isActive = Boolean(input.isActive);
-  if (input.isDefault !== undefined) data.isDefault = Boolean(input.isDefault);
-
-  const template = await prisma.lifecycleTemplate.update({
-    where: { id: templateId },
-    data,
-    include: { tasks: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } },
-  });
-  return mapTemplate(template);
-};
-
-const addTemplateTask = async ({ actor, templateId, input }) => {
-  if (!isPeopleRole(actor.role)) {
-    const error = new Error("Only Admin and HR can manage lifecycle templates");
-    error.statusCode = 403;
-    throw error;
-  }
-
-  const title = String(input.title || "").trim();
-  if (!title) {
-    const error = new Error("Task title is required");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const template = await prisma.lifecycleTemplate.findUnique({ where: { id: templateId } });
-  if (!template || !template.isActive) {
-    const error = new Error("Lifecycle template not found");
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const assigneeType = input.assigneeType || "Employee";
-  if (!VALID_ASSIGNEE_TYPES.has(assigneeType)) {
-    const error = new Error("Invalid lifecycle task assignee");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const dueDays = input.dueDays === undefined || input.dueDays === null || input.dueDays === "" ? null : Number(input.dueDays);
-  if (dueDays !== null && (!Number.isInteger(dueDays) || dueDays < 0)) {
-    const error = new Error("Due days must be a whole number greater than or equal to zero");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const sortOrder = input.sortOrder === undefined ? 0 : Number(input.sortOrder);
-  if (!Number.isInteger(sortOrder) || sortOrder < 0) {
-    const error = new Error("Task sort order must be a whole number greater than or equal to zero");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const task = await prisma.lifecycleTaskTemplate.create({
-    data: {
-      templateId,
-      title,
-      description: input.description ? String(input.description).trim() : null,
-      assigneeType,
-      assigneeRole: input.assigneeRole || null,
-      assigneeDepartment: input.assigneeDepartment || null,
-      required: input.required !== undefined ? Boolean(input.required) : true,
-      requiresDocument: Boolean(input.requiresDocument),
-      requiresApproval: Boolean(input.requiresApproval),
-      dueDays,
-      sortOrder,
-    },
-  });
-  return mapTemplateTask(task);
-};
-
 const getDefaultTemplate = async (type) => {
-  const template = await prisma.lifecycleTemplate.findFirst({
-    where: { type, isActive: true },
+  let template = await prisma.lifecycleTemplate.findFirst({
+    where: { type, isActive: true, isDefault: true },
     include: {
       tasks: {
         where: { isActive: true },
@@ -313,6 +184,28 @@ const getDefaultTemplate = async (type) => {
     orderBy: [{ isDefault: "desc" }, { id: "asc" }],
   });
   if (!template) {
+    template = await prisma.lifecycleTemplate.create({
+      data: {
+        name: DEFAULT_CHECKLIST_NAMES[type],
+        type,
+        isDefault: true,
+        tasks: {
+          create: DEFAULT_CHECKLIST_ITEMS[type].map((task) => ({
+            ...task,
+            assigneeType: "Employee",
+            requiresApproval: false,
+          })),
+        },
+      },
+      include: {
+        tasks: {
+          where: { isActive: true },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        },
+      },
+    });
+  }
+  if (!template) {
     const error = new Error(`No active ${type} template exists`);
     error.statusCode = 400;
     throw error;
@@ -320,15 +213,142 @@ const getDefaultTemplate = async (type) => {
   return template;
 };
 
-const ensureProcessForEmployee = async ({ employeeId, type, actor }) => {
-  const existing = await prisma.lifecycleProcess.findFirst({
-    where: { employeeId, type, status: { not: "Cancelled" } },
-    include: processInclude,
-    orderBy: [{ createdAt: "desc" }],
-  });
-  if (existing) return existing;
+const getDefaultChecklist = async ({ actor, type }) => {
+  if (!isPeopleRole(actor.role)) {
+    const error = new Error("Only Admin and HR can manage lifecycle checklists");
+    error.statusCode = 403;
+    throw error;
+  }
 
-  return assignProcess({ actor, employeeId, type });
+  const checklistType = assertType(type);
+  const checklist = await getDefaultTemplate(checklistType);
+  if (!checklist.isDefault || checklist.name !== DEFAULT_CHECKLIST_NAMES[checklistType]) {
+    await prisma.lifecycleTemplate.updateMany({
+      where: { type: checklistType, isDefault: true, id: { not: checklist.id } },
+      data: { isDefault: false },
+    });
+    await prisma.lifecycleTemplate.update({
+      where: { id: checklist.id },
+      data: {
+        name: DEFAULT_CHECKLIST_NAMES[checklistType],
+        isDefault: true,
+      },
+    });
+    checklist.name = DEFAULT_CHECKLIST_NAMES[checklistType];
+    checklist.isDefault = true;
+  }
+  return mapTemplate(checklist);
+};
+
+const addDefaultChecklistItem = async ({ actor, type, input }) => {
+  const checklist = await getDefaultChecklist({ actor, type });
+  const title = String(input.title || "").trim();
+  if (!title) {
+    const error = new Error("Checklist item title is required");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const sortOrder = input.sortOrder === undefined ? 0 : Number(input.sortOrder);
+  if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+    const error = new Error("Checklist item order must be a whole number greater than or equal to zero");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const task = await prisma.lifecycleTaskTemplate.create({
+    data: {
+      templateId: checklist.id,
+      title,
+      description: input.description ? String(input.description).trim() : null,
+      assigneeType: "Employee",
+      assigneeRole: null,
+      assigneeDepartment: null,
+      required: input.required !== undefined ? Boolean(input.required) : true,
+      requiresDocument: Boolean(input.requiresDocument),
+      requiresApproval: false,
+      dueDays: null,
+      sortOrder,
+    },
+  });
+  return mapTemplateTask(task);
+};
+
+const updateDefaultChecklistItem = async ({ actor, type, itemId, input }) => {
+  if (!isPeopleRole(actor.role)) {
+    const error = new Error("Only Admin and HR can manage lifecycle checklists");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  assertType(type);
+  const task = await prisma.lifecycleTaskTemplate.findUnique({
+    where: { id: itemId },
+    include: { template: true },
+  });
+  if (!task || task.template.type !== normalizeType(type) || !task.template.isActive) {
+    const error = new Error("Checklist item not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const data = {
+    assigneeType: "Employee",
+    assigneeRole: null,
+    assigneeDepartment: null,
+    requiresApproval: false,
+    dueDays: null,
+  };
+  if (input.title !== undefined) {
+    data.title = String(input.title || "").trim();
+    if (!data.title) {
+      const error = new Error("Checklist item title is required");
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+  if (input.description !== undefined) data.description = input.description ? String(input.description).trim() : null;
+  if (input.required !== undefined) data.required = Boolean(input.required);
+  if (input.requiresDocument !== undefined) data.requiresDocument = Boolean(input.requiresDocument);
+  if (input.sortOrder !== undefined) {
+    data.sortOrder = Number(input.sortOrder);
+    if (!Number.isInteger(data.sortOrder) || data.sortOrder < 0) {
+      const error = new Error("Checklist item order must be a whole number greater than or equal to zero");
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
+  const updated = await prisma.lifecycleTaskTemplate.update({
+    where: { id: itemId },
+    data,
+  });
+  return mapTemplateTask(updated);
+};
+
+const deleteDefaultChecklistItem = async ({ actor, type, itemId }) => {
+  if (!isPeopleRole(actor.role)) {
+    const error = new Error("Only Admin and HR can manage lifecycle checklists");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  assertType(type);
+  const task = await prisma.lifecycleTaskTemplate.findUnique({
+    where: { id: itemId },
+    include: { template: true },
+  });
+  if (!task || task.template.type !== normalizeType(type) || !task.template.isActive) {
+    const error = new Error("Checklist item not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  await prisma.lifecycleTaskTemplate.update({
+    where: { id: itemId },
+    data: { isActive: false },
+  });
+  return { id: itemId };
 };
 
 const assignProcess = async ({ actor, employeeId, type, templateId, startDate, targetDate }) => {
@@ -358,18 +378,13 @@ const assignProcess = async ({ actor, employeeId, type, templateId, startDate, t
   }
 
   const normalizedTemplateId = templateId === undefined || templateId === null || templateId === "" ? undefined : Number(templateId);
-  if (normalizedTemplateId !== undefined && (!Number.isInteger(normalizedTemplateId) || normalizedTemplateId <= 0)) {
-    const error = new Error("Valid lifecycle template id is required");
+  if (normalizedTemplateId !== undefined) {
+    const error = new Error("Custom lifecycle templates are no longer supported. Start the default checklist instead.");
     error.statusCode = 400;
     throw error;
   }
 
-  const template = normalizedTemplateId
-    ? await prisma.lifecycleTemplate.findUnique({
-        where: { id: normalizedTemplateId },
-        include: { tasks: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } },
-      })
-    : await getDefaultTemplate(processType);
+  const template = await getDefaultTemplate(processType);
 
   if (!template || template.type !== processType || !template.isActive) {
     const error = new Error("Lifecycle template not found for this type");
@@ -400,6 +415,7 @@ const assignProcess = async ({ actor, employeeId, type, templateId, startDate, t
       employeeId,
       templateId: template.id,
       type: processType,
+      status: "Not Started",
       startDate: startedAt,
       targetDate: targetAt,
       createdById: actor.id,
@@ -408,12 +424,13 @@ const assignProcess = async ({ actor, employeeId, type, templateId, startDate, t
           taskTemplateId: task.id,
           title: task.title,
           description: task.description,
-          assigneeType: task.assigneeType,
-          assigneeRole: task.assigneeRole,
-          assigneeDepartment: task.assigneeDepartment,
+          assigneeType: "Employee",
+          assigneeRole: null,
+          assigneeDepartment: null,
           required: task.required,
           requiresDocument: task.requiresDocument,
-          requiresApproval: task.requiresApproval,
+          requiresApproval: false,
+          status: "Not Started",
           dueDate: task.dueDays === null || task.dueDays === undefined ? null : new Date(startedAt.getTime() + Number(task.dueDays) * MS_PER_DAY),
         })),
       },
@@ -423,13 +440,9 @@ const assignProcess = async ({ actor, employeeId, type, templateId, startDate, t
   return process;
 };
 
-const getLifecycle = async ({ actor, type = "onboarding", ensureSelf = true }) => {
+const getLifecycle = async ({ actor, type = "onboarding" }) => {
   const lifecycleType = assertType(type);
   const visibleIds = await getVisibleEmployeeIds(actor);
-
-  if (ensureSelf && lifecycleType === "onboarding") {
-    await Promise.all(visibleIds.map((employeeId) => ensureProcessForEmployee({ employeeId, type: lifecycleType, actor: isPeopleRole(actor.role) ? actor : { ...actor, role: "hr" } })));
-  }
 
   const processes = await prisma.lifecycleProcess.findMany({
     where: {
@@ -456,18 +469,15 @@ const getLifecycle = async ({ actor, type = "onboarding", ensureSelf = true }) =
 
 const canUpdateTask = ({ actor, process, task }) => {
   if (isPeopleRole(actor.role)) return true;
-  if (process.employeeId === actor.id) return task.assigneeType === "Employee";
-  if (task.requiresApproval && task.status === "In Review") return true;
-  if (task.assigneeType === "Manager") return true;
+  if (process.employeeId === actor.id) return true;
   return false;
 };
 
-const updateTask = async ({ actor, taskId, completed, status, documentName, documentUrl, note, approve }) => {
+const updateTask = async ({ actor, taskId, completed, status, documentName, documentUrl, note }) => {
   const task = await prisma.lifecycleTask.findUnique({
     where: { id: taskId },
     include: {
       process: { include: { employee: { select: employeeSelect } } },
-      approvedBy: { select: { id: true, name: true } },
       taskTemplate: true,
     },
   });
@@ -490,39 +500,24 @@ const updateTask = async ({ actor, taskId, completed, status, documentName, docu
   if (documentName !== undefined) data.documentName = nextDocumentName;
   if (documentUrl !== undefined) data.documentUrl = documentUrl ? String(documentUrl).trim() : null;
   if (note !== undefined) data.note = String(note || "").trim();
-  if (approve !== undefined && task.requiresApproval) {
-    if (approve && task.requiresDocument && !nextDocumentName) {
-      const error = new Error("Required document must be uploaded before approval");
-      error.statusCode = 400;
+  if (status !== undefined) {
+    if (!isPeopleRole(actor.role)) {
+      const error = new Error("Employees can only mark checklist items complete or incomplete");
+      error.statusCode = 403;
       throw error;
     }
-    data.status = approve ? "Approved" : "In Review";
-    data.approvedAt = approve ? new Date() : null;
-    data.approvedById = approve ? actor.id : null;
-    data.completedAt = approve ? new Date() : task.completedAt;
-  } else if (status) {
     data.status = String(status);
-    if (!VALID_TASK_STATUSES.has(data.status)) {
-      const error = new Error("Invalid lifecycle task status");
+    if (!CHECKLIST_STATUSES.has(data.status)) {
+      const error = new Error("Checklist status must be Not Started, In Progress, or Completed");
       error.statusCode = 400;
       throw error;
     }
-    if (["Completed", "Approved", "In Review"].includes(data.status) && task.requiresDocument && !nextDocumentName) {
-      const error = new Error("Required document must be uploaded before completing this task");
-      error.statusCode = 400;
-      throw error;
-    }
-    data.completedAt = ["Completed", "Approved"].includes(data.status) ? new Date() : null;
+    data.completedAt = data.status === "Completed" ? new Date() : null;
   } else if (completed !== undefined) {
-    if (completed && task.requiresDocument && !nextDocumentName) {
-      const error = new Error("Required document must be uploaded before completing this task");
-      error.statusCode = 400;
-      throw error;
-    }
-    data.status = completed ? (task.requiresApproval ? "In Review" : "Completed") : "Pending";
+    data.status = completed ? "Completed" : "Not Started";
     data.completedAt = completed ? new Date() : null;
-    data.approvedAt = completed ? task.approvedAt : null;
-    data.approvedById = completed ? task.approvedById : null;
+    data.approvedAt = null;
+    data.approvedById = null;
   }
 
   const updated = await prisma.lifecycleTask.update({
@@ -530,7 +525,6 @@ const updateTask = async ({ actor, taskId, completed, status, documentName, docu
     data,
     include: {
       taskTemplate: true,
-      approvedBy: { select: { id: true, name: true } },
     },
   });
 
@@ -592,8 +586,8 @@ const refreshProcessStatus = async (processId) => {
 
   const required = process.tasks.filter((task) => task.required);
   const completionScope = required.length ? required : process.tasks;
-  const requiredDone = completionScope.length ? completionScope.every((task) => ["Completed", "Approved"].includes(task.status)) : false;
-  const anyStarted = process.tasks.some((task) => ["In Progress", "In Review", "Completed", "Approved"].includes(task.status));
+  const requiredDone = completionScope.length ? completionScope.every((task) => task.status === "Completed") : false;
+  const anyStarted = process.tasks.some((task) => task.status === "In Progress" || task.status === "Completed");
   const status = requiredDone ? "Completed" : anyStarted ? "In Progress" : "Not Started";
   return prisma.lifecycleProcess.update({
     where: { id: processId },
@@ -606,12 +600,12 @@ const refreshProcessStatus = async (processId) => {
 
 module.exports = {
   assignProcess,
-  createTemplate,
+  addDefaultChecklistItem,
+  deleteDefaultChecklistItem,
+  getDefaultChecklist,
   getLifecycle,
-  getTemplates,
   getTaskDocumentFile,
   uploadTaskDocument,
   updateTask,
-  updateTemplate,
-  addTemplateTask,
+  updateDefaultChecklistItem,
 };

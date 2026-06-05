@@ -1,26 +1,26 @@
 import { apiClient } from "@/services/apiClient";
-import { getApiItem, getApiList } from "@/services/apiResponse";
+import { getApiItem } from "@/services/apiResponse";
 
 export const lifecycleService = {
   fetchLifecycle: async (type = "onboarding") => {
     const response = await apiClient.get("/lifecycle", { params: { type } });
     return getApiItem(response, "lifecycle");
   },
-  fetchTemplates: async (type = "onboarding") => {
-    const response = await apiClient.get("/lifecycle/templates", { params: { type } });
-    return getApiList(response, "templates");
+  fetchDefaultChecklist: async (type = "onboarding") => {
+    const response = await apiClient.get("/lifecycle/default-checklist", { params: { type } });
+    return getApiItem(response, "checklist");
   },
-  createTemplate: async (input) => {
-    const response = await apiClient.post("/lifecycle/templates", input);
-    return getApiItem(response, "template");
+  addDefaultChecklistItem: async (input) => {
+    const response = await apiClient.post("/lifecycle/default-checklist/items", input);
+    return getApiItem(response, "item");
   },
-  updateTemplate: async (id, input) => {
-    const response = await apiClient.patch(`/lifecycle/templates/${id}`, input);
-    return getApiItem(response, "template");
+  updateDefaultChecklistItem: async (id, input) => {
+    const response = await apiClient.patch(`/lifecycle/default-checklist/items/${id}`, input);
+    return getApiItem(response, "item");
   },
-  addTemplateTask: async (templateId, input) => {
-    const response = await apiClient.post(`/lifecycle/templates/${templateId}/tasks`, input);
-    return getApiItem(response, "task");
+  deleteDefaultChecklistItem: async (id, type = "onboarding") => {
+    const response = await apiClient.delete(`/lifecycle/default-checklist/items/${id}`, { params: { type } });
+    return getApiItem(response, "item");
   },
   assignProcess: async (input) => {
     const response = await apiClient.post("/lifecycle/processes", input);

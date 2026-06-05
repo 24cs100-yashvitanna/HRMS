@@ -52,7 +52,7 @@ function buildNav(user, employees) {
       label: "Insights",
       items: [
         { to: "/reports", label: "Reports", icon: BarChart3 },
-        ...(role === "admin" ? [{ to: "/settings", label: "Settings", icon: SettingsIcon }] : []),
+        { to: "/settings", label: "Settings", icon: SettingsIcon },
       ],
     });
     if (showTeamSection) {

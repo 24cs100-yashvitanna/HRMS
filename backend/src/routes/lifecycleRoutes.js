@@ -9,10 +9,10 @@ const router = express.Router();
 router.use(protect);
 
 router.get("/", lifecycleController.getLifecycle);
-router.get("/templates", lifecycleController.getTemplates);
-router.post("/templates", lifecycleController.createTemplate);
-router.patch("/templates/:id", lifecycleController.updateTemplate);
-router.post("/templates/:id/tasks", lifecycleController.addTemplateTask);
+router.get("/default-checklist", lifecycleController.getDefaultChecklist);
+router.post("/default-checklist/items", lifecycleController.addDefaultChecklistItem);
+router.patch("/default-checklist/items/:id", lifecycleController.updateDefaultChecklistItem);
+router.delete("/default-checklist/items/:id", lifecycleController.deleteDefaultChecklistItem);
 router.post("/processes", lifecycleController.assignProcess);
 router.patch("/tasks/:id", lifecycleController.updateTask);
 router.post("/tasks/:id/document", uploadSingleEmployeeDocument, lifecycleController.uploadTaskDocument);

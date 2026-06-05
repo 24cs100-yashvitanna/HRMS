@@ -119,7 +119,7 @@ export default function App() {
 						<Route path="/payroll/:id" element={<Payslip />} />
 						<Route path="/performance" element={<PerformanceRoute><Performance /></PerformanceRoute>} />
 						<Route path="/reports" element={<Reports />} />
-						<Route path="/settings" element={<RoleRoute allow={["admin"]}><Settings /></RoleRoute>} />
+						<Route path="/settings" element={<RoleRoute allow={["admin", "hr"]}><Settings /></RoleRoute>} />
 						<Route path="/policies" element={<Policies />} />
 						<Route path="/announcements" element={<Announcements />} />
 						<Route path="/onboarding" element={<Onboarding />} />

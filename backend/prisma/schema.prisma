@@ -264,12 +264,17 @@ model LifecycleTaskTemplate {
   templateId         Int
   title              String
   description        String?
+  /// Deprecated workflow-era field. Default checklist items are employee-owned.
   assigneeType       String   @default("Employee")
+  /// Deprecated workflow-era field. Role routing is no longer used.
   assigneeRole       String?
+  /// Deprecated workflow-era field. Department routing is no longer used.
   assigneeDepartment String?
   required           Boolean  @default(true)
   requiresDocument   Boolean  @default(false)
+  /// Deprecated workflow-era field. Checklist approvals are no longer used.
   requiresApproval   Boolean  @default(false)
+  /// Deprecated workflow-era field. Checklist due offsets are no longer used.
   dueDays            Int?
   sortOrder          Int      @default(0)
   isActive           Boolean  @default(true)
@@ -285,6 +290,7 @@ model LifecycleTaskTemplate {
 model LifecycleProcess {
   id           Int       @id @default(autoincrement())
   employeeId   Int
+  /// Deprecated checklist compatibility pointer to the default checklist row.
   templateId   Int
   type         String
   status       String    @default("In Progress")
@@ -310,16 +316,22 @@ model LifecycleTask {
   taskTemplateId     Int?
   title              String
   description        String?
+  /// Deprecated workflow-era field. Checklist items are employee-owned.
   assigneeType       String    @default("Employee")
+  /// Deprecated workflow-era field. Checklist item routing is no longer used.
   assigneeRole       String?
+  /// Deprecated workflow-era field. Department routing is no longer used.
   assigneeDepartment String?
   required           Boolean   @default(true)
   requiresDocument   Boolean   @default(false)
+  /// Deprecated workflow-era field. Checklist approvals are no longer used.
   requiresApproval   Boolean   @default(false)
   dueDate            DateTime?
-  status             String    @default("Pending")
+  status             String    @default("Not Started")
   completedAt        DateTime?
+  /// Deprecated workflow-era field. Checklist approvals are no longer used.
   approvedAt         DateTime?
+  /// Deprecated workflow-era field. Checklist approvals are no longer used.
   approvedById       Int?
   documentName       String?
   documentUrl        String?

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Building2, Users, Shield, Bell, User, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Building2, ClipboardList, Users, Shield, Bell, User, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@
 import { COMPANY } from "@/mock-data";
 import { employeeService } from "@/services/employeeService";
 import { settingsService } from "@/services/settingsService";
+import { lifecycleService } from "@/services/lifecycleService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore } from "@/store/authStore";
 import { initials } from "@/utils/format";
@@ -29,6 +30,11 @@ export default function Settings() {
   const [companyForm, setCompanyForm] = useState(COMPANY);
   const [notificationForm, setNotificationForm] = useState({});
   const [profileForm, setProfileForm] = useState({ name: user?.name || "", email: user?.email || "", phone: user?.phone || "", location: user?.location || "" });
+  const [checklistType, setChecklistType] = useState("onboarding");
+  const [checklist, setChecklist] = useState(null);
+  const [checklistLoading, setChecklistLoading] = useState(false);
+  const [checklistBusy, setChecklistBusy] = useState(false);
+  const [newChecklistItem, setNewChecklistItem] = useState({ title: "", required: true, requiresDocument: false });
 
   useEffect(() => {
     settingsService.fetchSettings()
@@ -42,6 +48,21 @@ export default function Settings() {
         toast.error("Unable to load settings", { description: getApiErrorMessage(error) });
       });
   }, []);
+
+  const loadChecklist = async (type = checklistType) => {
+    setChecklistLoading(true);
+    try {
+      setChecklist(await lifecycleService.fetchDefaultChecklist(type));
+    } catch (error) {
+      toast.error("Unable to load lifecycle checklist", { description: getApiErrorMessage(error) });
+    } finally {
+      setChecklistLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadChecklist(checklistType);
+  }, [checklistType]);
 
   useEffect(() => {
     setProfileForm({ name: user?.name || "", email: user?.email || "", phone: user?.phone || "", location: user?.location || "" });
@@ -80,6 +101,71 @@ export default function Settings() {
     }
   };
 
+  const addChecklistItem = async () => {
+    if (!newChecklistItem.title.trim()) return;
+    setChecklistBusy(true);
+    try {
+      await lifecycleService.addDefaultChecklistItem({
+        type: checklistType,
+        ...newChecklistItem,
+        sortOrder: (checklist?.tasks?.length || 0) * 10 + 10,
+      });
+      setNewChecklistItem({ title: "", required: true, requiresDocument: false });
+      await loadChecklist(checklistType);
+      toast.success("Checklist item added");
+    } catch (error) {
+      toast.error("Unable to add checklist item", { description: getApiErrorMessage(error) });
+    } finally {
+      setChecklistBusy(false);
+    }
+  };
+
+  const updateChecklistItem = async (item, updates) => {
+    setChecklistBusy(true);
+    try {
+      await lifecycleService.updateDefaultChecklistItem(item.id, { type: checklistType, ...updates });
+      await loadChecklist(checklistType);
+      toast.success("Checklist item updated");
+    } catch (error) {
+      toast.error("Unable to update checklist item", { description: getApiErrorMessage(error) });
+    } finally {
+      setChecklistBusy(false);
+    }
+  };
+
+  const deleteChecklistItem = async (item) => {
+    setChecklistBusy(true);
+    try {
+      await lifecycleService.deleteDefaultChecklistItem(item.id, checklistType);
+      await loadChecklist(checklistType);
+      toast.success("Checklist item removed");
+    } catch (error) {
+      toast.error("Unable to remove checklist item", { description: getApiErrorMessage(error) });
+    } finally {
+      setChecklistBusy(false);
+    }
+  };
+
+  const moveChecklistItem = async (item, direction) => {
+    const tasks = checklist?.tasks || [];
+    const index = tasks.findIndex((task) => task.id === item.id);
+    const target = tasks[index + direction];
+    if (!target) return;
+    setChecklistBusy(true);
+    try {
+      await Promise.all([
+        lifecycleService.updateDefaultChecklistItem(item.id, { type: checklistType, sortOrder: target.sortOrder ?? index * 10 }),
+        lifecycleService.updateDefaultChecklistItem(target.id, { type: checklistType, sortOrder: item.sortOrder ?? (index + direction) * 10 }),
+      ]);
+      await loadChecklist(checklistType);
+      toast.success("Checklist order updated");
+    } catch (error) {
+      toast.error("Unable to reorder checklist", { description: getApiErrorMessage(error) });
+    } finally {
+      setChecklistBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="settings-page">
       <div>
@@ -93,6 +179,7 @@ export default function Settings() {
           <TabsTrigger value="company" data-testid="set-tab-co"><Building2 className="h-3.5 w-3.5 mr-1.5" /> Company</TabsTrigger>
           <TabsTrigger value="departments" data-testid="set-tab-dept"><Users className="h-3.5 w-3.5 mr-1.5" /> Departments</TabsTrigger>
           <TabsTrigger value="roles" data-testid="set-tab-role"><Shield className="h-3.5 w-3.5 mr-1.5" /> Roles</TabsTrigger>
+          <TabsTrigger value="checklists" data-testid="set-tab-checklists"><ClipboardList className="h-3.5 w-3.5 mr-1.5" /> Checklists</TabsTrigger>
           <TabsTrigger value="notifications" data-testid="set-tab-notif"><Bell className="h-3.5 w-3.5 mr-1.5" /> Notifications</TabsTrigger>
           <TabsTrigger value="profile" data-testid="set-tab-prof"><User className="h-3.5 w-3.5 mr-1.5" /> Profile</TabsTrigger>
         </TabsList>
@@ -159,6 +246,81 @@ export default function Settings() {
                   ))}
                 </TableBody>
               </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="checklists">
+          <Card className="border-border rounded-xl">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 gap-3">
+              <div>
+                <CardTitle className="font-display text-base">Default lifecycle checklists</CardTitle>
+                <p className="text-xs text-muted-foreground mt-1">These company defaults are copied into an employee checklist when onboarding or offboarding starts.</p>
+              </div>
+              <select
+                className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={checklistType}
+                onChange={(event) => setChecklistType(event.target.value)}
+              >
+                <option value="onboarding">Onboarding</option>
+                <option value="offboarding">Offboarding</option>
+              </select>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_auto_auto] gap-3 items-center">
+                <Input
+                  value={newChecklistItem.title}
+                  onChange={(event) => setNewChecklistItem({ ...newChecklistItem, title: event.target.value })}
+                  placeholder={`Add ${checklistType} checklist item`}
+                />
+                <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Switch checked={newChecklistItem.required} onCheckedChange={(checked) => setNewChecklistItem({ ...newChecklistItem, required: checked })} />
+                  Required
+                </label>
+                <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Switch checked={newChecklistItem.requiresDocument} onCheckedChange={(checked) => setNewChecklistItem({ ...newChecklistItem, requiresDocument: checked })} />
+                  Document upload
+                </label>
+                <Button onClick={addChecklistItem} disabled={checklistBusy || !newChecklistItem.title.trim()}>
+                  <Plus className="h-4 w-4 mr-1.5" /> Add item
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                {checklistLoading && <div className="text-center text-sm text-muted-foreground py-8">Loading checklist...</div>}
+                {!checklistLoading && !(checklist?.tasks || []).length && <div className="text-center text-sm text-muted-foreground py-8">No checklist items yet.</div>}
+                {(checklist?.tasks || []).map((item, index, tasks) => (
+                  <div key={item.id} className="grid grid-cols-1 lg:grid-cols-[auto_1fr_auto_auto_auto] gap-3 items-center rounded-lg border border-border p-3">
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" disabled={checklistBusy || index === 0} onClick={() => moveChecklistItem(item, -1)}>
+                        <ArrowUp className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" disabled={checklistBusy || index === tasks.length - 1} onClick={() => moveChecklistItem(item, 1)}>
+                        <ArrowDown className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <Input
+                      value={item.title}
+                      onChange={(event) => setChecklist({ ...checklist, tasks: tasks.map((task) => task.id === item.id ? { ...task, title: event.target.value } : task) })}
+                      onBlur={(event) => {
+                        const title = event.target.value.trim();
+                        if (title) updateChecklistItem(item, { title });
+                      }}
+                    />
+                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Switch checked={item.required} disabled={checklistBusy} onCheckedChange={(checked) => updateChecklistItem(item, { required: checked })} />
+                      Required
+                    </label>
+                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Switch checked={item.requiresDocument} disabled={checklistBusy} onCheckedChange={(checked) => updateChecklistItem(item, { requiresDocument: checked })} />
+                      Document
+                    </label>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" disabled={checklistBusy} onClick={() => deleteChecklistItem(item)}>
+                      <Trash2 className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

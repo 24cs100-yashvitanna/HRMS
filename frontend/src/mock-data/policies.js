@@ -55,7 +55,7 @@ export const ONBOARDING_PROGRESS = [
   { employeeId: "EMP-1043", name: "Avery Vela", title: "Senior Product Designer", startDate: "2026-03-03", completed: 4, total: 10, docsVerified: false, status: "In Progress" },
   { employeeId: "EMP-1044", name: "Rosa Nyland", title: "Staff Backend Engineer", startDate: "2026-03-10", completed: 2, total: 10, docsVerified: false, status: "In Progress" },
   { employeeId: "EMP-1045", name: "Kian Park", title: "Talent Partner", startDate: "2026-03-17", completed: 0, total: 10, docsVerified: false, status: "Not Started" },
-  { employeeId: "EMP-1042", name: "Naomi Acheampong", title: "Account Executive", startDate: "2026-02-24", completed: 9, total: 10, docsVerified: true, status: "Almost Done" },
+  { employeeId: "EMP-1042", name: "Naomi Acheampong", title: "Account Executive", startDate: "2026-02-24", completed: 9, total: 10, docsVerified: true, status: "In Progress" },
   { employeeId: "EMP-1041", name: "Léa Bossi", title: "Growth Marketing Lead", startDate: "2026-02-17", completed: 10, total: 10, docsVerified: true, status: "Completed" },
 ];
 

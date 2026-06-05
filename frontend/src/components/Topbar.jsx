@@ -52,7 +52,7 @@ export default function Topbar() {
 
   const handleLogout = () => { logout(); navigate("/login"); };
   const canOpenReports = user?.role === "admin" || user?.role === "hr";
-  const canOpenSettings = user?.role === "admin";
+  const canOpenSettings = user?.role === "admin" || user?.role === "hr";
 
   return (
     <header className="sticky top-0 z-20 border-b border-border/70 bg-background/80 backdrop-blur-xl" data-testid="app-topbar">

@@ -5,7 +5,7 @@ const policyService = require("./policyService");
 const DEFAULT_TAKE = 12;
 const PEOPLE_ROLES = new Set(["admin", "hr"]);
 const FINAL_LEAVE_STATUSES = new Set(["Approved", "Rejected"]);
-const COMPLETED_TASK_STATUSES = new Set(["Completed", "Approved", "In Review"]);
+const COMPLETED_TASK_STATUSES = new Set(["Completed"]);
 
 const isPeopleRole = (role) => PEOPLE_ROLES.has(String(role || "").toLowerCase());
 
@@ -73,9 +73,7 @@ const activity = ({
 
 const lifecycleTitle = (task) => {
   const type = task.process.type === "offboarding" ? "Offboarding" : "Onboarding";
-  if (task.status === "In Review") return `${type} task submitted for review`;
-  if (task.status === "Approved") return `${type} task approved`;
-  return `${type} task completed`;
+  return `${type} checklist item completed`;
 };
 
 const getLifecycleActivities = async ({ visibleEmployeeIds, take }) => {
@@ -121,8 +119,8 @@ const getLifecycleActivities = async ({ visibleEmployeeIds, take }) => {
       id: process.id,
       module: "lifecycle",
       type: `${process.type}_assigned`,
-      title: `${process.type === "offboarding" ? "Offboarding" : "Onboarding"} workflow assigned`,
-      description: `${process.employee.name} was assigned ${process.template?.name || "a lifecycle workflow"}.`,
+      title: `${process.type === "offboarding" ? "Offboarding" : "Onboarding"} checklist started`,
+      description: `${process.employee.name} was assigned ${process.template?.name || "a lifecycle checklist"}.`,
       occurredAt: process.createdAt,
       employee: process.employee,
       visibility: "employee",
@@ -137,7 +135,7 @@ const getLifecycleActivities = async ({ visibleEmployeeIds, take }) => {
       description: `${task.process.employee.name}: ${task.title}`,
       occurredAt: task.approvedAt || task.completedAt || task.updatedAt,
       employee: task.process.employee,
-      actorName: task.approvedBy?.name || null,
+      actorName: null,
       visibility: "employee",
       href: task.process.type === "offboarding" ? "/offboarding" : "/onboarding",
       metadata: {

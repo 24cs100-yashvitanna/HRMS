@@ -11,7 +11,6 @@ const getLifecycle = async (req, res, next) => {
     const lifecycle = await lifecycleService.getLifecycle({
       actor: req.employee,
       type: req.query.type || "onboarding",
-      ensureSelf: req.query.ensureSelf !== "false",
     });
     return sendSuccess(res, 200, "Lifecycle processes fetched successfully", { lifecycle });
   } catch (error) {
@@ -20,49 +19,61 @@ const getLifecycle = async (req, res, next) => {
   }
 };
 
-const getTemplates = async (req, res, next) => {
+const getDefaultChecklist = async (req, res, next) => {
   try {
-    const templates = await lifecycleService.getTemplates({
-      type: req.query.type,
-      includeInactive: req.query.includeInactive === "true",
+    const checklist = await lifecycleService.getDefaultChecklist({
+      actor: req.employee,
+      type: req.query.type || "onboarding",
     });
-    return sendSuccess(res, 200, "Lifecycle templates fetched successfully", { templates });
+    return sendSuccess(res, 200, "Lifecycle checklist fetched successfully", { checklist });
   } catch (error) {
     if (error.statusCode) return sendError(res, error.statusCode, error.message);
     return next(error);
   }
 };
 
-const createTemplate = async (req, res, next) => {
+const addDefaultChecklistItem = async (req, res, next) => {
   try {
-    if (!req.body?.name) return sendError(res, 400, "Template name is required");
-    const template = await lifecycleService.createTemplate({ actor: req.employee, input: req.body });
-    return sendSuccess(res, 201, "Lifecycle template created successfully", { template });
+    if (!req.body?.title || !String(req.body.title).trim()) return sendError(res, 400, "Checklist item title is required");
+    const item = await lifecycleService.addDefaultChecklistItem({
+      actor: req.employee,
+      type: req.body?.type || req.query.type || "onboarding",
+      input: req.body,
+    });
+    return sendSuccess(res, 201, "Lifecycle checklist item created successfully", { item });
   } catch (error) {
     if (error.statusCode) return sendError(res, error.statusCode, error.message);
     return next(error);
   }
 };
 
-const updateTemplate = async (req, res, next) => {
+const updateDefaultChecklistItem = async (req, res, next) => {
   try {
-    const templateId = parseId(req.params.id);
-    if (!templateId) return sendError(res, 400, "Valid template id is required");
-    const template = await lifecycleService.updateTemplate({ actor: req.employee, templateId, input: req.body || {} });
-    return sendSuccess(res, 200, "Lifecycle template updated successfully", { template });
+    const itemId = parseId(req.params.id);
+    if (!itemId) return sendError(res, 400, "Valid checklist item id is required");
+    const item = await lifecycleService.updateDefaultChecklistItem({
+      actor: req.employee,
+      type: req.body?.type || req.query.type || "onboarding",
+      itemId,
+      input: req.body || {},
+    });
+    return sendSuccess(res, 200, "Lifecycle checklist item updated successfully", { item });
   } catch (error) {
     if (error.statusCode) return sendError(res, error.statusCode, error.message);
     return next(error);
   }
 };
 
-const addTemplateTask = async (req, res, next) => {
+const deleteDefaultChecklistItem = async (req, res, next) => {
   try {
-    const templateId = parseId(req.params.id);
-    if (!templateId) return sendError(res, 400, "Valid template id is required");
-    if (!req.body?.title) return sendError(res, 400, "Task title is required");
-    const task = await lifecycleService.addTemplateTask({ actor: req.employee, templateId, input: req.body });
-    return sendSuccess(res, 201, "Lifecycle template task created successfully", { task });
+    const itemId = parseId(req.params.id);
+    if (!itemId) return sendError(res, 400, "Valid checklist item id is required");
+    const item = await lifecycleService.deleteDefaultChecklistItem({
+      actor: req.employee,
+      type: req.query.type || req.body?.type || "onboarding",
+      itemId,
+    });
+    return sendSuccess(res, 200, "Lifecycle checklist item deleted successfully", { item });
   } catch (error) {
     if (error.statusCode) return sendError(res, error.statusCode, error.message);
     return next(error);
@@ -77,7 +88,6 @@ const assignProcess = async (req, res, next) => {
       actor: req.employee,
       employeeId,
       type: req.body?.type,
-      templateId: req.body?.templateId ? Number(req.body.templateId) : undefined,
       startDate: req.body?.startDate,
       targetDate: req.body?.targetDate,
     });
@@ -100,7 +110,6 @@ const updateTask = async (req, res, next) => {
       documentName: req.body?.documentName,
       documentUrl: req.body?.documentUrl,
       note: req.body?.note,
-      approve: req.body?.approve,
     });
     return sendSuccess(res, 200, "Lifecycle task updated successfully", { task });
   } catch (error) {
@@ -142,13 +151,13 @@ const downloadTaskDocument = async (req, res, next) => {
 };
 
 module.exports = {
-  addTemplateTask,
   assignProcess,
-  createTemplate,
   getLifecycle,
-  getTemplates,
+  getDefaultChecklist,
+  addDefaultChecklistItem,
+  updateDefaultChecklistItem,
+  deleteDefaultChecklistItem,
   downloadTaskDocument,
   uploadTaskDocument,
   updateTask,
-  updateTemplate,
 };
