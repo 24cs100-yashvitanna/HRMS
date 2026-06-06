@@ -136,7 +136,7 @@ export default function Team() {
   return (
     <div className="space-y-6" data-testid="team-page">
       <div>
-        <p className="overline">Manager · Team operations</p>
+        <p className="overline">Team · Direct reports</p>
         <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">My team</h2>
         <p className="text-sm text-muted-foreground mt-1">{user?.department} · {(dashboardTeam?.directReports ?? directReports.length)} direct reports · {teamSize} people in scope</p>
       </div>

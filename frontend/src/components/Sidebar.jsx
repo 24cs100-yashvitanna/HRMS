@@ -5,7 +5,7 @@ import {
   Building2, BadgeCheck, ScrollText, Megaphone, ClipboardList, UserCircle, UsersRound,
 } from "lucide-react";
 import { useUiStore } from "@/store/uiStore";
-import { useAuthStore, isManager } from "@/store/authStore";
+import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { canAccessTeamTools } from "@/utils/hierarchy";
 import { cn } from "@/lib/utils";
@@ -83,7 +83,6 @@ function buildNav(user, employees) {
     ];
     sections.push({ label: "Workplace", items: workplace });
 
-    // Manager extras
     if (showTeamSection) {
       sections.push({
         label: "Team",
@@ -117,7 +116,7 @@ export default function Sidebar() {
   const roleBadge =
     user?.role === "admin" ? { label: "ADMIN", className: "bg-primary text-primary-foreground" } :
     user?.role === "hr" ? { label: "HR", className: "bg-accent text-accent-foreground" } :
-    { label: isManager(user) ? "MANAGER" : "EMPLOYEE", className: "bg-info/15 text-info" };
+    { label: "EMPLOYEE", className: "bg-info/15 text-info" };
 
   return (
     <>

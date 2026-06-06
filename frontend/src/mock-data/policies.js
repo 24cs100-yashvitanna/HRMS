@@ -14,8 +14,6 @@ export const DESIGNATIONS = [
   { id: "dh", name: "Department Head", department: "—", level: "M3", count: 4, isManager: true },
 ];
 
-export const MANAGER_DESIGNATIONS = ["Team Lead", "Engineering Manager", "Manager", "Design Lead", "Department Head", "HR Manager"];
-
 export const POLICIES = [
   { id: "P-001", title: "Code of Conduct", category: "HR", version: "v3.2", size: "412 KB", updatedAt: "2026-01-05", updatedBy: "Amara Diallo", mandatory: true },
   { id: "P-002", title: "Leave Policy 2026", category: "HR", version: "v2.1", size: "286 KB", updatedAt: "2026-01-12", updatedBy: "Amara Diallo", mandatory: true },

@@ -26,7 +26,7 @@ const titleByType = {
 export default function Onboarding({ lifecycleType = "onboarding" }) {
   const user = useAuthStore((s) => s.user);
   const isAdminHr = user?.role === "admin" || user?.role === "hr";
-  const canMonitor = isAdminHr || user?.isManager || Number(user?.directReportsCount || 0) > 0;
+  const canMonitor = isAdminHr || Number(user?.directReportsCount || 0) > 0;
   const title = titleByType[lifecycleType] || "Lifecycle";
 
   if (canMonitor) return <LifecycleMonitor lifecycleType={lifecycleType} title={title} isAdminHr={isAdminHr} />;

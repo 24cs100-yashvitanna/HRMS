@@ -79,27 +79,7 @@ export const DEMO_ACCOUNTS = {
       employeeId: CURRENT_USER.id,
     },
   }),
-  manager: buildAccount({
-    employeeIndex: 13,
-    email: "manager@futurrizon.co",
-    role: "employee", // still an employee - designation grants team features
-    fallback: {
-      name: "Manager User",
-      title: "Manager",
-      designation: "Manager",
-      department: "Engineering",
-      departmentId: "eng",
-      avatar: CURRENT_USER.avatar,
-      phone: CURRENT_USER.phone,
-      location: CURRENT_USER.location,
-      employeeId: CURRENT_USER.id,
-    },
-  }),
 };
-
-export const MANAGER_DESIGNATIONS = ["Team Lead", "Engineering Manager", "Manager", "Design Lead", "Department Head", "HR Manager"];
-
-export const isManager = (user) => !!user && MANAGER_DESIGNATIONS.includes(user.designation);
 
 const DEMO_PASSWORD = "demo1234";
 const DEMO_TOKEN_PREFIX = "demo-token";
@@ -119,7 +99,7 @@ const normalizeDemoUser = (account) => ({
   location: account.location || "",
   employeeId: account.employeeId,
   reportingManagerId: account.reportingManagerId || null,
-  isManager: isManager(account),
+  isManager: false,
   directReportsCount: account.directReportsCount || 0,
 });
 

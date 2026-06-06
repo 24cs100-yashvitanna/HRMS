@@ -22,7 +22,7 @@ import { attendanceService } from "@/services/attendanceService";
 import { dashboardService } from "@/services/dashboardService";
 import { employeeService } from "@/services/employeeService";
 import { leaveService } from "@/services/leaveService";
-import { useAuthStore, isManager } from "@/store/authStore";
+import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { hasDirectReports } from "@/utils/hierarchy";
 import { useLeaveWorkflowStore } from "@/store/leaveWorkflowStore";
@@ -96,7 +96,6 @@ export default function EmployeeDashboard() {
             <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Hi {firstName}, welcome back.</h2>
             <div className="text-sm text-muted-foreground mt-1 flex items-center flex-wrap gap-2">
               <span>{me.title} · {me.department}</span>
-              {isManager(me) && <Badge variant="secondary" className="bg-accent/15 text-accent border-accent/20 hover:bg-accent/20">Manager</Badge>}
               {hasTeam && <Badge variant="secondary" className="bg-primary/15 text-primary border-primary/20 hover:bg-primary/20">Has team</Badge>}
             </div>
           </div>

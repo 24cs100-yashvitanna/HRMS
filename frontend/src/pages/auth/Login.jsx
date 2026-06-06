@@ -46,9 +46,8 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [role, setRole] = useState("admin");
-  const [useManagerAccount, setUseManagerAccount] = useState(false);
 
-  const account = role === "employee" && useManagerAccount ? DEMO_ACCOUNTS.manager : DEMO_ACCOUNTS[role];
+  const account = DEMO_ACCOUNTS[role];
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm({
     resolver: zodResolver(schema),
@@ -59,8 +58,7 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const accountKey = role === "employee" && useManagerAccount ? "manager" : role;
-      await login({ email: data.email, password: data.password, role, accountKey });
+      await login({ email: data.email, password: data.password, role, accountKey: role });
       toast.success(`Welcome, ${account.name}`, { description: `Signed in as ${ROLE_META[role].title}` });
       navigate("/dashboard");
     } catch (error) {
@@ -74,7 +72,6 @@ export default function Login() {
 
   const handleRoleChange = (val) => {
     setRole(val);
-    setUseManagerAccount(false);
     const acc = DEMO_ACCOUNTS[val];
     reset({ email: acc.email, password: "demo1234" });
   };
@@ -136,12 +133,6 @@ export default function Login() {
             <span className="rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{ROLE_META[role].pill}</span>
           </div>
           <p className="mt-1 text-xs leading-5 text-slate-500">{ROLE_META[role].blurb}</p>
-          {role === "employee" && (
-            <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs leading-5 text-slate-500" data-testid="manager-toggle">
-              <Checkbox checked={useManagerAccount} onCheckedChange={(v) => setUseManagerAccount(!!v)} />
-              <span>Sign in as a <span className="font-semibold text-[#0F172A]">Manager-designation employee</span> (shows Team tab)</span>
-            </label>
-          )}
         </div>
       </div>
 

@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import AppLayout from "@/layouts/AppLayout";
 import AuthLayout from "@/layouts/AuthLayout";
-import { useAuthStore, isManager } from "@/store/authStore";
+import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { canAccessTeamTools } from "@/utils/hierarchy";
 
@@ -50,12 +50,12 @@ function RequireAuth() {
 	return <AppLayout />;
 }
 
-function RoleRoute({ allow = [], allowManager = false, children }) {
+function RoleRoute({ allow = [], children }) {
 	const user = useAuthStore((state) => state.user);
 	const isAuthLoading = useAuthStore((state) => state.isAuthLoading);
 	const hasRestoredSession = useAuthStore((state) => state.hasRestoredSession);
 	const role = user?.role;
-	const permitted = allow.includes(role) || (allowManager && isManager(user));
+	const permitted = allow.includes(role);
 
 	if (isAuthLoading || !hasRestoredSession) return <RouteFallback />;
 	if (!user) return <Navigate to="/login" replace />;

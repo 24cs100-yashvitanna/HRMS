@@ -18,7 +18,7 @@ export default function AppLayout() {
 
     fetchOrganizationStructure();
 
-    if (user.role === "admin" || user.role === "hr") {
+    if (user.role === "admin" || user.role === "hr" || Number(user.directReportsCount || 0) > 0) {
       fetchEmployees();
     }
   }, [fetchEmployees, fetchOrganizationStructure, user]);
