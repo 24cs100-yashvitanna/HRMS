@@ -124,15 +124,15 @@ export default function Payroll() {
   };
 
   return (
-    <div className="space-y-6" data-testid="payroll-page">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="module-shell" data-testid="payroll-page">
+      <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="overline">{isEmployee ? "My payslips" : `${periodLabel} cycle`}</p>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">{isEmployee ? "My salary & payslips" : "Payroll"}</h2>
           <p className="text-sm text-muted-foreground mt-1">{isEmployee ? "View and download your monthly payslips." : "Generate and review lightweight payroll runs across your organization."}</p>
         </div>
         {!isEmployee && (
-          <div className="flex w-full sm:w-auto gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <Button variant="outline" className="flex-1 sm:flex-none" onClick={handleExportPayroll} data-testid="payroll-export"><Download className="h-4 w-4 mr-1.5" /> Export</Button>
             <Button className="flex-1 sm:flex-none" onClick={handleGeneratePayroll} disabled={generating} data-testid="payroll-run-btn">
               <Play className="h-4 w-4 mr-1.5" /> {generating ? "Generating..." : "Generate payroll"}
@@ -141,7 +141,7 @@ export default function Payroll() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {isEmployee ? (
           <>
             <StatCard label={`Net - ${myPay?.periodLabel || myPay?.period || "latest"}`} value={formatCurrency(myPay?.net || 0)} hint={myPay?.status || "no payslip yet"} icon={Wallet} accent="success" testId="payroll-kpi-net" />
@@ -168,7 +168,7 @@ export default function Payroll() {
 
         <TabsContent value="register" className="mt-5 space-y-4">
           {!isEmployee && (
-            <div className="surface-card rounded-xl p-3 flex flex-wrap gap-3 items-center">
+            <div className="control-panel flex flex-wrap items-center gap-3">
               <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
                 <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee..." className="pl-9" data-testid="payroll-search" />
@@ -255,7 +255,7 @@ export default function Payroll() {
                 <TableBody>
                   {salaryStructure.map((item, index) => (
                     <TableRow key={`${item.component}-${index}`}>
-                      <TableCell className="font-medium">{item.component}</TableCell>
+                      <TableCell className="font-semibold">{item.component}</TableCell>
                       <TableCell><span className={`text-xs font-medium px-2 py-0.5 rounded ${item.type === "Earning" ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>{item.type}</span></TableCell>
                       <TableCell className="font-mono text-sm">{item.percent}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{item.note}</TableCell>

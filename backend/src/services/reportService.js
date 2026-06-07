@@ -9,6 +9,15 @@ const isPeopleRole = (role) => PEOPLE_ROLES.has(String(role || "").toLowerCase()
 const toIso = (value) => value?.toISOString?.() || null;
 const toDate = (value) => toIso(value)?.slice(0, 10) || "";
 const money = (value) => Number(value || 0);
+const ratingNumber = (value) => {
+  if (value === undefined || value === null || value === "") return null;
+  const rating = Number(value);
+  return Number.isFinite(rating) ? rating : null;
+};
+const currentReviewMonth = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+};
 
 const getTeamIds = (employees, managerId) => {
   const directReports = employees.filter((employee) => employee.reportingManagerId === managerId);
@@ -254,35 +263,75 @@ const getLifecycleReport = async (scope) => {
 
 const getPerformanceReport = async (scope) => {
   const reviews = await prisma.performanceReview.findMany({
-    where: { employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] } },
+    where: {
+      employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] },
+      reviewMonth: currentReviewMonth(),
+    },
     include: {
       cycle: { select: { name: true, status: true } },
-      employee: { select: { name: true, department: true, designation: true } },
+      employee: { select: { id: true, name: true, department: true, designation: true, joiningDate: true } },
       manager: { select: { name: true } },
+      parameterRatings: {
+        include: { parameter: { select: { name: true } } },
+        orderBy: { parameterId: "asc" },
+      },
     },
-    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    orderBy: [{ reviewMonth: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
   });
 
-  const ratings = reviews.map((review) => review.managerRating || review.selfRating).filter(Boolean);
+  const ratings = reviews.map((review) => ratingNumber(review.managerRating)).filter((rating) => rating > 0);
+  const submitted = reviews.filter((review) => ["Submitted", "Shared", "Completed"].includes(review.status));
+  const shared = reviews.filter((review) => review.sharedWithEmployee || ["Shared", "Completed"].includes(review.status));
+  const averageForWindow = (review) => {
+    const joiningDate = review.employee?.joiningDate ? new Date(review.employee.joiningDate) : null;
+    const experienceMonths = joiningDate
+      ? Math.max(0, (new Date().getFullYear() - joiningDate.getFullYear()) * 12 + (new Date().getMonth() - joiningDate.getMonth()))
+      : 0;
+    const months = experienceMonths >= 24 ? 3 : 6;
+    const employeeRatings = reviews
+      .filter((item) => item.employee?.id === review.employee?.id)
+      .sort((a, b) => String(b.reviewMonth || "").localeCompare(String(a.reviewMonth || "")))
+      .slice(0, months)
+      .map((item) => ratingNumber(item.managerRating))
+      .filter((rating) => rating > 0);
+
+    return employeeRatings.length
+      ? Number((employeeRatings.reduce((sum, rating) => sum + rating, 0) / employeeRatings.length).toFixed(2))
+      : "";
+  };
+
   const rows = rowsFromObjects(reviews, [
-    { label: "Cycle", value: (review) => review.cycle?.name || "" },
+    { label: "Review Month", value: (review) => review.reviewMonth || review.cycle?.name || "" },
     { label: "Employee", value: (review) => review.employee?.name || "" },
     { label: "Department", value: (review) => review.employee?.department || "" },
+    { label: "Designation", value: (review) => review.employee?.designation || "" },
     { label: "Manager", value: (review) => review.manager?.name || "" },
     { label: "Status", value: (review) => review.status },
-    { label: "Self Rating", value: (review) => review.selfRating || "" },
-    { label: "Manager Rating", value: (review) => review.managerRating || "" },
+    { label: "Rating", value: (review) => {
+      const rating = ratingNumber(review.managerRating);
+      return rating === null ? "" : rating.toFixed(2);
+    } },
+    { label: "Parameter Ratings", value: (review) => (review.parameterRatings || [])
+      .map((item) => `${item.parameter?.name || "Parameter"}: ${Number(item.rating).toFixed(2)}`)
+      .join("; ") },
+    { label: "Calculated Score", value: averageForWindow },
+    { label: "Strengths", value: (review) => review.strengths || "" },
+    { label: "Areas for Improvement", value: (review) => review.improvementAreas || "" },
+    { label: "Feedback", value: (review) => review.managerFeedback || "" },
+    { label: "Action Items", value: (review) => review.actionItems || "" },
+    { label: "Shared Status", value: (review) => review.sharedWithEmployee ? "Shared" : "Not Shared" },
     { label: "Updated At", value: (review) => toIso(review.updatedAt) || "" },
   ]);
 
   return {
     type: "performance",
-    title: "Performance report",
+    title: "Monthly performance evaluation report",
     summary: {
-      reviews: reviews.length,
-      completed: reviews.filter((review) => review.status === "Completed").length,
-      pending: reviews.filter((review) => review.status === "Not Started").length,
-      averageRating: ratings.length ? Number((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(1)) : 0,
+      evaluations: reviews.length,
+      submitted: submitted.length,
+      shared: shared.length,
+      pending: Math.max(0, reviews.length - submitted.length),
+      averageRating: ratings.length ? Number((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(2)) : 0,
     },
     charts: { statuses: countBy(reviews, (review) => review.status) },
     rows,
@@ -367,7 +416,12 @@ const getReportDashboard = async ({ actor }) => {
     prisma.leaveRequest.count({ where: { employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] }, status: "Pending" } }),
     prisma.payrollRun.findFirst({ orderBy: [{ period: "desc" }, { id: "desc" }] }),
     prisma.lifecycleProcess.count({ where: { employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] }, status: { not: "Cancelled" } } }),
-    prisma.performanceReview.count({ where: { employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] } } }),
+    prisma.performanceReview.count({
+      where: {
+        employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] },
+        reviewMonth: currentReviewMonth(),
+      },
+    }),
   ]);
 
   return {
@@ -378,7 +432,7 @@ const getReportDashboard = async ({ actor }) => {
       { id: "leave", label: "Pending leave", value: pendingLeaves, href: "/reports?type=leave" },
       { id: "payroll", label: "Latest payroll", value: payrollRun?.period || "None", href: "/reports?type=payroll" },
       { id: "lifecycle", label: "Lifecycle checklists", value: lifecycleCount, href: "/reports?type=lifecycle" },
-      { id: "performance", label: "Performance reviews", value: performanceCount, href: "/reports?type=performance" },
+      { id: "performance", label: "Performance evaluations", value: performanceCount, href: "/reports?type=performance" },
     ],
     shortcuts: Array.from(REPORT_TYPES).map((type) => ({ type, label: `${type[0].toUpperCase()}${type.slice(1)} report` })),
   };

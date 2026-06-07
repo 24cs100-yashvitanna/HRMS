@@ -5,6 +5,7 @@ const onboardingService = require("./onboardingService");
 const activityService = require("./activityService");
 const performanceService = require("./performanceService");
 const reportService = require("./reportService");
+const leaveService = require("./leaveService");
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -253,7 +254,7 @@ const getDashboard = async (employee) => {
     employeeLeaves,
     teamTodayAttendance,
     teamApprovedLeavesToday,
-    teamPendingLeaves,
+    actorLeaveRequests,
     payroll,
     announcements,
     policies,
@@ -312,11 +313,7 @@ const getDashboard = async (employee) => {
         endDate: { gte: todayStart },
       },
     }),
-    getRecentLeaves({
-      employeeId: { in: teamScopedIds.length ? teamScopedIds : [-1] },
-      status: "Pending",
-      ...(isPeopleRole(employee.role) ? {} : { approverId: null }),
-    }),
+    leaveService.getLeaveRequests({ role: employee.role, employeeId: employee.id }),
     buildPayrollSummary({ role: employee.role, employeeId: employee.id }),
     announcementService.getRecentAnnouncements({ employee, take: 4 }),
     policyDocumentService.getPolicies(),
@@ -341,6 +338,9 @@ const getDashboard = async (employee) => {
     attendance: teamTodayAttendance,
     approvedLeaves: teamApprovedLeavesToday,
   });
+  const actorPendingLeaves = actorLeaveRequests
+    .filter((request) => request.status === "Pending" && Number(request.pendingApproverId) === Number(employee.id))
+    .slice(0, 5);
 
   return {
     role: employee.role,
@@ -401,8 +401,8 @@ const getDashboard = async (employee) => {
       directReports: employees.filter((item) => item.reportingManagerId === employee.id).length,
       teamSize: teamEmployees.length,
       attendance: teamSummary,
-      pendingLeaveRequests: teamPendingLeaves.length,
-      recentLeaveRequests: teamPendingLeaves,
+      pendingLeaveRequests: actorPendingLeaves.length,
+      recentLeaveRequests: actorPendingLeaves,
       reports: teamEmployees.slice(0, 8).map((item) => ({
         id: item.id,
         name: item.name,

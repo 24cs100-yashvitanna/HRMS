@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarPlus, Check, Loader2, RefreshCw, Search, X } from "lucide-react";
+import { CalendarPlus, Check, Eye, Loader2, RefreshCw, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -49,6 +49,14 @@ const formatLeaveDate = (value) => {
 
 const emptyStats = { total: 0, pending: 0, approved: 0, rejected: 0 };
 
+const approvalTone = (action) => {
+  const normalized = normalizeText(action);
+  if (normalized.includes("approved")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (normalized.includes("rejected")) return "border-rose-200 bg-rose-50 text-rose-700";
+  if (normalized.includes("submitted")) return "border-blue-200 bg-blue-50 text-blue-700";
+  return "border-border bg-muted/70 text-muted-foreground";
+};
+
 export default function Leave() {
   const user = useAuthStore((state) => state.user);
   const isAdminView = user?.role === "admin" || user?.role === "hr";
@@ -59,6 +67,7 @@ export default function Leave() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [tab, setTab] = useState("requests");
+  const [selectedRequest, setSelectedRequest] = useState(null);
 
   const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
@@ -89,6 +98,14 @@ export default function Leave() {
     loadRequests();
   }, []);
 
+  const approvalRequests = useMemo(() => requests.filter((request) => (
+    request.status === "Pending"
+    && String(request.pendingApproverId || "") === String(user?.employeeId || "")
+    && String(request.employeeId || "") !== String(user?.employeeId || "")
+  )), [requests, user?.employeeId]);
+
+  const canReviewApprovals = isAdminView || approvalRequests.length > 0;
+
   const filteredRequests = useMemo(() => {
     const base = isAdminView ? requests : requests.filter((request) => String(request.employeeId) === String(user?.employeeId));
 
@@ -97,13 +114,21 @@ export default function Leave() {
       if (!normalizeText(search)) return true;
 
       const term = normalizeText(search);
-      return [request.employeeName, request.type, request.reason, request.status, request.approverName, request.department]
+      return [request.employeeName, request.type, request.reason, request.status, request.approverName, request.pendingApproverName, request.department]
         .filter(Boolean)
         .some((value) => normalizeText(value).includes(term));
     });
   }, [requests, isAdminView, user?.employeeId, statusFilter, search]);
 
-  const pendingRequests = useMemo(() => filteredRequests.filter((request) => request.status === "Pending"), [filteredRequests]);
+  const pendingRequests = useMemo(() => {
+    if (!canReviewApprovals) return [];
+    if (!isAdminView) return approvalRequests;
+    return filteredRequests.filter((request) => (
+      request.status === "Pending"
+      && String(request.pendingApproverId || "") === String(user?.employeeId || "")
+      && String(request.employeeId || "") !== String(user?.employeeId || "")
+    ));
+  }, [approvalRequests, canReviewApprovals, filteredRequests, isAdminView, user?.employeeId]);
   const stats = useMemo(() => filteredRequests.reduce((accumulator, request) => {
     accumulator.total += 1;
     const key = normalizeText(request.status);
@@ -132,10 +157,12 @@ export default function Leave() {
 
     try {
       if (decision === "approve") {
-        await leaveService.approveLeaveRequest(requestId, "Approved");
-        toast.success("Leave approved");
+        const updated = await leaveService.approveLeaveRequest(requestId);
+        toast.success(updated.status === "Approved" ? "Leave approved" : "Approval recorded", {
+          description: updated.pendingApproverName ? `Now pending with ${updated.pendingApproverName}` : undefined,
+        });
       } else {
-        await leaveService.rejectLeaveRequest(requestId, "Rejected");
+        await leaveService.rejectLeaveRequest(requestId);
         toast.error("Leave rejected");
       }
       await loadRequests();
@@ -149,7 +176,7 @@ export default function Leave() {
   };
 
   return (
-    <div className="space-y-6" data-testid="leave-page">
+    <div className="module-shell" data-testid="leave-page">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="overline">{isAdminView ? "People · Time off" : "My time off"}</p>
@@ -157,7 +184,7 @@ export default function Leave() {
             {isAdminView ? "Leave management" : "My leave"}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            {isAdminView ? "Review leave requests and approve or reject them." : "Submit leave requests and track their status."}
+            {isAdminView ? "Review leave requests and approve or reject them." : "Submit leave requests, track their status, and review team approvals assigned to you."}
           </p>
         </div>
 
@@ -208,7 +235,7 @@ export default function Leave() {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Total</CardTitle></CardHeader><CardContent className="kpi-number">{stats.total}</CardContent></Card>
         <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Pending</CardTitle></CardHeader><CardContent className="kpi-number">{stats.pending}</CardContent></Card>
         <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Approved</CardTitle></CardHeader><CardContent className="kpi-number">{stats.approved}</CardContent></Card>
@@ -218,7 +245,7 @@ export default function Leave() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="bg-muted/50">
           <TabsTrigger value="requests" data-testid="leave-tab-req">{isAdminView ? "Requests" : "My requests"}</TabsTrigger>
-          {isAdminView && <TabsTrigger value="approvals" data-testid="leave-tab-apv">Approvals</TabsTrigger>}
+          {canReviewApprovals && <TabsTrigger value="approvals" data-testid="leave-tab-apv">Approvals</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="requests" className="mt-5 space-y-4">
@@ -246,20 +273,114 @@ export default function Leave() {
                 </Button>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-border">
-                <Table className="data-table">
-                  <TableHeader>
-                    <TableRow>
-                      {isAdminView && <TableHead>Employee</TableHead>}
-                      <TableHead>Type</TableHead>
-                      <TableHead>Dates</TableHead>
-                      <TableHead>Days</TableHead>
-                      <TableHead>Approver</TableHead>
+              <div className="space-y-3">
+                {loading && Array.from({ length: 4 }).map((_, index) => (
+                  <div key={`leave-card-skel-${index}`} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <div className="h-11 w-11 rounded-full skeleton-shimmer" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="h-4 w-40 rounded skeleton-shimmer" />
+                          <div className="h-3 w-28 rounded skeleton-shimmer" />
+                        </div>
+                      </div>
+                      <div className="h-8 w-28 rounded-full skeleton-shimmer" />
+                      <div className="h-4 w-44 rounded skeleton-shimmer" />
+                      <div className="h-7 w-24 rounded-full skeleton-shimmer" />
+                    </div>
+                  </div>
+                ))}
+
+                {!loading && filteredRequests.length === 0 && (
+                  <div className="rounded-2xl border border-border bg-card p-6">
+                    <EmptyState
+                      title="No leave requests found"
+                      description={normalizeText(search) || statusFilter !== "all"
+                        ? "Try clearing filters to see more requests."
+                        : "Submit your first leave request to get started."}
+                      action={(normalizeText(search) || statusFilter !== "all") ? (
+                        <Button variant="outline" size="sm" onClick={() => { setSearch(""); setStatusFilter("all"); }}>
+                          Clear filters
+                        </Button>
+                      ) : null}
+                    />
+                  </div>
+                )}
+
+                {!loading && filteredRequests.map((request) => (
+                  <article
+                    key={request.id}
+                    className="group overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_hsl(222_47%_11%/0.045),0_14px_34px_hsl(222_47%_11%/0.06)] transition-all duration-200 hover:border-primary/25 hover:shadow-[0_18px_42px_hsl(222_47%_11%/0.09)]"
+                    data-testid={`leave-row-${request.id}`}
+                  >
+                    <div className="grid gap-4 p-4 sm:p-5 xl:grid-cols-[minmax(220px,1.1fr)_minmax(170px,0.8fr)_minmax(165px,0.75fr)_minmax(150px,0.75fr)_auto_auto] xl:items-center">
+                      {isAdminView && (
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar className="h-12 w-12 border border-border bg-muted shadow-sm">
+                            <AvatarImage src={request.avatar || undefined} />
+                            <AvatarFallback className="text-sm font-bold text-slate-600">{initials(request.employeeName)}</AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <div className="truncate text-base font-extrabold leading-6 text-foreground">{request.employeeName}</div>
+                            <div className="truncate text-sm font-medium text-muted-foreground">{request.department || "—"}</div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="min-w-0 rounded-xl border border-border/70 bg-muted/25 px-3 py-2">
+                        <div className="overline text-[10px]">Leave</div>
+                        <div className="mt-1 flex min-w-0 items-center gap-2">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: typeMeta[request.type]?.color || "currentColor" }} />
+                          <span className="truncate text-sm font-bold text-foreground">{typeMeta[request.type]?.name || request.type}</span>
+                        </div>
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="overline text-[10px]">Dates</div>
+                        <div className="mt-1 truncate text-sm font-bold text-foreground">{formatLeaveDate(request.startDate)} → {formatLeaveDate(request.endDate)}</div>
+                        <div className="mt-1 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-700">{request.days}d</div>
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="overline text-[10px]">Pending with</div>
+                        <div className="mt-1 truncate text-sm font-bold text-foreground">
+                          {request.status === "Pending" ? (request.pendingApproverName || "Unassigned") : (request.approverName || "—")}
+                        </div>
+                        {request.pendingLabel && request.status === "Pending" && (
+                          <div className="mt-1 truncate text-xs font-semibold text-muted-foreground">{request.pendingLabel}</div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-start xl:justify-end">
+                        <StatusBadge status={request.status} />
+                      </div>
+
+                      <div className="flex items-center justify-start xl:justify-end">
+                        <Button variant="outline" size="sm" onClick={() => setSelectedRequest(request)} data-testid={`leave-details-${request.id}`}>
+                          <Eye className="h-4 w-4" />
+                          Details
+                        </Button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              <div className="hidden min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_18px_50px_hsl(222_47%_11%/0.06)]">
+                <div className="max-w-full overflow-x-auto overscroll-x-contain">
+                <Table className="data-table min-w-[860px] table-fixed xl:min-w-full">
+                  <TableHeader className="bg-slate-50/90">
+                    <TableRow className="hover:bg-transparent">
+                      {isAdminView && <TableHead className="w-[180px] px-4">Employee</TableHead>}
+                      <TableHead className="w-[120px]">Type</TableHead>
+                      <TableHead className="w-[170px]">Dates</TableHead>
+                      <TableHead className="w-[72px] text-center">Days</TableHead>
+                      <TableHead className="w-[120px]">Pending</TableHead>
                       <TableHead>Reason</TableHead>
-                      <TableHead>Status</TableHead>
+                      <TableHead className="w-[120px] pr-4 text-right">Status</TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
+                  <TableBody className="divide-y divide-border/70">
                     {loading && Array.from({ length: 4 }).map((_, index) => (
                       <TableRow key={`leave-skel-${index}`}>
                         {isAdminView && <TableCell><div className="h-10 w-40 rounded-md skeleton-shimmer" /></TableCell>}
@@ -293,42 +414,62 @@ export default function Leave() {
                     )}
 
                     {!loading && filteredRequests.map((request) => (
-                      <TableRow key={request.id} data-testid={`leave-row-${request.id}`}>
+                      <TableRow key={request.id} className="group bg-card hover:bg-primary/[0.035]" data-testid={`leave-table-row-${request.id}`}>
                         {isAdminView && (
-                          <TableCell>
+                          <TableCell className="px-4 py-4">
                             <div className="flex items-center gap-3">
-                              <Avatar className="h-8 w-8">
+                              <Avatar className="h-9 w-9 border border-border bg-muted shadow-sm">
                                 <AvatarImage src={request.avatar || undefined} />
-                                <AvatarFallback>{initials(request.employeeName)}</AvatarFallback>
+                                <AvatarFallback className="text-sm font-bold text-slate-600">{initials(request.employeeName)}</AvatarFallback>
                               </Avatar>
-                              <div>
-                                <div className="font-medium text-sm">{request.employeeName}</div>
+                              <div className="min-w-0">
+                                <div className="truncate text-sm font-bold text-foreground">{request.employeeName}</div>
                                 <div className="text-xs text-muted-foreground">{request.department || "—"}</div>
                               </div>
                             </div>
                           </TableCell>
                         )}
-                        <TableCell>
-                          <span className="text-sm flex items-center gap-1.5">
-                            <span className="h-2 w-2 rounded-full" style={{ background: typeMeta[request.type]?.color || "currentColor" }} />
-                            {typeMeta[request.type]?.name || request.type}
+                        <TableCell className="py-4">
+                          <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/80 bg-muted/35 px-2.5 py-1 text-xs font-bold text-foreground">
+                            <span className="h-2 w-2 shrink-0 rounded-full shadow-sm" style={{ background: typeMeta[request.type]?.color || "currentColor" }} />
+                            <span className="truncate">{typeMeta[request.type]?.name || request.type}</span>
                           </span>
                         </TableCell>
                         <TableCell className="text-sm whitespace-nowrap">{formatLeaveDate(request.startDate)} → {formatLeaveDate(request.endDate)}</TableCell>
-                        <TableCell className="font-mono text-sm">{request.days}d</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{request.approverName || "—"}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground truncate max-w-[240px]">{request.reason}</TableCell>
-                        <TableCell><StatusBadge status={request.status} /></TableCell>
+                        <TableCell className="py-4 text-center">
+                          <span className="inline-flex min-w-10 justify-center rounded-full bg-slate-100 px-2 py-1 text-xs font-black tabular-nums text-slate-700">{request.days}d</span>
+                        </TableCell>
+                        <TableCell className="py-4 text-sm">
+                          {request.status === "Pending" ? (request.pendingApproverName || "Unassigned") : (request.approverName || "—")}
+                          {request.pendingLabel && request.status === "Pending" && (
+                            <div className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-wide text-primary">{request.pendingLabel}</div>
+                          )}
+                        </TableCell>
+                        <TableCell className="min-w-0 py-4 text-sm">
+                          <div className="truncate font-medium text-foreground/90">{request.reason}</div>
+                          {request.approvalHistory?.length > 0 && (
+                            <div className="mt-2 flex min-w-0 flex-nowrap gap-1.5 overflow-hidden">
+                              {request.approvalHistory.slice(-3).map((item, index) => (
+                                <span key={`${request.id}-history-${index}`} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-extrabold leading-none ${approvalTone(item.action)}`}>
+                                  <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
+                                  <span className="max-w-[132px] truncate">{item.actorName}: {item.action}</span>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="py-4 pr-4 text-right"><StatusBadge status={request.status} /></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
+                </div>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        {isAdminView && (
+        {canReviewApprovals && (
           <TabsContent value="approvals" className="mt-5 space-y-3">
             <Card className="border-border rounded-xl">
               <CardHeader>
@@ -345,10 +486,13 @@ export default function Leave() {
                       <div className="min-w-0">
                         <div className="font-medium truncate">{request.employeeName} · {typeMeta[request.type]?.name || request.type}</div>
                         <div className="text-xs text-muted-foreground truncate">{formatLeaveDate(request.startDate)} → {formatLeaveDate(request.endDate)} · {request.days} day{request.days === 1 ? "" : "s"}</div>
-                        <div className="text-xs text-muted-foreground truncate mt-1">{request.reason}</div>
+                        <div className="mt-1 text-xs font-semibold text-primary">Pending with {request.pendingApproverName} · {request.pendingLabel}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 lg:ml-auto">
+                    <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+                      <Button variant="ghost" size="sm" onClick={() => setSelectedRequest(request)} data-testid={`approval-details-${request.id}`}>
+                        <Eye className="h-4 w-4 mr-1" /> Details
+                      </Button>
                       <Button variant="outline" size="sm" onClick={() => handleDecision(request.id, "reject")} disabled={actionLoadingId === request.id} data-testid={`reject-${request.id}`}>
                         {actionLoadingId === request.id ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <X className="h-4 w-4 mr-1" />} Reject
                       </Button>
@@ -369,6 +513,74 @@ export default function Leave() {
           </TabsContent>
         )}
       </Tabs>
+
+      <Dialog open={!!selectedRequest} onOpenChange={(open) => !open && setSelectedRequest(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-display">Leave request details</DialogTitle>
+            <DialogDescription>
+              Review the reason and approval timeline for this request.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedRequest && (
+            <div className="space-y-5">
+              <div className="grid gap-3 rounded-2xl border border-border bg-muted/25 p-4 sm:grid-cols-2">
+                <div>
+                  <div className="overline text-[10px]">Employee</div>
+                  <div className="mt-1 text-sm font-bold text-foreground">{selectedRequest.employeeName}</div>
+                  <div className="text-xs font-medium text-muted-foreground">{selectedRequest.department || "—"}</div>
+                </div>
+                <div>
+                  <div className="overline text-[10px]">Leave</div>
+                  <div className="mt-1 text-sm font-bold text-foreground">{typeMeta[selectedRequest.type]?.name || selectedRequest.type}</div>
+                  <div className="text-xs font-medium text-muted-foreground">
+                    {formatLeaveDate(selectedRequest.startDate)} → {formatLeaveDate(selectedRequest.endDate)} · {selectedRequest.days} day{selectedRequest.days === 1 ? "" : "s"}
+                  </div>
+                </div>
+                <div>
+                  <div className="overline text-[10px]">Pending with</div>
+                  <div className="mt-1 text-sm font-bold text-foreground">
+                    {selectedRequest.status === "Pending" ? (selectedRequest.pendingApproverName || "Unassigned") : (selectedRequest.approverName || "—")}
+                  </div>
+                </div>
+                <div>
+                  <div className="overline text-[10px]">Status</div>
+                  <div className="mt-1"><StatusBadge status={selectedRequest.status} /></div>
+                </div>
+              </div>
+
+              <div>
+                <div className="overline text-[10px]">Reason</div>
+                <div className="mt-2 rounded-xl border border-border bg-card p-4 text-sm font-medium leading-7 text-foreground/90">
+                  {selectedRequest.reason || "No reason provided."}
+                </div>
+              </div>
+
+              <div>
+                <div className="overline text-[10px]">Approval timeline</div>
+                <div className="mt-2 space-y-2">
+                  {selectedRequest.approvalHistory?.length ? selectedRequest.approvalHistory.map((item, index) => (
+                    <div key={`${selectedRequest.id}-details-history-${index}`} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-bold text-foreground">{item.actorName || "System"}</div>
+                        <div className="text-xs font-medium text-muted-foreground">{item.comment || "No comment"}</div>
+                      </div>
+                      <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide ${approvalTone(item.action)}`}>
+                        {item.action}
+                      </span>
+                    </div>
+                  )) : (
+                    <div className="rounded-xl border border-dashed border-border bg-muted/25 p-4 text-sm font-medium text-muted-foreground">
+                      No approval activity recorded yet.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

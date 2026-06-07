@@ -108,8 +108,8 @@ export default function MyProfile() {
   };
 
   return (
-    <div className="space-y-6" data-testid="my-profile-page">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="module-shell" data-testid="my-profile-page">
+      <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="overline">My workspace - Personal</p>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">My profile</h2>
@@ -120,7 +120,7 @@ export default function MyProfile() {
         </Button>
       </div>
 
-      <div className="surface-card rounded-xl p-6">
+      <div className="surface-card rounded-xl p-6 sm:p-7">
         <div className="flex flex-wrap items-start gap-5">
           <Avatar className="h-20 w-20 ring-2 ring-border">
             <AvatarImage src={employee?.avatar} />
@@ -152,7 +152,7 @@ export default function MyProfile() {
         <TabsContent value="personal">
           <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Personal details</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <CardContent className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <Editable label="Full name" editing={editing} value={form.name} onChange={(value) => setForm({ ...form, name: value })} />
               <ReadOnly label="Email" value={employee?.email} />
               <Editable label="Phone" editing={editing} value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />
@@ -164,7 +164,7 @@ export default function MyProfile() {
         <TabsContent value="employment">
           <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Employment information</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <CardContent className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <ReadOnly label="Employee ID" value={employee?.code || employee?.id} />
               <ReadOnly label="Designation" value={employee?.designation} />
               <ReadOnly label="Department" value={employee?.department} />
@@ -176,7 +176,7 @@ export default function MyProfile() {
 
         <TabsContent value="documents">
           <Card className="border-border rounded-xl">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
               <CardTitle className="font-display text-base">My documents</CardTitle>
               <Button variant="outline" size="sm" asChild disabled={uploading} data-testid="my-docs-upload">
                 <label className="cursor-pointer">
@@ -188,7 +188,7 @@ export default function MyProfile() {
             <CardContent className="divide-y divide-border">
               {!documents.length && <div className="py-8 text-center text-sm text-muted-foreground">No documents uploaded yet.</div>}
               {documents.map((document) => (
-                <div key={document.id} className="py-3 flex items-center gap-3">
+                <div key={document.id} className="flex items-center gap-3 py-3">
                   <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center"><FileText className="h-5 w-5 text-muted-foreground" /></div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium truncate">{document.name}</div>

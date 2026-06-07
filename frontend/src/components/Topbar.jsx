@@ -55,34 +55,34 @@ export default function Topbar() {
   const canOpenSettings = user?.role === "admin" || user?.role === "hr";
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/80 backdrop-blur-xl" data-testid="app-topbar">
-      <div className="h-16 px-4 sm:px-6 flex items-center gap-3 max-w-[1600px] w-full mx-auto">
+    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-xl" data-testid="app-topbar">
+      <div className="flex min-h-[64px] w-full max-w-[1600px] items-center gap-2 px-3 py-2 sm:min-h-[68px] sm:gap-3 sm:px-5 lg:px-6">
         <Button variant="ghost" size="icon" className="lg:hidden" onClick={toggleMobileSidebar} data-testid="topbar-menu-btn">
           <Menu className="h-5 w-5" />
         </Button>
 
         {/* breadcrumb + title */}
-        <div className="flex-1 min-w-0">
-          <div className="hidden sm:flex items-center text-xs text-muted-foreground gap-1.5">
+        <div className="min-w-0 flex-1">
+          <div className="hidden items-center gap-1.5 text-xs font-semibold text-muted-foreground sm:flex">
             <Link to="/dashboard" className="hover:text-foreground transition-colors">Futurrizon</Link>
             {crumbs.map((c, i) => (
               <span key={i} className="flex items-center gap-1.5">
                 <ChevronRight className="h-3 w-3" />
-                <span className={i === crumbs.length - 1 ? "text-foreground font-medium capitalize" : "capitalize"}>{c.replace("-", " ")}</span>
+                <span className={i === crumbs.length - 1 ? "font-bold text-foreground capitalize" : "capitalize"}>{c.replace("-", " ")}</span>
               </span>
             ))}
           </div>
-          <h1 className="font-display text-lg sm:text-xl font-semibold truncate" data-testid="page-title">
+          <h1 className="truncate font-display text-base font-extrabold leading-tight text-foreground sm:text-xl" data-testid="page-title">
             {title}
           </h1>
         </div>
 
         {/* search */}
-        <div className="hidden md:flex relative w-72">
+        <div className="relative hidden w-64 md:flex xl:w-80">
           <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search people, leave, payroll…"
-            className="pl-9 h-10 bg-card/90 border-border/80 shadow-sm"
+            className="h-11 border-border/80 bg-card/95 pl-9 shadow-sm"
             data-testid="global-search-input"
           />
           <kbd className="hidden xl:flex absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded border border-border text-muted-foreground bg-muted">Ctrl K</kbd>
@@ -99,20 +99,20 @@ export default function Topbar() {
           <PopoverContent align="end" className="w-[calc(100vw-2rem)] sm:w-96 p-0 rounded-xl border-border/80 shadow-[0_18px_50px_hsl(222_47%_11%/0.14)]">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <div>
-                <div className="font-display font-semibold">Notifications</div>
-                <div className="text-xs text-muted-foreground">{NOTIFICATIONS.filter(n => n.unread).length} unread</div>
+                <div className="font-display font-bold text-foreground">Notifications</div>
+                <div className="text-xs font-medium text-muted-foreground">{NOTIFICATIONS.filter(n => n.unread).length} unread</div>
               </div>
               <Button variant="ghost" size="sm" className="text-xs">Mark all read</Button>
             </div>
             <div className="max-h-96 overflow-y-auto divide-y divide-border">
               {NOTIFICATIONS.map((n) => (
-                <div key={n.id} className="p-4 hover:bg-muted/40 transition-colors cursor-pointer" data-testid={`notif-${n.id}`}>
+                <div key={n.id} className="cursor-pointer p-4 transition-colors hover:bg-muted/50" data-testid={`notif-${n.id}`}>
                   <div className="flex items-start gap-3">
                     {n.unread && <span className="mt-1.5 h-2 w-2 rounded-full bg-accent shrink-0" />}
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium">{n.title}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5">{n.body}</div>
-                      <div className="text-[11px] text-muted-foreground mt-1.5">{n.time}</div>
+                      <div className="text-sm font-bold text-foreground">{n.title}</div>
+                      <div className="mt-1 text-xs font-medium leading-5 text-muted-foreground">{n.body}</div>
+                      <div className="mt-1.5 text-[11px] font-semibold text-muted-foreground">{n.time}</div>
                     </div>
                   </div>
                 </div>
@@ -123,23 +123,24 @@ export default function Topbar() {
 
         {/* quick add — admin/hr only */}
         {(user?.role === "admin" || user?.role === "hr") && (
-          <Button onClick={() => navigate("/employees/new")} className="hidden sm:inline-flex" data-testid="topbar-add-employee-btn">
+          <Button onClick={() => navigate("/employees/new")} className="hidden shrink-0 sm:inline-flex" data-testid="topbar-add-employee-btn">
             <Plus className="h-4 w-4 mr-1.5" />
-            Add Employee
+            <span className="hidden lg:inline">Add Employee</span>
+            <span className="lg:hidden">Add</span>
           </Button>
         )}
 
         {/* user menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border border-transparent hover:border-border hover:bg-card hover:shadow-sm transition-all" data-testid="topbar-user-menu">
+            <button className="flex items-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-2 transition-all hover:border-border hover:bg-card hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15" data-testid="topbar-user-menu">
               <Avatar className="h-8 w-8">
                 <AvatarImage src={user?.avatar} />
                 <AvatarFallback>{initials(user?.name)}</AvatarFallback>
               </Avatar>
-              <div className="hidden md:block text-left">
-                <div className="text-xs font-semibold leading-tight">{user?.name}</div>
-                <div className="text-[11px] text-muted-foreground leading-tight">{user?.title}</div>
+              <div className="hidden min-w-0 text-left xl:block">
+                <div className="text-xs font-bold leading-tight text-foreground">{user?.name}</div>
+                <div className="text-[11px] font-medium leading-tight text-muted-foreground">{user?.title}</div>
               </div>
             </button>
           </DropdownMenuTrigger>

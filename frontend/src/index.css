@@ -4,19 +4,23 @@
 
 body {
   margin: 0;
-  font-family: "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background:
     linear-gradient(180deg, hsl(218 70% 98%) 0%, hsl(var(--background)) 320px),
     hsl(var(--background));
   color: hsl(var(--foreground));
+  font-size: 15px;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
 }
 
 h1, h2, h3, h4, h5, h6,
 .font-display {
-  font-family: "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   letter-spacing: 0;
+  color: hsl(var(--foreground));
 }
 
 code, pre, .font-mono {
@@ -26,7 +30,7 @@ code, pre, .font-mono {
 @layer base {
   :root {
     --background: 220 33% 97%;
-    --foreground: 224 34% 12%;
+    --foreground: 224 40% 10%;
     --card: 0 0% 100%;
     --card-foreground: 224 34% 12%;
     --popover: 0 0% 100%;
@@ -36,7 +40,7 @@ code, pre, .font-mono {
     --secondary: 218 35% 93%;
     --secondary-foreground: 221 48% 21%;
     --muted: 220 30% 95%;
-    --muted-foreground: 221 14% 45%;
+    --muted-foreground: 221 16% 38%;
     --accent: 264 77% 60%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
@@ -47,8 +51,8 @@ code, pre, .font-mono {
     --warning-foreground: 0 0% 100%;
     --info: 199 89% 48%;
     --info-foreground: 0 0% 100%;
-    --border: 220 24% 88%;
-    --input: 220 24% 88%;
+    --border: 220 24% 86%;
+    --input: 220 24% 84%;
     --ring: 217 91% 52%;
     --chart-1: 217 91% 52%;
     --chart-2: 264 77% 60%;
@@ -65,8 +69,38 @@ code, pre, .font-mono {
   * {
     @apply border-border;
   }
+  *, *::before, *::after {
+    min-width: 0;
+  }
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    overflow-x: clip;
+  }
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
   body {
     @apply bg-background text-foreground;
+  }
+  h1 {
+    @apply text-3xl font-bold leading-tight sm:text-4xl;
+  }
+  h2 {
+    @apply text-2xl font-bold leading-tight sm:text-3xl;
+  }
+  h3 {
+    @apply text-xl font-semibold leading-snug;
+  }
+  p {
+    @apply leading-7;
+  }
+  label {
+    @apply text-sm font-semibold text-foreground;
   }
   html {
     scroll-behavior: smooth;
@@ -83,37 +117,67 @@ code, pre, .font-mono {
 
 @layer components {
   .overline {
-    @apply text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground;
+    @apply text-[11px] font-extrabold uppercase tracking-[0.13em] text-muted-foreground;
   }
   .kpi-number {
-    @apply font-display text-3xl font-semibold tabular-nums;
+    @apply font-display text-3xl font-extrabold leading-none tracking-normal tabular-nums text-foreground sm:text-[2.65rem];
   }
   .data-table thead th {
-    @apply bg-muted/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground;
+    @apply bg-muted/80 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted-foreground;
   }
   .data-table {
-    @apply min-w-[720px] sm:min-w-0;
+    @apply w-full min-w-[760px];
   }
   .data-table tbody tr {
     @apply transition-colors;
   }
   .data-table tbody tr:hover {
-    @apply bg-primary/[0.03];
+    @apply bg-primary/[0.045];
+  }
+  .data-table tbody td {
+    @apply text-[13.5px] leading-6 text-foreground/90;
   }
   .surface-card {
-    @apply border border-border/80 bg-card shadow-[0_1px_2px_hsl(222_47%_11%/0.04),0_12px_30px_hsl(222_47%_11%/0.06)];
+    @apply border border-border/80 bg-card shadow-[0_1px_2px_hsl(222_47%_11%/0.045),0_16px_38px_hsl(222_47%_11%/0.075)];
   }
   .soft-panel {
-    @apply border border-border/70 bg-white/70 shadow-[0_1px_2px_hsl(222_47%_11%/0.03)];
+    @apply border border-border/75 bg-white/80 shadow-[0_1px_2px_hsl(222_47%_11%/0.04)];
   }
   .module-shell {
-    @apply space-y-6;
+    @apply space-y-5 sm:space-y-6 lg:space-y-7;
+  }
+  .performance-evaluation-dialog {
+    width: min(1120px, calc(100vw - 2rem)) !important;
+    max-width: 1120px !important;
+    height: min(860px, calc(100dvh - 2rem));
+    max-height: calc(100dvh - 2rem);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  .performance-evaluation-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .performance-evaluation-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr);
+    align-items: start;
+  }
+  .performance-rating-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 112px;
+    align-items: center;
+  }
+  .performance-rating-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .metric-tile {
-    @apply surface-card rounded-xl p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_hsl(222_47%_11%/0.08)];
+    @apply surface-card rounded-xl p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_44px_hsl(222_47%_11%/0.10)];
   }
   .control-panel {
-    @apply soft-panel rounded-xl p-3;
+    @apply soft-panel rounded-xl p-4;
   }
   .recharts-cartesian-grid-horizontal line,
   .recharts-cartesian-grid-vertical line {
@@ -142,6 +206,46 @@ code, pre, .font-mono {
     background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(220 35% 98%) 50%, hsl(var(--muted)) 100%);
     background-size: 220% 100%;
     animation: shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 14px;
+  }
+
+  .overline {
+    letter-spacing: 0.1em;
+  }
+
+  .data-table thead th {
+    white-space: nowrap;
+  }
+
+  .data-table tbody td {
+    white-space: nowrap;
+  }
+
+  .surface-card,
+  .soft-panel,
+  .metric-tile {
+    box-shadow: 0 1px 2px hsl(222 47% 11% / 0.04), 0 10px 28px hsl(222 47% 11% / 0.055);
+  }
+
+  .performance-evaluation-dialog {
+    width: calc(100vw - 1rem) !important;
+    height: calc(100dvh - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .performance-rating-row {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+}
+
+@media (max-width: 900px) {
+  .performance-evaluation-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

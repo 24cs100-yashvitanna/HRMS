@@ -87,9 +87,9 @@ export default function EmployeeDashboard() {
   }));
 
   return (
-    <div className="space-y-8" data-testid="employee-dashboard">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-4">
+    <div className="module-shell" data-testid="employee-dashboard">
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
           <Avatar className="h-14 w-14"><AvatarImage src={me.avatar} /><AvatarFallback>{initials(me.name)}</AvatarFallback></Avatar>
           <div>
             <p className="overline">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
@@ -100,14 +100,14 @@ export default function EmployeeDashboard() {
             </div>
           </div>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <Button variant="outline" onClick={() => navigate("/leave")} data-testid="emp-apply-leave"><FileText className="h-4 w-4 mr-1.5" /> Apply leave</Button>
           <Button onClick={() => navigate("/attendance")} data-testid="emp-checkin"><LogIn className="h-4 w-4 mr-1.5" /> Check-in</Button>
           {hasTeam && <Button variant="outline" onClick={() => navigate("/team")} data-testid="emp-team-link">My team</Button>}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Attendance · 30d" value={`${presentCount}d`} hint={`${lateCount} late arrivals`} icon={Clock} accent="success" testId="emp-kpi-att" />
         <StatCard label="Hours logged" value={`${totalHours.toFixed(0)}h`} hint="this period" icon={Clock} accent="primary" testId="emp-kpi-hours" />
         <StatCard label="Leave balance" value={`${(LEAVE_BALANCES[0].total - LEAVE_BALANCES[0].used)}d`} hint={`${pendingLeaveCount} pending requests`} icon={Calendar} accent="accent" testId="emp-kpi-leave" />

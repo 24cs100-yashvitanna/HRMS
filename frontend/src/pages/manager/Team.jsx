@@ -134,14 +134,14 @@ export default function Team() {
   };
 
   return (
-    <div className="space-y-6" data-testid="team-page">
+    <div className="module-shell" data-testid="team-page">
       <div>
         <p className="overline">Team · Direct reports</p>
         <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">My team</h2>
         <p className="text-sm text-muted-foreground mt-1">{user?.department} · {(dashboardTeam?.directReports ?? directReports.length)} direct reports · {teamSize} people in scope</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Team size" value={teamSize} hint="reporting to you" icon={Users} accent="primary" testId="team-kpi-size" />
         <StatCard label="Present today" value={present} hint={`${teamSize ? Math.round(present/teamSize*100) : 0}% of team`} icon={CheckCircle2} accent="success" testId="team-kpi-present" />
         <StatCard label="Late" value={late} hint="late arrivals" icon={Clock} accent="warning" testId="team-kpi-late" />
@@ -159,6 +159,8 @@ export default function Team() {
           <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Your reports</CardTitle></CardHeader>
             <CardContent>
+              <div className="overflow-hidden rounded-xl border border-border">
+                <div className="overflow-x-auto">
               <Table className="data-table">
                 <TableHeader>
                   <TableRow>
@@ -194,6 +196,8 @@ export default function Team() {
                   })}
                 </TableBody>
               </Table>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -202,6 +206,8 @@ export default function Team() {
           <Card className="border-border rounded-xl">
             <CardHeader><CardTitle className="font-display text-base">Team attendance · today</CardTitle></CardHeader>
             <CardContent>
+              <div className="overflow-hidden rounded-xl border border-border">
+                <div className="overflow-x-auto">
               <Table className="data-table">
                 <TableHeader>
                   <TableRow>
@@ -231,21 +237,23 @@ export default function Team() {
                   ))}
                 </TableBody>
               </Table>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="approvals" className="mt-5 space-y-3">
-          {teamLeaves.length === 0 && <p className="text-sm text-muted-foreground p-4">No pending leave requests in your team.</p>}
+          {teamLeaves.length === 0 && <div className="rounded-xl border border-dashed border-border bg-muted/25 p-6 text-center text-sm font-medium text-muted-foreground">No pending leave requests in your team.</div>}
           {teamLeaves.map(r => (
-            <div key={r.id} className="surface-card rounded-xl p-4 flex flex-wrap items-center gap-4" data-testid={`team-approval-${r.id}`}>
+            <div key={r.id} className="surface-card flex flex-wrap items-center gap-4 rounded-xl p-5" data-testid={`team-approval-${r.id}`}>
               <Avatar className="h-10 w-10"><AvatarImage src={r.avatar} /><AvatarFallback>{initials(r.employeeName)}</AvatarFallback></Avatar>
               <div className="flex-1 min-w-[200px]">
                 <div className="font-medium">{r.employeeName} · <span className="text-muted-foreground font-normal">{r.type}</span></div>
                 <div className="text-xs text-muted-foreground">{formatDate(r.startDate)} → {formatDate(r.endDate)} · {r.days} day{r.days>1?'s':''} · {r.reason}</div>
                 <div className="text-[11px] text-muted-foreground mt-1">{getApprovalStageLabel(r, employees)}</div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                 <Button variant="outline" size="sm" onClick={() => openApprove(r, "reject")} data-testid={`team-reject-${r.id}`}><X className="h-4 w-4 mr-1" /> Reject</Button>
                 <Button size="sm" onClick={() => openApprove(r, "approve")} data-testid={`team-approve-${r.id}`}><Check className="h-4 w-4 mr-1" /> Approve</Button>
               </div>

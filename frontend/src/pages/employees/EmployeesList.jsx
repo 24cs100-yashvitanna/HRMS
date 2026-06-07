@@ -184,7 +184,7 @@ export default function EmployeesList() {
   };
 
   return (
-    <div className="space-y-6" data-testid="employees-page">
+    <div className="module-shell" data-testid="employees-page">
       <PageHeader
         overline={`People · ${filtered.length} of ${employees.length}`}
         title="Employee directory"
@@ -216,7 +216,7 @@ export default function EmployeesList() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+            <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm font-medium leading-6 text-muted-foreground">
               Required fields: name or firstName/lastName, email, password, phone, department, designation, role, employmentType, location, joiningDate, salary, and optional reportingManagerId or reportingManagerEmail.
             </div>
             <Input
@@ -289,7 +289,7 @@ export default function EmployeesList() {
             <SelectItem value="Probation">Probation</SelectItem>
           </SelectContent>
         </Select>
-        <div className="ml-0 sm:ml-auto flex items-center gap-1 border border-border rounded-md p-0.5">
+        <div className="ml-0 flex items-center gap-1 rounded-xl border border-border bg-card p-1 shadow-sm sm:ml-auto">
           <Button
             size="sm" variant={view === "table" ? "default" : "ghost"}
             onClick={() => setView("table")} className="h-8 px-2.5"
@@ -368,7 +368,7 @@ export default function EmployeesList() {
               {!showInitialLoading && paged.map(e => (
                 <TableRow key={e.id} className="cursor-pointer group" onClick={() => navigate(`/employees/${e.id}`)} data-testid={`employee-row-${e.id}`}>
                   <TableCell>
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <Avatar className="h-9 w-9">
                         <AvatarImage src={avatarSrc(e.avatar)} />
                         <AvatarFallback>{initials(e.name)}</AvatarFallback>
@@ -387,7 +387,7 @@ export default function EmployeesList() {
                   <TableCell onClick={(ev) => ev.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity" data-testid={`employee-actions-${e.id}`}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100" data-testid={`employee-actions-${e.id}`}>
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -406,7 +406,7 @@ export default function EmployeesList() {
           </Table>
         </DataTableShell>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {showInitialLoading && EMPTY_EMPLOYEES.map((_, index) => (
             <div key={`grid-loading-${index}`} className="surface-card rounded-xl p-5">
               <div className="h-12 skeleton-shimmer rounded-md" />

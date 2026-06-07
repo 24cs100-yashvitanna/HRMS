@@ -86,15 +86,15 @@ export default function Dashboard() {
   if (user?.role === "employee") return <EmployeeDashboard />;
 
   return (
-    <div className="space-y-8" data-testid="dashboard-page">
+    <div className="module-shell" data-testid="dashboard-page">
       {/* Greeting */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="overline">{COMPANY.name} · {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
           <h2 className="font-display text-3xl sm:text-4xl font-semibold mt-1">Good morning, Maya.</h2>
           <p className="text-sm text-muted-foreground mt-1.5">Here's what's happening across your organization today.</p>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <Button variant="outline" onClick={() => navigate("/employees/new")} data-testid="qa-add-employee">
             <UserPlus className="h-4 w-4 mr-1.5" /> Add Employee
           </Button>
@@ -108,7 +108,7 @@ export default function Dashboard() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Total Employees" value={employeeTotal} hint={`${joinedThisMonth} joined this month`} trend={6.4} icon={Users} accent="primary" testId="kpi-employees" />
         <StatCard label="Present Today" value={`${attendancePct}%`} hint={`${attendanceSummary.present} of ${employeeTotal}`} trend={2.1} icon={UserCheck} accent="success" testId="kpi-attendance" />
         <StatCard label="Pending Leave" value={pendingLeaves} hint="requests awaiting action" trend={-1.2} icon={Calendar} accent="warning" testId="kpi-payroll" />
@@ -117,7 +117,7 @@ export default function Dashboard() {
       </div>
 
       {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2 border-border rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <div>
@@ -179,7 +179,7 @@ export default function Dashboard() {
       </div>
 
       {/* Lower row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="border-border rounded-xl">
           <CardHeader>
             <CardTitle className="font-display text-base">Payroll trend</CardTitle>
@@ -226,7 +226,7 @@ export default function Dashboard() {
       </div>
 
       {/* Activity feed */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2 border-border rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="font-display text-base flex items-center gap-2">

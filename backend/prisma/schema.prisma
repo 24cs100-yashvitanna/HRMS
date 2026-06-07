@@ -45,6 +45,7 @@ model Employee {
   performanceReviews  PerformanceReview[] @relation("PerformanceReviewEmployee")
   managedPerformanceReviews PerformanceReview[] @relation("PerformanceReviewManager")
   performanceCyclesCreated PerformanceReviewCycle[] @relation("PerformanceCycleCreator")
+  performanceParametersCreated PerformanceParameter[] @relation("PerformanceParameterCreator")
 }
 
 model Department {
@@ -57,6 +58,7 @@ model Department {
   head         Employee?      @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
   employees    Employee[]
   designations Designation[]
+  performanceParameters PerformanceParameter[]
 }
 
 model Designation {
@@ -101,6 +103,7 @@ model LeaveRequest {
   approverId     Int?
   decisionComment String?
   decidedAt      DateTime?
+  approvalHistory Json     @default("[]")
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -373,9 +376,15 @@ model PerformanceReview {
   selfRating         Int?
   selfAssessment     String?
   selfSubmittedAt    DateTime?
-  managerRating      Int?
+  managerRating      Decimal?  @db.Decimal(4, 2)
   managerAssessment  String?
   managerFeedback    String?
+  strengths          String?
+  improvementAreas   String?
+  actionItems        String?
+  reviewMonth        String?
+  sharedWithEmployee Boolean   @default(false)
+  reminderSentAt     DateTime?
   managerSubmittedAt DateTime?
   completedAt        DateTime?
   createdAt          DateTime  @default(now())
@@ -384,9 +393,46 @@ model PerformanceReview {
   cycle    PerformanceReviewCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
   employee Employee @relation("PerformanceReviewEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
   manager  Employee? @relation("PerformanceReviewManager", fields: [managerId], references: [id], onDelete: SetNull)
+  parameterRatings PerformanceParameterRating[]
 
   @@unique([cycleId, employeeId])
+  @@unique([employeeId, reviewMonth])
   @@index([employeeId, status])
   @@index([managerId, status])
   @@index([cycleId, status])
+  @@index([reviewMonth, status])
+}
+
+model PerformanceParameter {
+  id             Int      @id @default(autoincrement())
+  name           String
+  description    String?
+  department     String?
+  departmentId   Int?
+  weight         Decimal  @default(1) @db.Decimal(5, 2)
+  isActive       Boolean  @default(true)
+  createdById    Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  departmentRef Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  createdBy     Employee?  @relation("PerformanceParameterCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  ratings       PerformanceParameterRating[]
+
+  @@index([departmentId, department, isActive])
+}
+
+model PerformanceParameterRating {
+  id          Int      @id @default(autoincrement())
+  reviewId    Int
+  parameterId Int
+  rating      Decimal  @db.Decimal(4, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  review    PerformanceReview    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  parameter PerformanceParameter @relation(fields: [parameterId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, parameterId])
+  @@index([parameterId])
 }

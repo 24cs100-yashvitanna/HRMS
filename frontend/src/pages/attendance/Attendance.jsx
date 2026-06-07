@@ -123,7 +123,7 @@ export default function Attendance() {
   };
 
   return (
-    <div className="space-y-6" data-testid="attendance-page">
+    <div className="module-shell" data-testid="attendance-page">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="overline">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
@@ -157,7 +157,7 @@ export default function Attendance() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Records" value={visibleRecords.length} hint="loaded from backend" icon={CalendarIcon} accent="primary" testId="kpi-records" />
         <StatCard label="Present today" value={presentToday} hint="checked in, not checked out" icon={Clock} accent="success" testId="kpi-present" />
         <StatCard label="Checked out today" value={completedToday} hint="completed shifts" icon={LogOut} accent="warning" testId="kpi-checked-out" />
@@ -197,7 +197,7 @@ export default function Attendance() {
                 <SelectItem value="Checked Out">Checked Out</SelectItem>
               </SelectContent>
             </Select>
-            <div className="flex items-center gap-2 sm:ml-auto">
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
               <Button variant="outline" onClick={loadHistory} disabled={loading} className="flex-1 sm:flex-none">
                 <RefreshCw className={loading ? "h-4 w-4 mr-1.5 animate-spin" : "h-4 w-4 mr-1.5"} />
                 Refresh
@@ -208,7 +208,8 @@ export default function Attendance() {
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-border">
+          <div className="overflow-hidden rounded-xl border border-border">
+            <div className="overflow-x-auto">
             <Table className="data-table">
               <TableHeader>
                 <TableRow>
@@ -289,6 +290,7 @@ export default function Attendance() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           </div>
         </CardContent>
       </Card>

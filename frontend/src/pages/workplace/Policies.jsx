@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
-import { Upload, Download, ScrollText, Shield, Trash2, Archive, Pencil } from "lucide-react";
+﻿import { useEffect, useMemo, useState } from "react";
+import { Upload, Download, ScrollText, Trash2, Archive, Pencil, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { FilterBar, SearchField } from "@/components/data/FilterBar";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { policyService } from "@/services/policyService";
@@ -275,9 +277,9 @@ export default function Policies() {
   };
 
   return (
-    <div className="space-y-6" data-testid="policies-page">
+    <div className="module-shell" data-testid="policies-page">
       <PageHeader
-        overline="Workplace · Compliance"
+        overline="Workplace / Compliance"
         title="Company policies"
         description={canManage ? "Upload and maintain company policy documents." : "Read and acknowledge company policies."}
         actions={canManage && (
@@ -393,20 +395,20 @@ export default function Policies() {
         </DialogContent>
       </Dialog>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="surface-card rounded-xl p-5">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-4">
+        <div className="surface-card rounded-xl p-6">
           <div className="overline">Total policies</div>
           <div className="kpi-number mt-2">{policies.length}</div>
         </div>
-        <div className="surface-card rounded-xl p-5">
+        <div className="surface-card rounded-xl p-6">
           <div className="overline">Mandatory</div>
           <div className="kpi-number mt-2">{mandatoryCount}</div>
         </div>
-        <div className="surface-card rounded-xl p-5">
+        <div className="surface-card rounded-xl p-6">
           <div className="overline">Categories</div>
           <div className="kpi-number mt-2">{categoryCount}</div>
         </div>
-        <div className="surface-card rounded-xl p-5">
+        <div className="surface-card rounded-xl p-6">
           <div className="overline">Updated this month</div>
           <div className="kpi-number mt-2">{updatedThisMonth}</div>
         </div>
@@ -415,7 +417,7 @@ export default function Policies() {
       <FilterBar>
         <SearchField value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search policies..." testId="policy-search" />
         <Select value={cat} onValueChange={setCat}>
-          <SelectTrigger className="w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All categories</SelectItem>
             {categories.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
@@ -423,44 +425,58 @@ export default function Policies() {
         </Select>
       </FilterBar>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {loading && <p className="text-sm text-muted-foreground">Loading policies...</p>}
+      <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {loading && <p className="text-sm font-medium text-muted-foreground">Loading policies...</p>}
         {!loading && filtered.length === 0 && (
-          <p className="text-sm text-muted-foreground">No policies found.</p>
+          <p className="text-sm font-medium text-muted-foreground">No policies found.</p>
         )}
         {filtered.map((policy) => (
-          <Card key={policy.id} className="border-border rounded-xl hover:-translate-y-0.5 hover:shadow-sm transition-all" data-testid={`policy-${policy.id}`}>
-            <CardContent className="p-5">
-              <div className="flex items-start gap-3">
-                <div className="h-11 w-11 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <ScrollText className="h-5 w-5" />
+          <Card key={policy.id} className="group h-full overflow-hidden rounded-2xl border-border bg-card transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-[0_18px_42px_hsl(222_47%_11%/0.08)]" data-testid={`policy-${policy.id}`}>
+            <CardContent className="flex h-full min-h-[184px] flex-col p-0">
+              <div className="flex min-w-0 flex-1 items-start gap-3 p-5 pb-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <ScrollText className="h-[18px] w-[18px]" />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-display font-semibold leading-tight">{policy.title}</div>
-                    {policy.mandatory && <Badge className="bg-accent/15 text-accent border-accent/20 hover:bg-accent/20 shrink-0"><Shield className="h-3 w-3 mr-1" /> Required</Badge>}
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <div className="line-clamp-2 min-w-0 font-display text-[17px] font-extrabold leading-snug text-foreground" title={policy.title}>{policy.title}</div>
+                    {policy.mandatory && <span className="shrink-0 pt-0.5 text-[11px] font-bold text-accent">Required</span>}
                   </div>
-                  <div className="text-xs text-muted-foreground mt-1">{policy.category} · {policy.version}</div>
-                  {policy.originalFileName && <div className="text-xs text-muted-foreground mt-1 truncate">{policy.originalFileName}</div>}
+                  <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-muted-foreground">
+                    <span>{policy.category}</span>
+                    <span className="h-1 w-1 rounded-full bg-border" />
+                    <span>{policy.version}</span>
+                    <span className="h-1 w-1 rounded-full bg-border" />
+                    <span>{policy.size || "-"}</span>
+                  </div>
+                  <div className="mt-1 text-xs font-medium text-muted-foreground/80">Updated {formatDate(policy.updatedAt)}</div>
                 </div>
               </div>
-              <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-                <div>Updated {formatDate(policy.updatedAt)}</div>
-                <div>{policy.size}</div>
+              <div className="mt-auto flex items-center gap-2 border-t border-border/70 bg-muted/15 px-5 py-3">
+                <Button size="sm" className="h-9 flex-1 shadow-none" onClick={() => viewPolicy(policy)} disabled={workingId === policy.id} data-testid={`view-policy-${policy.id}`}>View policy</Button>
+                <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 bg-background" onClick={() => downloadPolicy(policy)} disabled={workingId === policy.id} data-testid={`download-policy-${policy.id}`} aria-label={`Download ${policy.title}`}><Download className="h-4 w-4" /></Button>
+                {canManage && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 bg-background" disabled={workingId === policy.id} aria-label={`Manage ${policy.title}`}>
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-44">
+                      <DropdownMenuItem onClick={() => openEditDialog(policy)}>
+                        <Pencil className="h-4 w-4" /> Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => archivePolicy(policy)}>
+                        <Archive className="h-4 w-4" /> Archive
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => deletePolicy(policy)} data-testid={`delete-policy-${policy.id}`}>
+                        <Trash2 className="h-4 w-4" /> Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
-              <div className="mt-4 flex gap-2">
-                <Button variant="outline" size="sm" className="flex-1" onClick={() => viewPolicy(policy)} disabled={workingId === policy.id} data-testid={`view-policy-${policy.id}`}>View</Button>
-                <Button variant="outline" size="sm" className="flex-1" onClick={() => downloadPolicy(policy)} disabled={workingId === policy.id} data-testid={`download-policy-${policy.id}`}><Download className="h-3.5 w-3.5 mr-1" /> Download</Button>
-              </div>
-              {canManage && (
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  <Button variant="outline" size="sm" onClick={() => openEditDialog(policy)} disabled={workingId === policy.id}><Pencil className="h-3.5 w-3.5" /></Button>
-                  <Button variant="outline" size="sm" onClick={() => archivePolicy(policy)} disabled={workingId === policy.id}><Archive className="h-3.5 w-3.5" /></Button>
-                  <Button variant="destructive" size="sm" onClick={() => deletePolicy(policy)} disabled={workingId === policy.id} data-testid={`delete-policy-${policy.id}`}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              )}
             </CardContent>
           </Card>
         ))}
@@ -507,3 +523,4 @@ function PolicyPreview({ policy, previewUrl, previewType }) {
     </div>
   );
 }
+

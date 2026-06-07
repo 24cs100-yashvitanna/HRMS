@@ -167,7 +167,7 @@ export default function Settings() {
   };
 
   return (
-    <div className="space-y-6" data-testid="settings-page">
+    <div className="module-shell" data-testid="settings-page">
       <div>
         <p className="overline">Workspace</p>
         <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Settings</h2>

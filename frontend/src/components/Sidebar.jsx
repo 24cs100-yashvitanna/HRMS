@@ -130,17 +130,17 @@ export default function Sidebar() {
     <aside
       data-testid="app-sidebar"
       className={cn(
-        "fixed inset-y-0 left-0 z-30 flex flex-col border-r border-border/70 bg-sidebar/95 text-sidebar-foreground shadow-[8px_0_30px_hsl(222_47%_11%/0.04)] backdrop-blur-xl transition-[width,transform] duration-300",
+        "fixed inset-y-0 left-0 z-30 flex flex-col border-r border-border/70 bg-sidebar/95 text-sidebar-foreground shadow-[8px_0_34px_hsl(222_47%_11%/0.055)] backdrop-blur-xl transition-[width,transform] duration-300",
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         collapsed ? "w-[260px] lg:w-[76px]" : "w-[260px]"
       )}
     >
       {/* brand */}
-      <div className={cn("h-16 flex items-center border-b border-border/70", collapsed ? "justify-center" : "px-5 gap-3")}>
-        <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center font-display font-bold text-primary-foreground shrink-0 shadow-[0_10px_24px_hsl(var(--primary)/0.24)]">F</div>
+      <div className={cn("flex h-[68px] items-center border-b border-border/70", collapsed ? "justify-center" : "px-5 gap-3")}>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary font-display font-extrabold text-primary-foreground shadow-[0_10px_24px_hsl(var(--primary)/0.24)]">F</div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <div className="font-display text-base font-semibold leading-tight">Futurrizon HR</div>
+            <div className="font-display text-base font-extrabold leading-tight text-foreground">Futurrizon HR</div>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className={cn("text-[9px] font-bold tracking-[0.14em] rounded-full px-2 py-0.5", roleBadge.className)} data-testid="sidebar-role-badge">
                 {roleBadge.label}
@@ -155,8 +155,8 @@ export default function Sidebar() {
         <TooltipProvider delayDuration={0}>
           {sections.map((section, si) => (
             <div key={section.label} className={si > 0 ? "mt-5" : ""}>
-              {!collapsed && <div className="overline px-3 mb-2 text-[10px]">{section.label}</div>}
-              <ul className="space-y-1.5">
+              {!collapsed && <div className="overline mb-2.5 px-3 text-[10px]">{section.label}</div>}
+              <ul className="space-y-2">
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const link = (
@@ -165,17 +165,17 @@ export default function Sidebar() {
                       onClick={closeMobileSidebar}
                       data-testid={`sidebar-${item.label.toLowerCase().replace(/\s+/g,'-')}-link`}
                       className={({ isActive }) => cn(
-                        "group relative flex items-center rounded-lg text-sm font-semibold transition-all duration-200",
-                        collapsed ? "justify-center h-10 w-10 mx-auto" : "px-3 h-10 gap-3",
+                        "group relative flex items-center rounded-xl text-sm font-bold transition-all duration-200",
+                        collapsed ? "mx-auto h-11 w-11 justify-center" : "h-11 gap-3 px-3",
                         isActive
-                          ? "bg-primary text-primary-foreground shadow-[0_8px_18px_hsl(var(--primary)/0.22)]"
-                          : "text-sidebar-foreground/70 hover:bg-primary/10 hover:text-primary"
+                          ? "bg-primary text-primary-foreground shadow-[0_10px_24px_hsl(var(--primary)/0.26)]"
+                          : "text-sidebar-foreground/72 hover:bg-primary/10 hover:text-primary"
                       )}
                     >
                       {({ isActive }) => (
                         <>
                           <span className={cn(
-                            "absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-primary transition-opacity",
+                            "absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-white/95 transition-opacity",
                             isActive ? "opacity-100" : "opacity-0"
                           )} />
                           <Icon className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-105" />
@@ -207,8 +207,8 @@ export default function Sidebar() {
           onClick={handleLogout}
           data-testid="sidebar-logout-btn"
           className={cn(
-            "flex items-center rounded-lg text-sm font-semibold text-sidebar-foreground/70 hover:bg-destructive/10 hover:text-destructive transition-colors",
-            collapsed ? "justify-center h-10 w-10 mx-auto" : "px-3 h-10 gap-3"
+            "flex items-center rounded-xl text-sm font-bold text-sidebar-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive",
+            collapsed ? "mx-auto h-11 w-11 justify-center" : "h-11 gap-3 px-3"
           )}
         >
           <LogOut className="h-[18px] w-[18px]" />
@@ -218,7 +218,7 @@ export default function Sidebar() {
           onClick={toggle}
           data-testid="sidebar-toggle-btn"
           className={cn(
-            "flex items-center rounded-lg text-xs text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors",
+            "flex items-center rounded-xl text-xs font-bold text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary",
             collapsed ? "justify-center h-9 w-9 mx-auto" : "px-3 h-9 gap-2"
           )}
         >

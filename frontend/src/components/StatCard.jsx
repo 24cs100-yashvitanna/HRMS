@@ -45,18 +45,18 @@ export function StatCard({ label, value, hint, trend, icon: Icon, accent, testId
   const animatedValue = useAnimatedValue(value);
   return (
     <div
-      className="group rounded-xl surface-card p-5 sm:p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_hsl(222_47%_11%/0.10)]"
+      className="group min-w-0 rounded-xl surface-card p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_22px_48px_hsl(222_47%_11%/0.11)] sm:p-6 lg:p-7"
       data-testid={testId}
     >
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0">
           <div className="overline">{label}</div>
-          <div className="kpi-number mt-2 tabular-nums">{animatedValue}</div>
-          {hint && <div className="text-xs text-muted-foreground mt-1.5">{hint}</div>}
+          <div className="kpi-number mt-3 break-words tabular-nums">{animatedValue}</div>
+          {hint && <div className="mt-2 text-sm font-medium leading-6 text-muted-foreground">{hint}</div>}
         </div>
         {Icon && (
           <div className={cn(
-            "h-10 w-10 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11",
             accent === "accent" ? "bg-accent/10 text-accent" :
             accent === "success" ? "bg-success/10 text-success" :
             accent === "warning" ? "bg-warning/10 text-warning" :
@@ -67,12 +67,12 @@ export function StatCard({ label, value, hint, trend, icon: Icon, accent, testId
         )}
       </div>
       {trend !== undefined && trend !== null && (
-        <div className={cn("flex items-center gap-1 mt-4 text-xs font-semibold",
+        <div className={cn("mt-5 flex items-center gap-1.5 text-xs font-bold",
           positive ? "text-success" : "text-destructive"
         )}>
           {positive ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
           <span>{positive ? "+" : ""}{trend}%</span>
-          <span className="text-muted-foreground font-normal">vs last month</span>
+          <span className="font-semibold text-muted-foreground">vs last month</span>
         </div>
       )}
     </div>

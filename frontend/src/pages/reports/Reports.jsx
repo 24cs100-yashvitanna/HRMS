@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BarChart3, Download, FileSpreadsheet, FileText, RefreshCw, Users } from "lucide-react";
+import { BarChart3, CalendarClock, Download, FileSpreadsheet, FileText, RefreshCw, TableProperties, Users } from "lucide-react";
 import { toast } from "sonner";
 import {
   Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -10,7 +10,6 @@ import { AppCard } from "@/components/AppCard";
 import { DataTableShell } from "@/components/data/DataTableShell";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { StatCard } from "@/components/StatCard";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -57,6 +56,7 @@ export default function Reports() {
   const summaryEntries = Object.entries(report?.summary || {});
   const rows = report?.rows || [];
   const columns = useMemo(() => Object.keys(rows[0] || {}).slice(0, 8), [rows]);
+  const selectedReportType = REPORT_TYPES.find((type) => type.id === selectedType);
 
   const loadReports = async (type = selectedType) => {
     setLoading(true);
@@ -102,85 +102,127 @@ export default function Reports() {
   };
 
   return (
-    <div className="space-y-6" data-testid="reports-page">
+    <div className="module-shell gap-5" data-testid="reports-page">
       <PageHeader
         overline={`Insights - ${dashboard?.scope || "company"} scope`}
         title="Reports & exports"
         description="Operational reports built from employee, attendance, leave, payroll, lifecycle, performance, and department data."
         actions={
-          <div className="flex w-full sm:w-auto flex-wrap gap-2">
-            <Button variant="outline" onClick={() => loadReports()} disabled={loading} data-testid="reports-refresh">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
+            <Button className="w-full sm:w-auto" variant="outline" onClick={() => loadReports()} disabled={loading} data-testid="reports-refresh">
               <RefreshCw className={loading ? "h-4 w-4 mr-1.5 animate-spin" : "h-4 w-4 mr-1.5"} />
               Refresh
             </Button>
-            <Button variant="outline" onClick={() => exportCurrentReport("csv")} disabled={!!exporting} data-testid="reports-export-csv">
+            <Button className="w-full sm:w-auto" variant="outline" onClick={() => exportCurrentReport("csv")} disabled={!!exporting} data-testid="reports-export-csv">
               <Download className="h-4 w-4 mr-1.5" /> CSV
             </Button>
-            <Button variant="outline" onClick={() => exportCurrentReport("excel")} disabled={!!exporting} data-testid="reports-export-excel">
+            <Button className="w-full sm:w-auto" variant="outline" onClick={() => exportCurrentReport("excel")} disabled={!!exporting} data-testid="reports-export-excel">
               <FileSpreadsheet className="h-4 w-4 mr-1.5" /> Excel
             </Button>
-            <Button onClick={() => exportCurrentReport("pdf")} disabled={!!exporting} data-testid="reports-export-pdf">
+            <Button className="w-full sm:w-auto" onClick={() => exportCurrentReport("pdf")} disabled={!!exporting} data-testid="reports-export-pdf">
               <FileText className="h-4 w-4 mr-1.5" /> PDF
             </Button>
           </div>
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-4">
-        {(dashboard?.widgets || []).slice(0, 6).map((widget) => (
-          <button
-            key={widget.id}
-            type="button"
-            onClick={() => selectType(widget.id === "lifecycle" ? "lifecycle" : widget.id)}
-            className="text-left"
-            data-testid={`report-widget-${widget.id}`}
-          >
-            <StatCard
-              label={widget.label}
-              value={widget.value}
-              hint="Open report"
-              icon={widget.id === "employees" ? Users : BarChart3}
-              accent={widget.id === selectedType ? "accent" : "primary"}
-            />
-          </button>
-        ))}
-      </div>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="overline">Analytics overview</p>
+            <h3 className="mt-1 font-display text-base font-bold text-foreground">Report shortcuts</h3>
+          </div>
+          <p className="text-sm font-medium text-muted-foreground">Choose a metric to open its operational report.</p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+          {(dashboard?.widgets || []).slice(0, 6).map((widget) => {
+            const widgetType = widget.id === "lifecycle" ? "lifecycle" : widget.id;
+            const active = widgetType === selectedType;
+            const Icon = widget.id === "employees" ? Users : BarChart3;
+            return (
+              <button
+                key={widget.id}
+                type="button"
+                onClick={() => selectType(widgetType)}
+                className={`group h-full min-h-[118px] rounded-xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/20 ${
+                  active ? "border-primary/50 bg-primary/[0.035] shadow-[0_14px_34px_hsl(var(--primary)/0.12)] ring-1 ring-primary/25" : "border-border"
+                }`}
+                data-testid={`report-widget-${widget.id}`}
+                aria-pressed={active}
+              >
+                <div className="flex h-full flex-col justify-between gap-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 max-w-[11rem] text-xs font-extrabold uppercase leading-5 tracking-[0.12em] text-muted-foreground">
+                      {widget.label}
+                    </span>
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${active ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"}`}>
+                      <Icon className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div>
+                    <div className="font-display text-4xl font-black leading-none tracking-normal text-foreground tabular-nums">
+                      {widget.value}
+                    </div>
+                    <div className={`mt-2 text-sm font-bold ${active ? "text-primary" : "text-muted-foreground"}`}>
+                      {active ? "Current report" : "Open report"}
+                    </div>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-      <AppCard>
-        <CardContent className="p-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <Tabs value={selectedType} onValueChange={selectType} className="w-full">
-              <TabsList className="h-auto flex flex-wrap justify-start">
-                {REPORT_TYPES.map((type) => (
-                  <TabsTrigger key={type.id} value={type.id} data-testid={`report-tab-${type.id}`}>
-                    {type.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-            <Select value={selectedType} onValueChange={selectType}>
-              <SelectTrigger className="lg:hidden" data-testid="report-type-select">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {REPORT_TYPES.map((type) => <SelectItem key={type.id} value={type.id}>{type.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
+      <AppCard className="overflow-hidden border-primary/10">
+        <CardContent className="p-4 sm:p-5">
+          <div className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)] xl:items-center">
+            <div className="min-w-0 border-b border-border/70 pb-3 xl:border-b-0 xl:border-r xl:pb-0 xl:pr-5">
+              <p className="overline">Report type</p>
+              <h3 className="mt-1 truncate font-display text-lg font-bold text-foreground">{selectedReportType?.label || "Report"}</h3>
+            </div>
+            <div className="min-w-0">
+              <Tabs value={selectedType} onValueChange={selectType} className="hidden w-full lg:block">
+                <TabsList className="w-full justify-start bg-muted/70 p-1">
+                  {REPORT_TYPES.map((type) => (
+                    <TabsTrigger key={type.id} value={type.id} data-testid={`report-tab-${type.id}`}>
+                      {type.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+              <Select value={selectedType} onValueChange={selectType}>
+                <SelectTrigger className="lg:hidden" data-testid="report-type-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REPORT_TYPES.map((type) => <SelectItem key={type.id} value={type.id}>{type.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </AppCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <AppCard className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="font-display text-base">{report?.title || "Report"}</CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {report?.generatedAt ? `Generated ${new Date(report.generatedAt).toLocaleString()}` : loading ? "Loading report..." : "No report data loaded"}
-            </p>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(320px,0.85fr)]">
+        <AppCard className="overflow-hidden">
+          <CardHeader className="border-b border-border/70 bg-muted/20 px-5 py-4 sm:px-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <CardTitle className="truncate font-display text-lg">{report?.title || "Report"}</CardTitle>
+                <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  {report?.generatedAt ? `Generated ${new Date(report.generatedAt).toLocaleString()}` : loading ? "Loading report..." : "No report data loaded"}
+                </p>
+              </div>
+              <div className="rounded-full border border-border/70 bg-background px-3 py-1 text-xs font-bold text-muted-foreground">
+                {chart?.data?.length || 0} chart item{chart?.data?.length === 1 ? "" : "s"}
+              </div>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-4 sm:p-6">
             {chart ? (
-              <ResponsiveContainer width="100%" height={280}>
+              <ResponsiveContainer width="100%" height={320}>
                 <BarChart data={chart.data}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="name" />
@@ -197,43 +239,58 @@ export default function Reports() {
           </CardContent>
         </AppCard>
 
-        <AppCard>
-          <CardHeader>
-            <CardTitle className="font-display text-base">Summary</CardTitle>
+        <AppCard className="overflow-hidden">
+          <CardHeader className="border-b border-border/70 bg-muted/20 px-5 py-4 sm:px-6">
+            <CardTitle className="font-display text-lg">Summary</CardTitle>
+            <p className="mt-1 text-xs font-medium text-muted-foreground">{summaryEntries.length} metric{summaryEntries.length === 1 ? "" : "s"} in this report</p>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="grid gap-3 p-4 sm:p-5">
             {summaryEntries.length === 0 && <EmptyState title={loading ? "Loading summary" : "No summary"} />}
             {summaryEntries.map(([key, value]) => (
-              <div key={key} className="flex items-center justify-between rounded-lg border border-border/80 bg-muted/30 px-3 py-2">
-                <span className="text-sm text-muted-foreground">{humanize(key)}</span>
-                <span className="font-display text-lg font-semibold">{formatValue(key, value)}</span>
+              <div key={key} className="flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-border/80 bg-background px-4 py-3 shadow-sm">
+                <span className="min-w-0 text-sm font-semibold leading-5 text-muted-foreground">{humanize(key)}</span>
+                <span className="shrink-0 text-right font-display text-xl font-bold tabular-nums text-foreground">{formatValue(key, value)}</span>
               </div>
             ))}
           </CardContent>
         </AppCard>
       </div>
 
-      <AppCard>
-        <CardHeader>
-          <CardTitle className="font-display text-base">Report rows</CardTitle>
-          <p className="text-xs text-muted-foreground mt-0.5">{rows.length} row{rows.length === 1 ? "" : "s"} available for export</p>
+      <AppCard className="overflow-hidden">
+        <CardHeader className="border-b border-border/70 bg-muted/20 px-5 py-4 sm:px-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 font-display text-lg">
+                <TableProperties className="h-5 w-5 text-primary" />
+                Report rows
+              </CardTitle>
+              <p className="mt-1 text-xs font-medium text-muted-foreground">{rows.length} row{rows.length === 1 ? "" : "s"} available for export</p>
+            </div>
+            {rows.length > 25 && (
+              <div className="rounded-full border border-border/70 bg-background px-3 py-1 text-xs font-bold text-muted-foreground">
+                Showing first 25
+              </div>
+            )}
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {!rows.length ? (
-            <EmptyState title={loading ? "Loading rows" : "No rows found"} description="Try another report type or export the current empty report." />
+            <div className="p-5 sm:p-6">
+              <EmptyState title={loading ? "Loading rows" : "No rows found"} description="Try another report type or export the current empty report." />
+            </div>
           ) : (
             <DataTableShell>
               <Table className="data-table">
                 <TableHeader>
                   <TableRow>
-                    {columns.map((column) => <TableHead key={column}>{column}</TableHead>)}
+                    {columns.map((column) => <TableHead key={column} className="whitespace-nowrap">{humanize(column)}</TableHead>)}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {rows.slice(0, 25).map((row, index) => (
                     <TableRow key={index} data-testid={`report-row-${index}`}>
                       {columns.map((column) => (
-                        <TableCell key={column} className="text-sm">
+                        <TableCell key={column} className="max-w-[260px] truncate py-4 text-sm font-medium text-foreground/90">
                           {row[column] || "-"}
                         </TableCell>
                       ))}
@@ -247,9 +304,12 @@ export default function Reports() {
       </AppCard>
 
       {chart && (
-        <AppCard>
-          <CardHeader><CardTitle className="font-display text-base">Distribution</CardTitle></CardHeader>
-          <CardContent>
+        <AppCard className="overflow-hidden">
+          <CardHeader className="border-b border-border/70 bg-muted/20 px-5 py-4 sm:px-6">
+            <CardTitle className="font-display text-lg">Distribution</CardTitle>
+            <p className="mt-1 text-xs font-medium text-muted-foreground">Share of values from the current chart dataset</p>
+          </CardHeader>
+          <CardContent className="p-5 sm:p-6">
             <ResponsiveContainer width="100%" height={220}>
               <PieChart>
                 <Pie data={chart.data} dataKey="value" nameKey="name" innerRadius={55} outerRadius={88} paddingAngle={3}>

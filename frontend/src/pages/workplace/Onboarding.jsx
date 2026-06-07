@@ -92,7 +92,7 @@ function LifecycleMonitor({ lifecycleType, title, isAdminHr }) {
   };
 
   return (
-    <div className="space-y-6" data-testid={`${lifecycleType}-admin-page`}>
+    <div className="module-shell" data-testid={`${lifecycleType}-admin-page`}>
       <div>
         <p className="overline">{isAdminHr ? "People" : "Team"} · Checklist progress</p>
         <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">{title}</h2>
@@ -101,7 +101,7 @@ function LifecycleMonitor({ lifecycleType, title, isAdminHr }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Active checklists" value={summary.total} hint="visible employees" icon={ClipboardList} accent="primary" testId="lifecycle-kpi-total" />
         <StatCard label="In progress" value={summary.inProgress} hint="open checklists" icon={Clock} accent="warning" testId="lifecycle-kpi-prog" />
         <StatCard label="Completed" value={summary.completed} hint="finished checklists" icon={CheckCircle2} accent="success" testId="lifecycle-kpi-done" />
@@ -213,7 +213,7 @@ function EmployeeChecklist({ lifecycleType, title }) {
   const tasks = progress?.tasks || [];
 
   return (
-    <div className="space-y-6" data-testid={`${lifecycleType}-employee-page`}>
+    <div className="module-shell" data-testid={`${lifecycleType}-employee-page`}>
       <div>
         <p className="overline">My {title.toLowerCase()}</p>
         <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">{title}</h2>
