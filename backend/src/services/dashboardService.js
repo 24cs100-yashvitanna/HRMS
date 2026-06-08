@@ -8,6 +8,11 @@ const reportService = require("./reportService");
 const leaveService = require("./leaveService");
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
 
 const isPeopleRole = (role) => role === "admin" || role === "hr";
 
@@ -20,6 +25,11 @@ const addMonths = (date, months) => new Date(date.getFullYear(), date.getMonth()
 const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 
 const monthLabel = (date) => date.toLocaleString("en-US", { month: "short" });
+
+const formatTime = (value) => {
+  if (!value) return null;
+  return TIME_FORMAT.format(new Date(value));
+};
 
 const emptyAttendanceSummary = (total = 0) => ({
   total,
@@ -82,6 +92,19 @@ const mapLeave = (request) => ({
   status: request.status,
   approverName: request.approver?.name || null,
   createdAt: request.createdAt.toISOString(),
+});
+
+const mapAttendanceRecord = (record) => ({
+  id: record.id,
+  employeeId: record.employeeId,
+  employeeName: record.employee?.name || null,
+  avatar: record.employee?.avatar || null,
+  department: record.employee?.department || null,
+  date: record.date,
+  checkIn: formatTime(record.checkIn),
+  checkOut: formatTime(record.checkOut),
+  hours: Number(record.hours || 0),
+  status: record.status,
 });
 
 const getTeamIds = (employees, managerId) => {
@@ -164,6 +187,26 @@ const buildPayrollTrend = (runs) => runs.map((run) => ({
   net: moneyNumber(run.netTotal),
   tax: moneyNumber(run.deductionTotal),
 }));
+
+const buildEmployeeHoursTrend = (records = []) => {
+  if (!records.length) return [];
+
+  const buckets = Array.from({ length: 4 }, (_, index) => ({
+    week: `W${index + 1}`,
+    hours: 0,
+  }));
+
+  records.forEach((record) => {
+    const day = new Date(`${record.date}T00:00:00.000Z`).getUTCDate();
+    const bucketIndex = Math.min(3, Math.floor((day - 1) / 7));
+    buckets[bucketIndex].hours += Number(record.hours || 0);
+  });
+
+  return buckets.map((bucket) => ({
+    ...bucket,
+    hours: Number(bucket.hours.toFixed(1)),
+  }));
+};
 
 const buildPayrollSummary = async ({ role, employeeId }) => {
   const currentRun = await prisma.payrollRun.findFirst({
@@ -304,6 +347,15 @@ const getDashboard = async (employee) => {
     getRecentLeaves({ employeeId: employee.id }),
     prisma.attendance.findMany({
       where: { date: todayKey, employeeId: { in: teamScopedIds.length ? teamScopedIds : [-1] } },
+      include: {
+        employee: {
+          select: {
+            name: true,
+            avatar: true,
+            department: true,
+          },
+        },
+      },
     }),
     prisma.leaveRequest.findMany({
       where: {
@@ -372,6 +424,7 @@ const getDashboard = async (employee) => {
         present: employeePresentCount,
         late: employeeLateCount,
         hours: Number(employeeHours.toFixed(1)),
+        hoursTrend: buildEmployeeHoursTrend(employeeAttendance30d),
       },
       leave: {
         pending: employeeLeaves.filter((request) => request.status === "Pending").length,
@@ -388,6 +441,7 @@ const getDashboard = async (employee) => {
       mandatory: policies.filter((policy) => policy.mandatory).length,
       recent: policies.slice(0, 4),
     },
+    upcomingBirthdays: [],
     onboarding: {
       summary: onboarding.summary,
       me: onboarding.me,
@@ -401,6 +455,7 @@ const getDashboard = async (employee) => {
       directReports: employees.filter((item) => item.reportingManagerId === employee.id).length,
       teamSize: teamEmployees.length,
       attendance: teamSummary,
+      attendanceRecords: teamTodayAttendance.map(mapAttendanceRecord),
       pendingLeaveRequests: actorPendingLeaves.length,
       recentLeaveRequests: actorPendingLeaves,
       reports: teamEmployees.slice(0, 8).map((item) => ({

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarPlus, Check, Eye, Loader2, RefreshCw, Search, X } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, CheckCircle2, Clock3, Eye, Loader2, RefreshCw, Search, X, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyState } from "@/components/EmptyState";
+import { StatCard } from "@/components/StatCard";
 
 import { leaveService } from "@/services/leaveService";
 import { getApiErrorMessage } from "@/services/apiResponse";
@@ -39,13 +40,27 @@ const typeMeta = LEAVE_TYPES.reduce((accumulator, type) => {
 const normalizeText = (value) => String(value || "").trim().toLowerCase();
 
 const formatLeaveDate = (value) => {
-  if (!value) return "—";
+  if (!value) return "-";
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [year, month, day] = value.split("-");
     return `${day}/${month}/${year}`;
   }
   return formatDate(value);
 };
+
+const formatLeaveRange = (request) => {
+  const start = formatLeaveDate(request.startDate);
+  const end = formatLeaveDate(request.endDate);
+  return start === end ? start : `${start} -> ${end}`;
+};
+
+const getApproverLabel = (request) => (request.status === "Pending" ? "Pending with" : "Reviewed by");
+
+const getApproverName = (request) => (
+  request.status === "Pending"
+    ? request.pendingApproverName || "Unassigned"
+    : request.approverName || request.pendingApproverName || "System"
+);
 
 const emptyStats = { total: 0, pending: 0, approved: 0, rejected: 0 };
 
@@ -140,7 +155,7 @@ export default function Leave() {
     try {
       await leaveService.createLeaveRequest(data);
       toast.success("Leave request submitted", {
-        description: `${formatLeaveDate(data.startDate)} → ${formatLeaveDate(data.endDate)}`,
+        description: `${formatLeaveDate(data.startDate)} to ${formatLeaveDate(data.endDate)}`,
       });
       reset({ type: watch("type") || "annual", startDate: "", endDate: "", reason: "" });
       setDialogOpen(false);
@@ -179,7 +194,7 @@ export default function Leave() {
     <div className="module-shell" data-testid="leave-page">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="overline">{isAdminView ? "People · Time off" : "My time off"}</p>
+          <p className="overline">{isAdminView ? "People / Time off" : "My time off"}</p>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">
             {isAdminView ? "Leave management" : "My leave"}
           </h2>
@@ -223,7 +238,7 @@ export default function Leave() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reason</label>
-                <Textarea rows={3} placeholder="Brief context for your manager…" {...register("reason")} data-testid="leave-reason" />
+                <Textarea rows={3} placeholder="Brief context for your manager..." {...register("reason")} data-testid="leave-reason" />
                 {errors.reason && <p className="text-xs text-destructive">{errors.reason.message}</p>}
               </div>
               <DialogFooter>
@@ -236,10 +251,10 @@ export default function Leave() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Total</CardTitle></CardHeader><CardContent className="kpi-number">{stats.total}</CardContent></Card>
-        <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Pending</CardTitle></CardHeader><CardContent className="kpi-number">{stats.pending}</CardContent></Card>
-        <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Approved</CardTitle></CardHeader><CardContent className="kpi-number">{stats.approved}</CardContent></Card>
-        <Card className="border-border rounded-xl"><CardHeader className="pb-2"><CardTitle className="font-display text-base">Rejected</CardTitle></CardHeader><CardContent className="kpi-number">{stats.rejected}</CardContent></Card>
+        <StatCard label="Total" value={stats.total} hint="filtered requests" icon={CalendarDays} accent="primary" testId="leave-kpi-total" />
+        <StatCard label="Pending" value={stats.pending} hint="awaiting review" icon={Clock3} accent="warning" testId="leave-kpi-pending" />
+        <StatCard label="Approved" value={stats.approved} hint="confirmed leave" icon={CheckCircle2} accent="success" testId="leave-kpi-approved" />
+        <StatCard label="Rejected" value={stats.rejected} hint="declined requests" icon={XCircle} accent="accent" testId="leave-kpi-rejected" />
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
@@ -254,7 +269,7 @@ export default function Leave() {
               <div className="control-panel flex flex-col gap-3 lg:flex-row lg:items-center">
                 <div className="relative w-full lg:flex-1 lg:min-w-[220px]">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search requests…" className="pl-9" data-testid="leave-search" />
+                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search requests..." className="pl-9" data-testid="leave-search" />
                 </div>
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger className="w-full sm:w-[170px]" data-testid="leave-filter">
@@ -313,7 +328,7 @@ export default function Leave() {
                     className="group overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_hsl(222_47%_11%/0.045),0_14px_34px_hsl(222_47%_11%/0.06)] transition-all duration-200 hover:border-primary/25 hover:shadow-[0_18px_42px_hsl(222_47%_11%/0.09)]"
                     data-testid={`leave-row-${request.id}`}
                   >
-                    <div className="grid gap-4 p-4 sm:p-5 xl:grid-cols-[minmax(220px,1.1fr)_minmax(170px,0.8fr)_minmax(165px,0.75fr)_minmax(150px,0.75fr)_auto_auto] xl:items-center">
+                    <div className="grid gap-4 p-4 sm:p-5 xl:grid-cols-[minmax(220px,1.1fr)_minmax(170px,0.75fr)_minmax(190px,0.82fr)_minmax(160px,0.72fr)_minmax(210px,auto)] xl:items-center">
                       {isAdminView && (
                         <div className="flex min-w-0 items-center gap-3">
                           <Avatar className="h-12 w-12 border border-border bg-muted shadow-sm">
@@ -322,7 +337,7 @@ export default function Leave() {
                           </Avatar>
                           <div className="min-w-0">
                             <div className="truncate text-base font-extrabold leading-6 text-foreground">{request.employeeName}</div>
-                            <div className="truncate text-sm font-medium text-muted-foreground">{request.department || "—"}</div>
+                            <div className="truncate text-sm font-medium text-muted-foreground">{request.department || "-"}</div>
                           </div>
                         </div>
                       )}
@@ -337,25 +352,22 @@ export default function Leave() {
 
                       <div className="min-w-0">
                         <div className="overline text-[10px]">Dates</div>
-                        <div className="mt-1 truncate text-sm font-bold text-foreground">{formatLeaveDate(request.startDate)} → {formatLeaveDate(request.endDate)}</div>
+                        <div className="mt-1 truncate text-sm font-bold text-foreground">{formatLeaveRange(request)}</div>
                         <div className="mt-1 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-700">{request.days}d</div>
                       </div>
 
                       <div className="min-w-0">
-                        <div className="overline text-[10px]">Pending with</div>
+                        <div className="overline text-[10px]">{getApproverLabel(request)}</div>
                         <div className="mt-1 truncate text-sm font-bold text-foreground">
-                          {request.status === "Pending" ? (request.pendingApproverName || "Unassigned") : (request.approverName || "—")}
+                          {getApproverName(request)}
                         </div>
                         {request.pendingLabel && request.status === "Pending" && (
                           <div className="mt-1 truncate text-xs font-semibold text-muted-foreground">{request.pendingLabel}</div>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-start xl:justify-end">
+                      <div className="flex flex-wrap items-center justify-start gap-3 xl:justify-end">
                         <StatusBadge status={request.status} />
-                      </div>
-
-                      <div className="flex items-center justify-start xl:justify-end">
                         <Button variant="outline" size="sm" onClick={() => setSelectedRequest(request)} data-testid={`leave-details-${request.id}`}>
                           <Eye className="h-4 w-4" />
                           Details
@@ -375,7 +387,7 @@ export default function Leave() {
                       <TableHead className="w-[120px]">Type</TableHead>
                       <TableHead className="w-[170px]">Dates</TableHead>
                       <TableHead className="w-[72px] text-center">Days</TableHead>
-                      <TableHead className="w-[120px]">Pending</TableHead>
+                      <TableHead className="w-[120px]">Reviewer</TableHead>
                       <TableHead>Reason</TableHead>
                       <TableHead className="w-[120px] pr-4 text-right">Status</TableHead>
                     </TableRow>
@@ -424,7 +436,7 @@ export default function Leave() {
                               </Avatar>
                               <div className="min-w-0">
                                 <div className="truncate text-sm font-bold text-foreground">{request.employeeName}</div>
-                                <div className="text-xs text-muted-foreground">{request.department || "—"}</div>
+                                <div className="text-xs text-muted-foreground">{request.department || "-"}</div>
                               </div>
                             </div>
                           </TableCell>
@@ -435,12 +447,12 @@ export default function Leave() {
                             <span className="truncate">{typeMeta[request.type]?.name || request.type}</span>
                           </span>
                         </TableCell>
-                        <TableCell className="text-sm whitespace-nowrap">{formatLeaveDate(request.startDate)} → {formatLeaveDate(request.endDate)}</TableCell>
+                        <TableCell className="text-sm whitespace-nowrap">{formatLeaveRange(request)}</TableCell>
                         <TableCell className="py-4 text-center">
                           <span className="inline-flex min-w-10 justify-center rounded-full bg-slate-100 px-2 py-1 text-xs font-black tabular-nums text-slate-700">{request.days}d</span>
                         </TableCell>
                         <TableCell className="py-4 text-sm">
-                          {request.status === "Pending" ? (request.pendingApproverName || "Unassigned") : (request.approverName || "—")}
+                          {getApproverName(request)}
                           {request.pendingLabel && request.status === "Pending" && (
                             <div className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-wide text-primary">{request.pendingLabel}</div>
                           )}
@@ -484,9 +496,9 @@ export default function Leave() {
                         <AvatarFallback>{initials(request.employeeName)}</AvatarFallback>
                       </Avatar>
                       <div className="min-w-0">
-                        <div className="font-medium truncate">{request.employeeName} · {typeMeta[request.type]?.name || request.type}</div>
-                        <div className="text-xs text-muted-foreground truncate">{formatLeaveDate(request.startDate)} → {formatLeaveDate(request.endDate)} · {request.days} day{request.days === 1 ? "" : "s"}</div>
-                        <div className="mt-1 text-xs font-semibold text-primary">Pending with {request.pendingApproverName} · {request.pendingLabel}</div>
+                        <div className="font-medium truncate">{request.employeeName} / {typeMeta[request.type]?.name || request.type}</div>
+                        <div className="text-xs text-muted-foreground truncate">{formatLeaveRange(request)} / {request.days} day{request.days === 1 ? "" : "s"}</div>
+                        <div className="mt-1 text-xs font-semibold text-primary">Pending with {request.pendingApproverName} / {request.pendingLabel}</div>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
@@ -529,19 +541,19 @@ export default function Leave() {
                 <div>
                   <div className="overline text-[10px]">Employee</div>
                   <div className="mt-1 text-sm font-bold text-foreground">{selectedRequest.employeeName}</div>
-                  <div className="text-xs font-medium text-muted-foreground">{selectedRequest.department || "—"}</div>
+                  <div className="text-xs font-medium text-muted-foreground">{selectedRequest.department || "-"}</div>
                 </div>
                 <div>
                   <div className="overline text-[10px]">Leave</div>
                   <div className="mt-1 text-sm font-bold text-foreground">{typeMeta[selectedRequest.type]?.name || selectedRequest.type}</div>
                   <div className="text-xs font-medium text-muted-foreground">
-                    {formatLeaveDate(selectedRequest.startDate)} → {formatLeaveDate(selectedRequest.endDate)} · {selectedRequest.days} day{selectedRequest.days === 1 ? "" : "s"}
+                    {formatLeaveRange(selectedRequest)} / {selectedRequest.days} day{selectedRequest.days === 1 ? "" : "s"}
                   </div>
                 </div>
                 <div>
-                  <div className="overline text-[10px]">Pending with</div>
+                  <div className="overline text-[10px]">{getApproverLabel(selectedRequest)}</div>
                   <div className="mt-1 text-sm font-bold text-foreground">
-                    {selectedRequest.status === "Pending" ? (selectedRequest.pendingApproverName || "Unassigned") : (selectedRequest.approverName || "—")}
+                    {getApproverName(selectedRequest)}
                   </div>
                 </div>
                 <div>

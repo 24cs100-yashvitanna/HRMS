@@ -67,6 +67,18 @@ const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail
 
 const makeError = (row, field, message) => ({ row, field, message });
 
+const errorKey = ({ row, field, message }) => `${row}:${field}:${message}`;
+
+const addError = (errors, seenErrors, row, field, message) => {
+  const error = makeError(row, field, message);
+  const key = errorKey(error);
+  if (seenErrors.has(key)) return;
+  seenErrors.add(key);
+  errors.push(error);
+};
+
+const rowsWithErrors = (errors) => new Set(errors.map((error) => error.row));
+
 const csvEscape = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
 const parseCsv = (content) => {
@@ -235,6 +247,7 @@ const validateRows = async (rows) => {
   const importEmails = new Map();
   const prepared = [];
   const errors = [];
+  const seenErrors = new Set();
 
   rows.forEach((row, index) => {
     const rowNumber = index + 2;
@@ -248,18 +261,18 @@ const validateRows = async (rows) => {
     const location = normalizeString(row.location);
     const salary = normalizeString(row.salary);
 
-    if (!name) errors.push(makeError(rowNumber, "name", "Name or firstName/lastName is required"));
-    if (!isValidEmail(email)) errors.push(makeError(rowNumber, "email", "Valid email is required"));
-    if (email && existingEmails.has(email)) errors.push(makeError(rowNumber, "email", "Employee email already exists"));
-    if (email && importEmails.has(email)) errors.push(makeError(rowNumber, "email", `Duplicate email in import; first seen on row ${importEmails.get(email)}`));
+    if (!name) addError(errors, seenErrors, rowNumber, "name", "Name or firstName/lastName is required");
+    if (!isValidEmail(email)) addError(errors, seenErrors, rowNumber, "email", "Valid email is required");
+    if (email && existingEmails.has(email)) addError(errors, seenErrors, rowNumber, "email", "Employee email already exists");
+    if (email && importEmails.has(email)) addError(errors, seenErrors, rowNumber, "email", `Duplicate email in import; first seen on row ${importEmails.get(email)}`);
     if (email && !importEmails.has(email)) importEmails.set(email, rowNumber);
-    if (password.length < 6) errors.push(makeError(rowNumber, "password", "Password must be at least 6 characters"));
-    if (!ALLOWED_ROLES.has(role)) errors.push(makeError(rowNumber, "role", "Role must be admin, hr, or employee"));
-    if (!phone || phone.length < 7) errors.push(makeError(rowNumber, "phone", "Phone must be at least 7 characters"));
-    if (!employmentType) errors.push(makeError(rowNumber, "employmentType", "Employment type is required"));
-    if (!location) errors.push(makeError(rowNumber, "location", "Location is required"));
-    if (!salary || Number.isNaN(Number(salary))) errors.push(makeError(rowNumber, "salary", "Salary is required and must be numeric"));
-    if (joiningDate && Number.isNaN(new Date(joiningDate).getTime())) errors.push(makeError(rowNumber, "joiningDate", "Joining date must be valid"));
+    if (password.length < 6) addError(errors, seenErrors, rowNumber, "password", "Password must be at least 6 characters");
+    if (!ALLOWED_ROLES.has(role)) addError(errors, seenErrors, rowNumber, "role", "Role must be admin, hr, or employee");
+    if (!phone || phone.length < 7) addError(errors, seenErrors, rowNumber, "phone", "Phone must be at least 7 characters");
+    if (!employmentType) addError(errors, seenErrors, rowNumber, "employmentType", "Employment type is required");
+    if (!location) addError(errors, seenErrors, rowNumber, "location", "Location is required");
+    if (!salary || Number.isNaN(Number(salary))) addError(errors, seenErrors, rowNumber, "salary", "Salary is required and must be numeric");
+    if (joiningDate && Number.isNaN(new Date(joiningDate).getTime())) addError(errors, seenErrors, rowNumber, "joiningDate", "Joining date must be valid");
 
     const department = resolveDepartment({ row, rowNumber, refs, errors });
     const designation = resolveDesignation({ row, rowNumber, refs, errors });
@@ -284,17 +297,29 @@ const validateRows = async (rows) => {
     });
   });
 
-  prepared.forEach((item) => {
-    if (item.reportingManagerId && !refs.employeeById.has(item.reportingManagerId)) {
-      errors.push(makeError(item.rowNumber, "reportingManagerId", "Reporting manager id was not found"));
-    }
-    if (item.reportingManagerEmail && !refs.employeeByEmail.has(item.reportingManagerEmail) && !importEmails.has(item.reportingManagerEmail)) {
-      errors.push(makeError(item.rowNumber, "reportingManagerEmail", "Reporting manager email was not found in existing employees or this import"));
-    }
-    if (item.reportingManagerEmail === item.email) {
-      errors.push(makeError(item.rowNumber, "reportingManagerEmail", "Employee cannot report to themselves"));
-    }
-  });
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const invalidRows = rowsWithErrors(errors);
+
+    prepared.forEach((item) => {
+      const before = errors.length;
+      if (item.reportingManagerId && !refs.employeeById.has(item.reportingManagerId)) {
+        addError(errors, seenErrors, item.rowNumber, "reportingManagerId", "Reporting manager id was not found");
+      }
+      if (item.reportingManagerEmail === item.email) {
+        addError(errors, seenErrors, item.rowNumber, "reportingManagerEmail", "Employee cannot report to themselves");
+      } else if (item.reportingManagerEmail && !refs.employeeByEmail.has(item.reportingManagerEmail)) {
+        const managerRow = importEmails.get(item.reportingManagerEmail);
+        if (!managerRow) {
+          addError(errors, seenErrors, item.rowNumber, "reportingManagerEmail", "Reporting manager email was not found in existing employees or this import");
+        } else if (invalidRows.has(managerRow)) {
+          addError(errors, seenErrors, item.rowNumber, "reportingManagerEmail", "Reporting manager email row has validation errors");
+        }
+      }
+      if (errors.length > before) changed = true;
+    });
+  }
 
   return { refs, prepared, errors };
 };
@@ -333,59 +358,77 @@ const importEmployees = async ({ file }) => {
   }
 
   const { refs, prepared, errors } = await validateRows(rows);
-  if (errors.length) {
-    return {
-      created: [],
-      errors,
-      summary: { totalRows: rows.length, created: 0, errors: errors.length },
-    };
-  }
+  const seenErrors = new Set(errors.map(errorKey));
+  const invalidRows = rowsWithErrors(errors);
+  const validRows = prepared.filter((item) => !invalidRows.has(item.rowNumber));
 
   const createdByEmail = new Map();
   const created = [];
 
-  for (const item of prepared) {
-    const employee = await employeeService.createEmployee({
-      name: item.name,
-      email: item.email,
-      password: item.password,
-      role: item.role,
-      phone: item.phone,
-      department: item.department?.name,
-      departmentId: item.department?.id,
-      designation: item.designation?.name,
-      designationId: item.designation?.id,
-      avatar: item.avatar,
-      joiningDate: item.joiningDate,
-      status: item.status,
-    });
-    createdByEmail.set(item.email, employee);
-    created.push(employee);
+  for (const item of validRows) {
+    try {
+      const employee = await employeeService.createEmployee({
+        name: item.name,
+        email: item.email,
+        password: item.password,
+        role: item.role,
+        phone: item.phone,
+        department: item.department?.name,
+        departmentId: item.department?.id,
+        designation: item.designation?.name,
+        designationId: item.designation?.id,
+        avatar: item.avatar,
+        joiningDate: item.joiningDate,
+        status: item.status,
+      });
+      createdByEmail.set(item.email, employee);
+      created.push(employee);
+    } catch (error) {
+      const message = error.code === "P2002"
+        ? "Employee email already exists"
+        : error.message || "Employee could not be imported";
+      addError(errors, seenErrors, item.rowNumber, "row", message);
+    }
   }
 
   const managerUpdates = [];
-  for (const item of prepared) {
+  for (const item of validRows) {
     const createdEmployee = createdByEmail.get(item.email);
+    if (!createdEmployee) continue;
+
+    if (item.reportingManagerEmail && !refs.employeeByEmail.has(item.reportingManagerEmail) && !createdByEmail.has(item.reportingManagerEmail)) {
+      addError(errors, seenErrors, item.rowNumber, "reportingManagerEmail", "Reporting manager email was not imported successfully");
+      continue;
+    }
+
     const managerId = item.reportingManagerId
       || refs.employeeByEmail.get(item.reportingManagerEmail)?.id
       || createdByEmail.get(item.reportingManagerEmail)?.id
       || null;
 
     if (managerId) {
-      const updated = await employeeService.updateEmployee(createdEmployee.id, { reportingManagerId: managerId });
-      createdByEmail.set(item.email, updated);
-      managerUpdates.push(updated);
+      try {
+        const updated = await employeeService.updateEmployee(createdEmployee.id, { reportingManagerId: managerId });
+        createdByEmail.set(item.email, updated);
+        managerUpdates.push(updated);
+      } catch (error) {
+        addError(errors, seenErrors, item.rowNumber, "reportingManagerId", error.message || "Reporting manager could not be linked");
+      }
     }
   }
 
+  const failedRows = rowsWithErrors(errors);
+
   return {
     created: created.map((employee) => createdByEmail.get(employee.email) || employee),
-    errors: [],
+    errors,
     summary: {
       totalRows: rows.length,
       created: created.length,
+      skipped: Math.max(0, rows.length - created.length),
+      failed: failedRows.size,
       managerLinks: managerUpdates.length,
-      errors: 0,
+      errors: errors.length,
     },
   };
 };

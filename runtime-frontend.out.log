@@ -1,0 +1,31 @@
+
+> frontend@0.1.0 dev
+> vite --host 127.0.0.1 --port 5173
+
+
+  [32m[1mVITE[22m v5.4.21[39m  [2mready in [0m[1m445[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5173[22m/[39m
+[2m10:00:19 am[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2m.vite-build-check/index.html[22m
+[2m10:01:49 am[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2m.vite-build-check/index.html[22m
+[2m10:30:15 am[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/performanceService.js[22m
+[2m3:45:09 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employees/AddEmployee.jsx, /src/index.css[22m
+[2m3:46:07 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employees/AddEmployee.jsx, /src/index.css[22m
+[2m3:47:32 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employees/AddEmployee.jsx, /src/index.css[22m
+[2m3:48:28 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/employees/AddEmployee.jsx, /src/index.css[22m
+[2m3:51:04 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/leave/Leave.jsx, /src/index.css[22m
+[2m3:53:00 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/leave/Leave.jsx, /src/index.css[22m
+[2m3:53:30 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/leave/Leave.jsx, /src/index.css[22m
+[2m3:53:36 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/leave/Leave.jsx, /src/index.css[22m
+[2m3:55:12 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/layouts/AppLayout.jsx, /src/index.css[22m
+[2m3:55:20 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Topbar.jsx, /src/index.css[22m
+[2m3:55:31 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/leave/Leave.jsx, /src/index.css[22m
+[2m3:56:00 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/leave/Leave.jsx, /src/index.css[22m
+[2m3:56:47 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-verify/index.html[22m
+[2m3:58:14 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-verify/index.html[22m
+[2m4:00:11 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/StatCard.jsx, /src/index.css[22m
+[2m4:00:29 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-verify/index.html[22m
+[2m4:00:48 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-verify/index.html[22m
+[2m4:01:46 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/StatCard.jsx, /src/index.css[22m
+[2m4:02:02 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-verify/index.html[22m
+[2m4:02:34 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-verify/index.html[22m

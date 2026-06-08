@@ -4,14 +4,14 @@ const { validateAuthInput } = require("../utils/validation");
 
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
     const errors = validateAuthInput({ name, email, password }, { requireName: true });
 
     if (errors.length > 0) {
       return sendError(res, 400, "Validation failed", errors);
     }
 
-    const result = await authService.registerEmployee({ name, email, password, role });
+    const result = await authService.registerEmployee({ name, email, password });
 
     return sendSuccess(res, 201, "Employee registered successfully", result);
   } catch (error) {

@@ -28,7 +28,7 @@ const sanitizeEmployee = (employee) => {
   };
 };
 
-const registerEmployee = async ({ name, email, password, role }) => {
+const registerEmployee = async ({ name, email, password }) => {
   const normalizedEmail = email.trim().toLowerCase();
   const existingEmployee = await prisma.employee.findUnique({
     where: { email: normalizedEmail },
@@ -46,7 +46,7 @@ const registerEmployee = async ({ name, email, password, role }) => {
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
-      role: role || "employee",
+      role: "employee",
     },
   });
 

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { Search, Bell, ChevronRight, Plus, Menu } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAuthStore } from "@/store/authStore";
-import { NOTIFICATIONS } from "@/mock-data/misc";
+import { activityService } from "@/services/activityService";
 import { initials } from "@/utils/format";
 import { useUiStore } from "@/store/uiStore";
 
@@ -46,6 +47,7 @@ export default function Topbar() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const toggleMobileSidebar = useUiStore((s) => s.toggleMobileSidebar);
+  const [recentActivity, setRecentActivity] = useState([]);
 
   const title = pageTitle(location.pathname);
   const crumbs = location.pathname.split("/").filter(Boolean);
@@ -54,9 +56,30 @@ export default function Topbar() {
   const canOpenReports = user?.role === "admin" || user?.role === "hr";
   const canOpenSettings = user?.role === "admin" || user?.role === "hr";
 
+  useEffect(() => {
+    if (!user) {
+      setRecentActivity([]);
+      return;
+    }
+
+    let active = true;
+    activityService
+      .fetchActivityFeed(5)
+      .then((items) => {
+        if (active) setRecentActivity(items);
+      })
+      .catch(() => {
+        if (active) setRecentActivity([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
   return (
     <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-xl" data-testid="app-topbar">
-      <div className="flex min-h-[64px] w-full max-w-[1600px] items-center gap-2 px-3 py-2 sm:min-h-[68px] sm:gap-3 sm:px-5 lg:px-6">
+      <div className="mx-auto flex min-h-[64px] w-full max-w-[1600px] items-center gap-2 px-4 py-2 sm:min-h-[68px] sm:gap-3 sm:px-6 lg:px-8 xl:px-9">
         <Button variant="ghost" size="icon" className="lg:hidden" onClick={toggleMobileSidebar} data-testid="topbar-menu-btn">
           <Menu className="h-5 w-5" />
         </Button>
@@ -93,26 +116,29 @@ export default function Topbar() {
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="relative rounded-full" data-testid="topbar-notifications-btn">
               <Bell className="h-5 w-5" />
-              <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-accent"></span>
+              {recentActivity.length > 0 && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-accent"></span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[calc(100vw-2rem)] sm:w-96 p-0 rounded-xl border-border/80 shadow-[0_18px_50px_hsl(222_47%_11%/0.14)]">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <div>
-                <div className="font-display font-bold text-foreground">Notifications</div>
-                <div className="text-xs font-medium text-muted-foreground">{NOTIFICATIONS.filter(n => n.unread).length} unread</div>
+                <div className="font-display font-bold text-foreground">Recent activity</div>
+                <div className="text-xs font-medium text-muted-foreground">{recentActivity.length ? `${recentActivity.length} real events` : "No notifications available"}</div>
               </div>
-              <Button variant="ghost" size="sm" className="text-xs">Mark all read</Button>
             </div>
             <div className="max-h-96 overflow-y-auto divide-y divide-border">
-              {NOTIFICATIONS.map((n) => (
-                <div key={n.id} className="cursor-pointer p-4 transition-colors hover:bg-muted/50" data-testid={`notif-${n.id}`}>
+              {recentActivity.length === 0 && (
+                <div className="p-6 text-center text-sm font-medium text-muted-foreground">
+                  No notifications available
+                </div>
+              )}
+              {recentActivity.map((item) => (
+                <div key={item.id} className="cursor-pointer p-4 transition-colors hover:bg-muted/50" data-testid={`notif-${item.id}`}>
                   <div className="flex items-start gap-3">
-                    {n.unread && <span className="mt-1.5 h-2 w-2 rounded-full bg-accent shrink-0" />}
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-bold text-foreground">{n.title}</div>
-                      <div className="mt-1 text-xs font-medium leading-5 text-muted-foreground">{n.body}</div>
-                      <div className="mt-1.5 text-[11px] font-semibold text-muted-foreground">{n.time}</div>
+                      <div className="text-sm font-bold text-foreground">{item.title}</div>
+                      <div className="mt-1 text-xs font-medium leading-5 text-muted-foreground">{item.description}</div>
+                      <div className="mt-1.5 text-[11px] font-semibold text-muted-foreground">{item.module}</div>
                     </div>
                   </div>
                 </div>

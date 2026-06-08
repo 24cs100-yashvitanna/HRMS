@@ -13,21 +13,34 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 
-import { COMPANY } from "@/mock-data";
 import { employeeService } from "@/services/employeeService";
 import { settingsService } from "@/services/settingsService";
 import { lifecycleService } from "@/services/lifecycleService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore } from "@/store/authStore";
+import { usePeopleStore } from "@/store/peopleStore";
 import { initials } from "@/utils/format";
 
-const DEPARTMENTS = employeeService.getDepartments();
+const EMPTY_COMPANY = {
+  name: "",
+  legalName: "",
+  domain: "",
+  industry: "",
+  hq: "",
+  timezone: "",
+  currency: "",
+  founded: "",
+  tagline: "",
+};
+
 const ROLES = employeeService.getRoles();
 
 export default function Settings() {
   const user = useAuthStore((s) => s.user);
-  const [settings, setSettings] = useState({ company: COMPANY, notifications: {} });
-  const [companyForm, setCompanyForm] = useState(COMPANY);
+  const departments = usePeopleStore((s) => s.departments);
+  const fetchOrganizationStructure = usePeopleStore((s) => s.fetchOrganizationStructure);
+  const [settings, setSettings] = useState({ company: EMPTY_COMPANY, notifications: {} });
+  const [companyForm, setCompanyForm] = useState(EMPTY_COMPANY);
   const [notificationForm, setNotificationForm] = useState({});
   const [profileForm, setProfileForm] = useState({ name: user?.name || "", email: user?.email || "", phone: user?.phone || "", location: user?.location || "" });
   const [checklistType, setChecklistType] = useState("onboarding");
@@ -37,17 +50,19 @@ export default function Settings() {
   const [newChecklistItem, setNewChecklistItem] = useState({ title: "", required: true, requiresDocument: false });
 
   useEffect(() => {
+    fetchOrganizationStructure();
+
     settingsService.fetchSettings()
       .then((data) => {
         if (!data) return;
         setSettings(data);
-        setCompanyForm(data.company || COMPANY);
+        setCompanyForm(data.company || EMPTY_COMPANY);
         setNotificationForm(data.notifications || {});
       })
       .catch((error) => {
         toast.error("Unable to load settings", { description: getApiErrorMessage(error) });
       });
-  }, []);
+  }, [fetchOrganizationStructure]);
 
   const loadChecklist = async (type = checklistType) => {
     setChecklistLoading(true);
@@ -231,7 +246,7 @@ export default function Settings() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {DEPARTMENTS.map(d => (
+                  {departments.map(d => (
                     <TableRow key={d.id} data-testid={`dept-row-${d.id}`}>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -358,7 +373,7 @@ export default function Settings() {
               {[
                 ["Leave requests", "Notify me when a team member requests time off"],
                 ["Payroll reminders", "Send me reminders before each pay cycle"],
-                ["Performance reviews", "Updates on review cycle progress"],
+                ["Performance reviews", "Updates on monthly evaluation progress"],
                 ["New hires", "Alert when an offer is signed"],
                 ["Compliance alerts", "Critical compliance updates"],
                 ["Weekly digest", "Summary of the week every Monday"],
@@ -369,7 +384,7 @@ export default function Settings() {
                     <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>
                   </div>
                   <Switch
-                    checked={notificationForm[label] ?? i % 2 === 0}
+                    checked={notificationForm[label] ?? false}
                     onCheckedChange={(checked) => setNotificationForm({ ...notificationForm, [label]: checked })}
                   />
                 </div>

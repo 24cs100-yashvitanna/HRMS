@@ -153,8 +153,12 @@ const downloadImportTemplate = async (req, res, next) => {
 const importEmployees = async (req, res, next) => {
   try {
     const result = await employeeImportService.importEmployees({ file: req.file });
-    const statusCode = result.errors.length ? 422 : 201;
-    const message = result.errors.length ? "Employee import validation failed" : "Employees imported successfully";
+    const statusCode = result.errors.length
+      ? (result.created.length ? 207 : 422)
+      : 201;
+    const message = result.errors.length
+      ? (result.created.length ? "Employee import partially completed" : "Employee import validation failed")
+      : "Employees imported successfully";
     return sendSuccess(res, statusCode, message, result);
   } catch (error) {
     if (error.statusCode) return sendError(res, error.statusCode, error.message);

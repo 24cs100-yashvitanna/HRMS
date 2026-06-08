@@ -29,7 +29,6 @@ import { usePeopleStore } from "@/store/peopleStore";
 import { initials, formatCurrency } from "@/utils/format";
 import { toast } from "sonner";
 
-const DEPARTMENTS = employeeService.getDepartments();
 const EMPTY_EMPLOYEES = Array.from({ length: 5 });
 
 function avatarSrc(avatar) {
@@ -54,6 +53,7 @@ function employeeSearchText(employee) {
 export default function EmployeesList() {
   const navigate = useNavigate();
   const employees = usePeopleStore((s) => s.employees);
+  const departments = usePeopleStore((s) => s.departments);
   const isLoading = usePeopleStore((s) => s.isLoading);
   const error = usePeopleStore((s) => s.error);
   const fetchEmployees = usePeopleStore((s) => s.fetchEmployees);
@@ -162,7 +162,12 @@ export default function EmployeesList() {
       const result = await importEmployees(importFile);
       setImportResult(result);
       if (result.errors?.length) {
-        toast.error("Import validation failed", { description: `${result.errors.length} row-level issue${result.errors.length === 1 ? "" : "s"} found.` });
+        const created = result.summary?.created || 0;
+        const skipped = result.summary?.skipped || 0;
+        const title = created ? "Partial import completed" : "Import validation failed";
+        toast[created ? "success" : "error"](title, {
+          description: `${created} created, ${skipped} skipped, ${result.errors.length} row-level issue${result.errors.length === 1 ? "" : "s"} found.`,
+        });
       } else {
         toast.success("Employees imported", { description: `${result.summary?.created || 0} employee${result.summary?.created === 1 ? "" : "s"} created.` });
       }
@@ -230,7 +235,9 @@ export default function EmployeesList() {
             />
             {importResult?.summary && (
               <div className="rounded-xl border border-border p-4 text-sm" data-testid="employees-import-summary">
-                <div className="font-medium">Rows: {importResult.summary.totalRows} · Created: {importResult.summary.created} · Errors: {importResult.summary.errors}</div>
+                <div className="font-medium">
+                  Rows: {importResult.summary.totalRows} / Created: {importResult.summary.created} / Skipped: {importResult.summary.skipped || 0} / Failed: {importResult.summary.failed || 0} / Errors: {importResult.summary.errors}
+                </div>
                 {!!importResult.summary.managerLinks && <div className="text-xs text-muted-foreground mt-1">Manager links created: {importResult.summary.managerLinks}</div>}
               </div>
             )}
@@ -277,7 +284,7 @@ export default function EmployeesList() {
           <SelectTrigger className="w-full sm:w-[180px]" data-testid="employees-dept-filter"><SelectValue placeholder="Department" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All departments</SelectItem>
-            {DEPARTMENTS.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+            {departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>

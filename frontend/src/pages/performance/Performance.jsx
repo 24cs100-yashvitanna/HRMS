@@ -18,12 +18,6 @@ import { getApiErrorMessage } from "@/services/apiResponse";
 import { performanceService } from "@/services/performanceService";
 import { formatDate } from "@/utils/format";
 
-const emptyCycleForm = {
-  name: "",
-  periodStart: "",
-  periodEnd: "",
-};
-
 const emptyParameterForm = {
   name: "",
   description: "",
@@ -38,7 +32,7 @@ const statusTone = (status) => {
   return "Pending";
 };
 
-const formatCycleDate = (value) => formatDate(value, {
+const formatMonthDate = (value) => formatDate(value, {
   day: "2-digit",
   month: "short",
   year: "numeric",
@@ -51,19 +45,16 @@ export default function Performance() {
   const [performance, setPerformance] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [selectedCycleId, setSelectedCycleId] = useState("");
-  const [cycleForm, setCycleForm] = useState(emptyCycleForm);
   const [managerDrafts, setManagerDrafts] = useState({});
   const [parameterForm, setParameterForm] = useState(emptyParameterForm);
   const [editingParameterId, setEditingParameterId] = useState(null);
   const [evaluationReview, setEvaluationReview] = useState(null);
 
-  const loadPerformance = async (cycleId = selectedCycleId) => {
+  const loadPerformance = async () => {
     setLoading(true);
     try {
-      const data = await performanceService.fetchPerformance(cycleId || undefined);
+      const data = await performanceService.fetchPerformance();
       setPerformance(data);
-      setSelectedCycleId(String(data?.activeCycle?.id || ""));
     } catch (error) {
       toast.error("Unable to load performance evaluations", { description: getApiErrorMessage(error) });
       setPerformance(null);
@@ -73,16 +64,16 @@ export default function Performance() {
   };
 
   useEffect(() => {
-    loadPerformance("");
+    loadPerformance();
   }, []);
 
-  const activeCycle = performance?.activeCycle;
+  const activeMonth = performance?.activeMonth;
   const summary = performance?.summary || { total: 0, submitted: 0, pending: 0, completed: 0, averageRating: 0 };
   const reviews = performance?.reviews || [];
-  const selfReview = performance?.me;
+  const myReview = performance?.me;
   const parameters = performance?.parameters || [];
   const canReviewTeam = isPeople || reviews.length > 0;
-  const defaultTab = selfReview ? "self" : canReviewTeam ? "team" : "cycles";
+  const defaultTab = canReviewTeam ? "team" : myReview ? "my-feedback" : "summary";
 
   const departmentData = useMemo(() => {
     const byDept = new Map();
@@ -250,26 +241,6 @@ export default function Performance() {
     });
   };
 
-  const createCycle = async () => {
-    setBusy(true);
-    try {
-      await performanceService.createCycle(cycleForm);
-      setCycleForm(emptyCycleForm);
-      toast.success("Evaluation month created");
-      await loadPerformance("");
-    } catch (error) {
-      toast.error("Unable to create evaluation month", { description: getApiErrorMessage(error) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const selectCycle = async (event) => {
-    const cycleId = event.target.value;
-    setSelectedCycleId(cycleId);
-    await loadPerformance(cycleId);
-  };
-
   return (
     <div className="module-shell" data-testid="performance-page">
       <div className="flex flex-wrap items-end justify-between gap-5">
@@ -280,34 +251,23 @@ export default function Performance() {
             Monthly direct-report evaluations, department parameters, feedback sharing, and performance history.
           </p>
         </div>
-        <select
-          className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-          value={selectedCycleId}
-          onChange={selectCycle}
-          disabled={loading || !performance?.cycles?.length}
-          data-testid="performance-cycle-select"
-        >
-          {(performance?.cycles || []).map((cycle) => (
-            <option key={cycle.id} value={cycle.id}>{cycle.name}</option>
-          ))}
-        </select>
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Evaluations" value={summary.total} hint={activeCycle?.name || "current month"} icon={Users} accent="primary" testId="perf-kpi-total" />
+        <StatCard label="Evaluations" value={summary.total} hint={activeMonth?.name || "current month"} icon={Users} accent="primary" testId="perf-kpi-total" />
         <StatCard label="Submitted" value={summary.submitted} hint={`${summary.pending} pending`} icon={ClipboardCheck} accent="success" testId="perf-kpi-submitted" />
         <StatCard label="Shared" value={summary.completed} hint="feedback visible to employees" icon={Clock} accent="accent" testId="perf-kpi-completed" />
         <StatCard label="Avg rating" value={summary.averageRating || 0} hint="0 ratings excluded" icon={Star} accent="warning" testId="perf-kpi-rating" />
       </div>
 
-      {activeCycle && (
+      {activeMonth && (
         <Card className="overflow-hidden border-border rounded-xl">
           <CardContent className="!p-5 sm:!px-6">
             <div className="grid min-h-[52px] grid-cols-1 items-center gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(240px,340px)] sm:gap-8">
               <div className="min-w-0 self-center">
-                <div className="break-words text-base font-semibold leading-6 text-foreground">{activeCycle.name}</div>
+                <div className="break-words text-base font-semibold leading-6 text-foreground">{activeMonth.name}</div>
                 <div className="mt-0.5 break-words text-sm leading-5 text-muted-foreground">
-                  {formatCycleDate(activeCycle.periodStart)} to {formatCycleDate(activeCycle.periodEnd)}
+                  {formatMonthDate(activeMonth.periodStart)} to {formatMonthDate(activeMonth.periodEnd)}
                 </div>
               </div>
               <div className="min-w-0 self-center">
@@ -326,37 +286,36 @@ export default function Performance() {
 
       <Tabs defaultValue={defaultTab}>
         <TabsList className="w-full bg-muted/50">
-          {selfReview && <TabsTrigger value="self">My feedback</TabsTrigger>}
+          {myReview && <TabsTrigger value="my-feedback">My feedback</TabsTrigger>}
           {canReviewTeam && <TabsTrigger value="team">{isPeople ? "All evaluations" : "Direct reports"}</TabsTrigger>}
           {canReviewTeam && <TabsTrigger value="summary">Summary</TabsTrigger>}
           {isPeople && <TabsTrigger value="parameters">Parameters</TabsTrigger>}
-          {isPeople && <TabsTrigger value="cycles">Cycles</TabsTrigger>}
         </TabsList>
 
-        {selfReview && (
-          <TabsContent value="self" className="mt-5">
+        {myReview && (
+          <TabsContent value="my-feedback" className="mt-5">
             <Card className="border-border rounded-xl">
               <CardHeader>
                 <CardTitle className="font-display text-base">My performance feedback</CardTitle>
-                <p className="text-xs text-muted-foreground">Status: {selfReview.status}</p>
+                <p className="text-xs text-muted-foreground">Status: {myReview.status}</p>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                  <Metric label="Monthly rating" value={selfReview.managerRating ?? "Pending"} />
-                  <Metric label={selfReview.averageWindow?.label || "Rolling average"} value={selfReview.rollingAverage || 0} />
-                  <Metric label="Review month" value={selfReview.reviewMonth || activeCycle?.name || "-"} small />
+                  <Metric label="Monthly rating" value={myReview.managerRating ?? "Pending"} />
+                  <Metric label={myReview.averageWindow?.label || "Rolling average"} value={myReview.rollingAverage || 0} />
+                  <Metric label="Review month" value={myReview.reviewMonth || activeMonth?.name || "-"} small />
                 </div>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  <FeedbackBlock title="Strengths" value={selfReview.strengths} />
-                  <FeedbackBlock title="Areas for improvement" value={selfReview.improvementAreas} />
-                  <FeedbackBlock title="Feedback / remarks" value={selfReview.managerFeedback} />
-                  <FeedbackBlock title="Action items" value={selfReview.actionItems} />
+                  <FeedbackBlock title="Strengths" value={myReview.strengths} />
+                  <FeedbackBlock title="Areas for improvement" value={myReview.improvementAreas} />
+                  <FeedbackBlock title="Feedback / remarks" value={myReview.managerFeedback} />
+                  <FeedbackBlock title="Action items" value={myReview.actionItems} />
                 </div>
-                {Boolean(selfReview.parameterRatings?.length) && (
+                {Boolean(myReview.parameterRatings?.length) && (
                   <div className="rounded-md border border-border bg-muted/20 p-3">
                     <div className="font-medium text-sm">Parameter ratings</div>
                     <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {selfReview.parameterRatings.map((item) => (
+                      {myReview.parameterRatings.map((item) => (
                         <div key={item.parameterId} className="flex items-center justify-between gap-3 rounded-md bg-background px-3 py-2 text-sm">
                           <span className="min-w-0 truncate">{item.parameterName}</span>
                           <span className="font-semibold">{item.rating}/5</span>
@@ -365,7 +324,7 @@ export default function Performance() {
                     </div>
                   </div>
                 )}
-                {!selfReview.sharedWithEmployee && <p className="text-sm text-muted-foreground">Completed feedback has not been shared by HR yet.</p>}
+                {!myReview.sharedWithEmployee && <p className="text-sm text-muted-foreground">Completed feedback has not been shared by HR yet.</p>}
               </CardContent>
             </Card>
           </TabsContent>
@@ -378,7 +337,7 @@ export default function Performance() {
                 <div>
                   <CardTitle className="font-display text-base">{isPeople ? "Company evaluations" : "Direct-report evaluations"}</CardTitle>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {summary.pending} pending for {activeCycle?.name || "the selected month"}
+                    {summary.pending} pending for {activeMonth?.name || "the current month"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -445,11 +404,11 @@ export default function Performance() {
                               </TableCell>
                               <TableCell className="text-right">
                                 <Button
-                                  variant={review.status === "Not Started" ? "default" : "outline"}
+                                  variant={review.canEvaluate && review.status === "Not Started" ? "default" : "outline"}
                                   size="sm"
                                   onClick={() => openEvaluation(review)}
                                 >
-                                  {review.status === "Not Started" ? "Evaluate" : "Open"}
+                                  {review.canEvaluate ? (review.status === "Not Started" ? "Evaluate" : "Open") : "View"}
                                   <ChevronRight />
                                 </Button>
                               </TableCell>
@@ -521,38 +480,6 @@ export default function Performance() {
           </TabsContent>
         )}
 
-        {isPeople && (
-          <TabsContent value="cycles" className="mt-5">
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <Card className="border-border rounded-xl">
-                <CardHeader><CardTitle className="font-display text-base">Create evaluation month</CardTitle></CardHeader>
-                <CardContent className="space-y-3">
-                  <Input value={cycleForm.name} onChange={(event) => setCycleForm({ ...cycleForm, name: event.target.value })} placeholder="Month name" />
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <Input type="date" value={cycleForm.periodStart} onChange={(event) => setCycleForm({ ...cycleForm, periodStart: event.target.value })} />
-                    <Input type="date" value={cycleForm.periodEnd} onChange={(event) => setCycleForm({ ...cycleForm, periodEnd: event.target.value })} />
-                  </div>
-                  <Button onClick={createCycle} disabled={busy || !cycleForm.name || !cycleForm.periodStart || !cycleForm.periodEnd}>Create month</Button>
-                </CardContent>
-              </Card>
-
-              <Card className="border-border rounded-xl">
-                <CardHeader><CardTitle className="font-display text-base">Existing months</CardTitle></CardHeader>
-                <CardContent className="space-y-3">
-                  {(performance?.cycles || []).map((cycle) => (
-                    <div key={cycle.id} className="flex items-center justify-between rounded-md border border-border p-3">
-                      <div>
-                        <div className="text-sm font-medium">{cycle.name}</div>
-                        <div className="text-xs text-muted-foreground">{formatCycleDate(cycle.periodStart)} to {formatCycleDate(cycle.periodEnd)}</div>
-                      </div>
-                      <StatusBadge status={cycle.status === "Closed" ? "Completed" : "Active"} />
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-        )}
       </Tabs>
 
       <Dialog open={Boolean(evaluationReview)} onOpenChange={(open) => !open && setEvaluationReview(null)}>
@@ -652,7 +579,7 @@ export default function Performance() {
                       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                         <div>
                           <dt className="text-xs text-muted-foreground">Review month</dt>
-                          <dd className="mt-0.5 font-semibold text-foreground">{evaluationReview.reviewMonth || activeCycle?.name || "Current month"}</dd>
+                          <dd className="mt-0.5 font-semibold text-foreground">{evaluationReview.reviewMonth || activeMonth?.name || "Current month"}</dd>
                         </div>
                         <div>
                           <dt className="text-xs text-muted-foreground">Reporting manager</dt>
@@ -695,8 +622,8 @@ export default function Performance() {
               <DialogFooter className="flex-wrap border-t border-border/70 bg-card px-5 py-3 sm:px-6">
                 {isPeople && <Button variant="outline" onClick={() => sendReminder(evaluationReview)} disabled={busy || evaluationReview.status !== "Not Started"}>Remind</Button>}
                 {isPeople && <Button variant="outline" onClick={() => shareReview(evaluationReview)} disabled={busy || !evaluationReview.managerSubmittedAt}>Share feedback</Button>}
-                <Button variant="outline" onClick={() => saveDraft(evaluationReview)} disabled={busy}>Save draft</Button>
-                <Button onClick={() => submitManager(evaluationReview)} disabled={busy || !applicableParameters.length}>Submit evaluation</Button>
+                {evaluationReview.canEvaluate && <Button variant="outline" onClick={() => saveDraft(evaluationReview)} disabled={busy}>Save draft</Button>}
+                {evaluationReview.canEvaluate && <Button onClick={() => submitManager(evaluationReview)} disabled={busy || !applicableParameters.length}>Submit evaluation</Button>}
               </DialogFooter>
             </DialogContent>
           );

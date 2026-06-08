@@ -268,7 +268,6 @@ const getPerformanceReport = async (scope) => {
       reviewMonth: currentReviewMonth(),
     },
     include: {
-      cycle: { select: { name: true, status: true } },
       employee: { select: { id: true, name: true, department: true, designation: true, joiningDate: true } },
       manager: { select: { name: true } },
       parameterRatings: {
@@ -282,16 +281,21 @@ const getPerformanceReport = async (scope) => {
   const ratings = reviews.map((review) => ratingNumber(review.managerRating)).filter((rating) => rating > 0);
   const submitted = reviews.filter((review) => ["Submitted", "Shared", "Completed"].includes(review.status));
   const shared = reviews.filter((review) => review.sharedWithEmployee || ["Shared", "Completed"].includes(review.status));
-  const averageForWindow = (review) => {
+  const averageForWindow = async (review) => {
     const joiningDate = review.employee?.joiningDate ? new Date(review.employee.joiningDate) : null;
     const experienceMonths = joiningDate
       ? Math.max(0, (new Date().getFullYear() - joiningDate.getFullYear()) * 12 + (new Date().getMonth() - joiningDate.getMonth()))
       : 0;
     const months = experienceMonths >= 24 ? 3 : 6;
-    const employeeRatings = reviews
-      .filter((item) => item.employee?.id === review.employee?.id)
-      .sort((a, b) => String(b.reviewMonth || "").localeCompare(String(a.reviewMonth || "")))
-      .slice(0, months)
+    const history = await prisma.performanceReview.findMany({
+      where: {
+        employeeId: review.employee?.id,
+        managerRating: { not: null },
+      },
+      orderBy: [{ reviewMonth: "desc" }, { id: "desc" }],
+      take: months,
+    });
+    const employeeRatings = history
       .map((item) => ratingNumber(item.managerRating))
       .filter((rating) => rating > 0);
 
@@ -299,9 +303,11 @@ const getPerformanceReport = async (scope) => {
       ? Number((employeeRatings.reduce((sum, rating) => sum + rating, 0) / employeeRatings.length).toFixed(2))
       : "";
   };
+  const scoreEntries = await Promise.all(reviews.map(async (review) => [review.id, await averageForWindow(review)]));
+  const calculatedScores = new Map(scoreEntries);
 
   const rows = rowsFromObjects(reviews, [
-    { label: "Review Month", value: (review) => review.reviewMonth || review.cycle?.name || "" },
+    { label: "Review Month", value: (review) => review.reviewMonth || "" },
     { label: "Employee", value: (review) => review.employee?.name || "" },
     { label: "Department", value: (review) => review.employee?.department || "" },
     { label: "Designation", value: (review) => review.employee?.designation || "" },
@@ -314,7 +320,7 @@ const getPerformanceReport = async (scope) => {
     { label: "Parameter Ratings", value: (review) => (review.parameterRatings || [])
       .map((item) => `${item.parameter?.name || "Parameter"}: ${Number(item.rating).toFixed(2)}`)
       .join("; ") },
-    { label: "Calculated Score", value: averageForWindow },
+    { label: "Quarterly/Half-Yearly Score", value: (review) => calculatedScores.get(review.id) || "" },
     { label: "Strengths", value: (review) => review.strengths || "" },
     { label: "Areas for Improvement", value: (review) => review.improvementAreas || "" },
     { label: "Feedback", value: (review) => review.managerFeedback || "" },

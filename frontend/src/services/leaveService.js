@@ -1,12 +1,16 @@
 import { apiClient } from "@/services/apiClient";
 import { getApiItem, getApiList } from "@/services/apiResponse";
-import { LEAVE_TYPES, LEAVE_BALANCES, LEAVE_REQUESTS, LEAVE_TREND } from "@/mock-data";
+
+const LEAVE_TYPES = [
+  { id: "annual", name: "Annual Leave", color: "#315c45" },
+  { id: "sick", name: "Sick Leave", color: "#d97706" },
+  { id: "casual", name: "Casual Leave", color: "#2563eb" },
+  { id: "unpaid", name: "Unpaid Leave", color: "#64748b" },
+];
 
 export const leaveService = {
   getLeaveTypes: () => LEAVE_TYPES,
-  getLeaveBalances: () => LEAVE_BALANCES,
-  getLeaveRequests: () => LEAVE_REQUESTS,
-  getLeaveTrend: () => LEAVE_TREND,
+  getLeaveRequests: () => [],
   fetchLeaveRequests: async () => {
     const response = await apiClient.get("/leaves");
     return getApiList(response, "leaveRequests");

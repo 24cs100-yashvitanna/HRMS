@@ -13,7 +13,6 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
-import { ANNOUNCEMENTS } from "@/mock-data";
 import { announcementService } from "@/services/announcementService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore } from "@/store/authStore";
@@ -42,7 +41,7 @@ export default function Announcements() {
       setAnnouncements(await announcementService.fetchAnnouncements());
     } catch (error) {
       toast.error("Unable to load announcements", {
-        description: getApiErrorMessage(error, "Showing local fallback data."),
+        description: getApiErrorMessage(error, "No stored announcements were loaded."),
       });
       setAnnouncements([]);
     } finally {
@@ -54,7 +53,7 @@ export default function Announcements() {
     loadAnnouncements();
   }, []);
 
-  const source = announcements.length ? announcements : ANNOUNCEMENTS;
+  const source = announcements;
   const pinned = source.filter(a => a.pinned);
   const recent = source.filter(a => !a.pinned);
   const notices = source.slice(0, 4).map((item) => ({

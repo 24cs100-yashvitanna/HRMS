@@ -8,24 +8,35 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/StatusBadge";
-import { COMPANY } from "@/mock-data";
 import { payrollService } from "@/services/payrollService";
+import { settingsService } from "@/services/settingsService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { formatCurrency, initials } from "@/utils/format";
+
+const EMPTY_COMPANY = {
+  legalName: "",
+  hq: "",
+  domain: "",
+};
 
 export default function Payslip() {
   const { id } = useParams();
   const [payslip, setPayslip] = useState(null);
+  const [company, setCompany] = useState(EMPTY_COMPANY);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
 
-    payrollService
-      .fetchPayslip(id)
-      .then((data) => {
-        if (active) setPayslip(data);
+    Promise.all([
+      payrollService.fetchPayslip(id),
+      settingsService.fetchSettings().catch(() => null),
+    ])
+      .then(([data, settings]) => {
+        if (!active) return;
+        setPayslip(data);
+        setCompany(settings?.company || EMPTY_COMPANY);
       })
       .catch((error) => {
         if (active) setPayslip(null);
@@ -75,14 +86,14 @@ export default function Payslip() {
       return;
     }
 
-    printWindow.document.write(buildPayslipHtml({ p, periodLabel, rows: payslipRows }));
+    printWindow.document.write(buildPayslipHtml({ p, periodLabel, rows: payslipRows, company }));
     printWindow.document.close();
     printWindow.focus();
     printWindow.print();
   };
 
   const handleDownload = () => {
-    const pdf = buildPayslipPdf({ p, periodLabel, rows: payslipRows });
+    const pdf = buildPayslipPdf({ p, periodLabel, rows: payslipRows, company });
     const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
     const link = document.createElement("a");
     link.href = url;
@@ -110,9 +121,9 @@ export default function Payslip() {
         <div className="bg-primary text-primary-foreground p-8">
           <div className="flex items-center justify-between">
             <div>
-              <p className="overline text-primary-foreground/60">{COMPANY.legalName}</p>
+              <p className="overline text-primary-foreground/60">{company.legalName || "Company"}</p>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Payslip</h2>
-              <p className="text-primary-foreground/70 text-sm mt-1">{COMPANY.hq}</p>
+              <p className="text-primary-foreground/70 text-sm mt-1">{company.hq || "Headquarters not configured"}</p>
             </div>
             <div className="text-right">
               <p className="overline text-primary-foreground/60">Pay period</p>
@@ -169,7 +180,7 @@ export default function Payslip() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            This payslip is generated automatically. For any discrepancies, contact people@{COMPANY.domain}.
+            This payslip is generated automatically. For any discrepancies, contact people@{company.domain || "company"}.
           </p>
         </CardContent>
       </Card>
@@ -216,7 +227,7 @@ function getPayslipRows({ p, basicSalary, totalDeductions }) {
   ];
 }
 
-function buildPayslipHtml({ p, periodLabel, rows }) {
+function buildPayslipHtml({ p, periodLabel, rows, company }) {
   const rowHtml = rows
     .map(([label, value]) => `
       <tr>
@@ -250,9 +261,9 @@ function buildPayslipHtml({ p, periodLabel, rows }) {
       <body>
         <section class="header">
           <div>
-            <p class="muted">${escapeHtml(COMPANY.legalName)}</p>
+            <p class="muted">${escapeHtml(company.legalName || "Company")}</p>
             <h1>Payslip</h1>
-            <p class="muted">${escapeHtml(COMPANY.hq)}</p>
+            <p class="muted">${escapeHtml(company.hq || "Headquarters not configured")}</p>
           </div>
           <div style="text-align:right">
             <p class="muted">Pay period</p>
@@ -266,23 +277,23 @@ function buildPayslipHtml({ p, periodLabel, rows }) {
           <p class="muted">Employee ID: ${escapeHtml(p.employeeId)}</p>
           <table>${rowHtml}</table>
           <div class="net"><span>Net pay</span><strong>${escapeHtml(plainCurrency(p.net))}</strong></div>
-          <p class="muted" style="margin-top:24px">This payslip is generated automatically. For any discrepancies, contact people@${escapeHtml(COMPANY.domain)}.</p>
+          <p class="muted" style="margin-top:24px">This payslip is generated automatically. For any discrepancies, contact people@${escapeHtml(company.domain || "company")}.</p>
         </section>
       </body>
     </html>
   `;
 }
 
-function buildPayslipPdf({ p, periodLabel, rows }) {
+function buildPayslipPdf({ p, periodLabel, rows, company }) {
   const earnings = rows.slice(0, 3);
   const deductions = rows.slice(3, 6);
   const stream = [
     pdfRect(0, 0, 612, 792, "0.98 0.98 0.96"),
     pdfRect(42, 626, 528, 116, "0.07 0.12 0.22"),
     pdfRect(42, 596, 528, 30, "0.90 0.94 0.96"),
-    pdfText(COMPANY.legalName, 66, 708, 10, "F1", "0.88 0.92 0.96"),
+    pdfText(company.legalName || "Company", 66, 708, 10, "F1", "0.88 0.92 0.96"),
     pdfText("PAYSLIP", 66, 680, 28, "F2", "1 1 1"),
-    pdfText(COMPANY.hq, 66, 658, 10, "F1", "0.78 0.84 0.90"),
+    pdfText(company.hq || "Headquarters not configured", 66, 658, 10, "F1", "0.78 0.84 0.90"),
     pdfText("Pay period", 438, 704, 9, "F1", "0.78 0.84 0.90"),
     pdfText(periodLabel, 438, 681, 20, "F2", "1 1 1"),
     pdfText(p.status || "Generated", 438, 658, 11, "F2", "0.74 0.90 0.78"),
@@ -313,7 +324,7 @@ function buildPayslipPdf({ p, periodLabel, rows }) {
     pdfText("This amount is calculated from the payroll run stored in HRMS.", 64, 226, 9, "F1", "0.43 0.47 0.54"),
 
     pdfLine(42, 174, 570, 174, "0.86 0.88 0.92"),
-    pdfText(`This payslip is generated automatically. For discrepancies, contact people@${COMPANY.domain}.`, 42, 154, 9, "F1", "0.43 0.47 0.54"),
+    pdfText(`This payslip is generated automatically. For discrepancies, contact people@${company.domain || "company"}.`, 42, 154, 9, "F1", "0.43 0.47 0.54"),
   ].join("\n");
 
   const objects = [

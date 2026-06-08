@@ -70,15 +70,12 @@ const averageWindowForEmployee = (employee) => {
   };
 };
 
-const mapCycle = (cycle) => ({
-  id: cycle.id,
+const mapEvaluationMonth = (cycle, reviewMonth) => ({
+  reviewMonth,
   name: cycle.name,
   periodStart: cycle.periodStart.toISOString(),
   periodEnd: cycle.periodEnd.toISOString(),
   status: cycle.status,
-  createdByName: cycle.createdBy?.name || null,
-  createdAt: cycle.createdAt.toISOString(),
-  updatedAt: cycle.updatedAt.toISOString(),
 });
 
 const mapParameter = (parameter) => ({
@@ -91,7 +88,7 @@ const mapParameter = (parameter) => ({
   isActive: parameter.isActive,
 });
 
-const mapReview = (review, history = []) => {
+const mapReview = (review, history = [], actor = null) => {
   const averageWindow = review.employee ? averageWindowForEmployee(review.employee) : null;
   const ratings = history
     .map((item) => Number(item.managerRating || 0))
@@ -99,20 +96,15 @@ const mapReview = (review, history = []) => {
 
   return {
     id: review.id,
-    cycleId: review.cycleId,
-    cycleName: review.cycle?.name || null,
     reviewMonth: review.reviewMonth,
     employeeId: review.employeeId,
     employee: review.employee ? mapEmployee(review.employee) : null,
     managerId: review.managerId,
     managerName: review.manager?.name || null,
+    canEvaluate: Boolean(actor && review.employee?.reportingManagerId === actor.id),
     status: review.status,
-    selfRating: review.selfRating,
-    selfAssessment: review.selfAssessment || "",
-    selfSubmittedAt: review.selfSubmittedAt?.toISOString?.() || null,
     managerRating: review.managerRating === null || review.managerRating === undefined ? null : Number(review.managerRating),
     monthlyScore: review.managerRating === null || review.managerRating === undefined ? null : Number(review.managerRating),
-    managerAssessment: review.managerAssessment || "",
     managerFeedback: review.managerFeedback || "",
     strengths: review.strengths || "",
     improvementAreas: review.improvementAreas || "",
@@ -149,7 +141,6 @@ const mapReview = (review, history = []) => {
 };
 
 const reviewInclude = {
-  cycle: true,
   employee: {
     select: {
       id: true,
@@ -374,20 +365,10 @@ const saveParameterRatings = async ({ review, parameterRatings, requireAll }) =>
   return calculateScore(savedRatings.map((item) => item.rating));
 };
 
-const getPerformance = async ({ actor, cycleId, month }) => {
-  const selectedCycle = cycleId
-    ? await prisma.performanceReviewCycle.findUnique({
-        where: { id: Number(cycleId) },
-        include: { createdBy: { select: { name: true } } },
-      })
-    : null;
-
-  const period = selectedCycle
-    ? { cycle: selectedCycle, reviewMonth: getMonthPeriod(selectedCycle.periodStart.toISOString().slice(0, 7)).reviewMonth }
-    : await getOrCreateMonthlyCycle(actor, month);
-
+const getPerformance = async ({ actor, month }) => {
+  const period = await getOrCreateMonthlyCycle(actor, month);
   if (!period.cycle) {
-    const error = new Error("Performance review cycle not found");
+    const error = new Error("Performance evaluation month not found");
     error.statusCode = 404;
     throw error;
   }
@@ -395,23 +376,17 @@ const getPerformance = async ({ actor, cycleId, month }) => {
   const visibleEmployeeIds = await getVisibleEmployeeIds(actor);
   await ensureReviewsForCycle({ cycleId: period.cycle.id, reviewMonth: period.reviewMonth, employeeIds: visibleEmployeeIds });
 
-  const [cycles, reviews] = await Promise.all([
-    prisma.performanceReviewCycle.findMany({
-      include: { createdBy: { select: { name: true } } },
-      orderBy: [{ periodStart: "desc" }, { id: "desc" }],
-    }),
-    prisma.performanceReview.findMany({
-      where: {
-        reviewMonth: period.reviewMonth,
-        employeeId: { in: visibleEmployeeIds.length ? visibleEmployeeIds : [-1] },
-      },
-      include: reviewInclude,
-      orderBy: [{ employee: { name: "asc" } }, { id: "asc" }],
-    }),
-  ]);
+  const reviews = await prisma.performanceReview.findMany({
+    where: {
+      reviewMonth: period.reviewMonth,
+      employeeId: { in: visibleEmployeeIds.length ? visibleEmployeeIds : [-1] },
+    },
+    include: reviewInclude,
+    orderBy: [{ employee: { name: "asc" } }, { id: "asc" }],
+  });
 
   const history = await getReviewHistory(reviews);
-  const mappedReviews = reviews.map((review) => mapReview(review, history.get(review.id) || []));
+  const mappedReviews = reviews.map((review) => mapReview(review, history.get(review.id) || [], actor));
   const visibleReviews = mappedReviews.filter((review) => {
     if (isPeopleRole(actor.role)) return true;
     if (review.employeeId === actor.id) return review.sharedWithEmployee || ["Shared", "Completed"].includes(review.status);
@@ -419,62 +394,12 @@ const getPerformance = async ({ actor, cycleId, month }) => {
   });
 
   return {
-    activeCycle: mapCycle(period.cycle),
-    cycles: cycles.map(mapCycle),
+    activeMonth: mapEvaluationMonth(period.cycle, period.reviewMonth),
     summary: buildSummary(reviews, actor),
     reviews: visibleReviews.filter((review) => isPeopleRole(actor.role) || review.employeeId !== actor.id),
     me: mappedReviews.find((review) => review.employeeId === actor.id) || null,
     parameters: await getParametersForReviews(reviews),
   };
-};
-
-const createCycle = async ({ actor, input }) => {
-  if (!isPeopleRole(actor.role)) {
-    const error = new Error("Only Admin and HR can create performance review cycles");
-    error.statusCode = 403;
-    throw error;
-  }
-
-  if (!input?.name || !input?.periodStart || !input?.periodEnd) {
-    const error = new Error("Cycle name, period start, and period end are required");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const cycle = await prisma.performanceReviewCycle.create({
-    data: {
-      name: String(input.name).trim(),
-      periodStart: new Date(input.periodStart),
-      periodEnd: new Date(input.periodEnd),
-      status: input.status || "Active",
-      createdById: actor.id,
-    },
-    include: { createdBy: { select: { name: true } } },
-  });
-
-  return mapCycle(cycle);
-};
-
-const updateCycle = async ({ actor, cycleId, input }) => {
-  if (!isPeopleRole(actor.role)) {
-    const error = new Error("Only Admin and HR can update performance review cycles");
-    error.statusCode = 403;
-    throw error;
-  }
-
-  const data = {};
-  if (input.name !== undefined) data.name = String(input.name).trim();
-  if (input.periodStart !== undefined) data.periodStart = new Date(input.periodStart);
-  if (input.periodEnd !== undefined) data.periodEnd = new Date(input.periodEnd);
-  if (input.status !== undefined) data.status = String(input.status);
-
-  const cycle = await prisma.performanceReviewCycle.update({
-    where: { id: cycleId },
-    data,
-    include: { createdBy: { select: { name: true } } },
-  });
-
-  return mapCycle(cycle);
 };
 
 const getReviewForUpdate = async (reviewId) => {
@@ -493,28 +418,7 @@ const getReviewForUpdate = async (reviewId) => {
 };
 
 const canManageReview = ({ actor, review }) => {
-  if (isPeopleRole(actor.role)) return true;
   return review.employee?.reportingManagerId === actor.id;
-};
-
-const submitSelfAssessment = async ({ actor, reviewId, input }) => {
-  const review = await getReviewForUpdate(reviewId);
-  if (review.employeeId !== actor.id) {
-    const error = new Error("You can only update your own performance note");
-    error.statusCode = 403;
-    throw error;
-  }
-
-  const updated = await prisma.performanceReview.update({
-    where: { id: reviewId },
-    data: {
-      selfAssessment: trimOptional(input.selfAssessment),
-      selfSubmittedAt: new Date(),
-    },
-    include: reviewInclude,
-  });
-
-  return mapReview(updated);
 };
 
 const submitManagerAssessment = async ({ actor, reviewId, input }) => {
@@ -529,7 +433,6 @@ const submitManagerAssessment = async ({ actor, reviewId, input }) => {
   const improvementAreas = trimOptional(input.improvementAreas);
   const managerFeedback = trimOptional(input.managerFeedback);
   const actionItems = trimOptional(input.actionItems);
-  const managerAssessment = trimOptional(input.managerAssessment) || strengths;
   if (!strengths || !improvementAreas || !managerFeedback || !actionItems) {
     const error = new Error("Strengths, areas for improvement, feedback, and action items are required");
     error.statusCode = 400;
@@ -548,7 +451,6 @@ const submitManagerAssessment = async ({ actor, reviewId, input }) => {
     data: {
       managerId: actor.id,
       managerRating,
-      managerAssessment,
       managerFeedback,
       strengths,
       improvementAreas,
@@ -560,7 +462,7 @@ const submitManagerAssessment = async ({ actor, reviewId, input }) => {
     include: reviewInclude,
   });
 
-  return mapReview(updated);
+  return mapReview(updated, [], actor);
 };
 
 const saveManagerDraft = async ({ actor, reviewId, input }) => {
@@ -582,7 +484,6 @@ const saveManagerDraft = async ({ actor, reviewId, input }) => {
     data: {
       managerId: actor.id,
       managerRating,
-      managerAssessment: trimOptional(input.managerAssessment),
       managerFeedback: trimOptional(input.managerFeedback),
       strengths: trimOptional(input.strengths),
       improvementAreas: trimOptional(input.improvementAreas),
@@ -592,7 +493,7 @@ const saveManagerDraft = async ({ actor, reviewId, input }) => {
     include: reviewInclude,
   });
 
-  return mapReview(updated);
+  return mapReview(updated, [], actor);
 };
 
 const shareReview = async ({ actor, reviewId }) => {
@@ -612,7 +513,7 @@ const shareReview = async ({ actor, reviewId }) => {
     include: reviewInclude,
   });
 
-  return mapReview(updated);
+  return mapReview(updated, [], actor);
 };
 
 const sendReminder = async ({ actor, reviewId }) => {
@@ -628,7 +529,7 @@ const sendReminder = async ({ actor, reviewId }) => {
     include: reviewInclude,
   });
 
-  return mapReview(updated);
+  return mapReview(updated, [], actor);
 };
 
 const listParameters = async (actor) => {
@@ -686,7 +587,7 @@ const saveParameter = async ({ actor, input, parameterId }) => {
 const getPerformanceSummary = async (actor) => {
   const performance = await getPerformance({ actor });
   return {
-    activeCycle: performance.activeCycle,
+    activeMonth: performance.activeMonth,
     summary: performance.summary,
     me: performance.me,
     reviews: performance.reviews.slice(0, 5),
@@ -694,7 +595,6 @@ const getPerformanceSummary = async (actor) => {
 };
 
 module.exports = {
-  createCycle,
   getPerformance,
   getPerformanceSummary,
   listParameters,
@@ -703,6 +603,4 @@ module.exports = {
   sendReminder,
   shareReview,
   submitManagerAssessment,
-  submitSelfAssessment,
-  updateCycle,
 };

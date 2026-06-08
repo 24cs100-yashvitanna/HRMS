@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, UserPlus } from "lucide-react";
+import { ArrowLeft, Info, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 
@@ -101,7 +101,7 @@ export default function AddEmployee() {
   );
 
   return (
-    <div className="space-y-6 max-w-4xl" data-testid="add-employee-page">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8" data-testid="add-employee-page">
       <Link to="/employees" className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5">
         <ArrowLeft className="h-3.5 w-3.5" /> Back
       </Link>
@@ -111,10 +111,13 @@ export default function AddEmployee() {
         <p className="text-sm text-muted-foreground mt-1">Fill in the essentials to add a new team member.</p>
       </div>
 
-      <AppCard>
-        <CardContent className="p-4 text-sm text-muted-foreground">
-          Admin and HR can create employees, assign their department, designation, role, and reporting manager from this form. The new employee is available immediately inside the hierarchy-aware team views.
-        </CardContent>
+      <AppCard className="bg-muted/35">
+        <div className="flex min-h-14 items-center gap-3 px-4 sm:px-5 text-sm text-muted-foreground">
+          <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <p className="m-0 leading-5">
+            Create employee profiles, assign roles and managers, and keep team hierarchy views updated instantly.
+          </p>
+        </div>
       </AppCard>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">

@@ -5,40 +5,36 @@ import { employeeService } from "@/services/employeeService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { getEmployeeIdentity } from "@/utils/hierarchy";
 
-const INITIAL_EMPLOYEES = employeeService.getEmployees();
-const DEFAULT_DEPARTMENTS = employeeService.getDepartments();
-const DEFAULT_DESIGNATIONS = employeeService.getDesignations();
 const DEFAULT_EMPLOYEE_PASSWORD = "password123";
 
 function buildEmployeeRecord(input, existingEmployees, departments) {
-  const firstName = input.firstName?.trim() || "New";
-  const lastName = input.lastName?.trim() || "Hire";
-  const department = departments.find((item) => item.id === input.departmentId) || departments[0] || DEFAULT_DEPARTMENTS[0];
-  const reportingManager = existingEmployees.find((employee) => employee.id === input.reportingManagerId) || null;
+  const firstName = input.firstName?.trim() || "";
+  const lastName = input.lastName?.trim() || "";
+  const department = departments.find((item) => String(item.id) === String(input.departmentId)) || null;
+  const reportingManager = existingEmployees.find((employee) => String(employee.id) === String(input.reportingManagerId)) || null;
   const designation = input.designation?.trim() || input.title?.trim() || "Employee";
   const employeeId = input.employeeId || `EMP-${Date.now().toString().slice(-6)}`;
 
   return {
     id: employeeId,
-    code: input.code || `NW-${employeeId.slice(-4)}`,
-    name: input.name || `${firstName} ${lastName}`,
+    code: input.code || `EMP-${employeeId.slice(-4)}`,
+    name: input.name || `${firstName} ${lastName}`.trim(),
     firstName,
     lastName,
     email: input.email,
     phone: input.phone,
-    avatar: input.avatar || existingEmployees[0]?.avatar,
-    department: department.name,
-    departmentId: department.id,
+    avatar: input.avatar || "",
+    department: department?.name || input.department || "",
+    departmentId: department?.id || input.departmentId || null,
     title: designation,
     designation,
     designationId: input.designationId || null,
     employmentType: input.employmentType || "Full-time",
-    location: input.location || "Bangalore, IN",
-    manager: reportingManager?.name || "—",
+    location: input.location || "",
+    manager: reportingManager?.name || "-",
     reportingManagerId: reportingManager?.id || null,
     reportingManagerName: reportingManager?.name || null,
     joinedAt: input.joinedAt || new Date().toISOString().slice(0, 10),
-    birthday: input.birthday || "1995-01-01",
     status: input.status || "Active",
     salary: Number(input.salary) || 0,
     currency: input.currency || "INR",
@@ -48,17 +44,12 @@ function buildEmployeeRecord(input, existingEmployees, departments) {
   };
 }
 
-const seededEmployees = INITIAL_EMPLOYEES.map((employee) => ({
-  ...employee,
-  ...getEmployeeIdentity(employee),
-}));
-
 export const usePeopleStore = create(
   persist(
     (set, get) => ({
-      employees: seededEmployees,
-      departments: DEFAULT_DEPARTMENTS,
-      designations: DEFAULT_DESIGNATIONS,
+      employees: [],
+      departments: [],
+      designations: [],
       isLoading: false,
       error: null,
       fetchOrganizationStructure: async () => {
@@ -69,14 +60,12 @@ export const usePeopleStore = create(
           ]);
 
           set({
-            departments: departments.length ? departments : DEFAULT_DEPARTMENTS,
-            designations: designations.length ? designations : DEFAULT_DESIGNATIONS,
+            departments,
+            designations,
             error: null,
           });
         } catch (error) {
           set({
-            departments: DEFAULT_DEPARTMENTS,
-            designations: DEFAULT_DESIGNATIONS,
             error: getApiErrorMessage(error, "Unable to load organization structure from backend"),
           });
         }
@@ -121,10 +110,7 @@ export const usePeopleStore = create(
           return normalizedEmployee;
         } catch (error) {
           set({ error: getApiErrorMessage(error, "Unable to load employee from backend") });
-          if (error?.response?.status === 401 || error?.response?.status === 403 || error?.response?.status === 404) {
-            return null;
-          }
-          return get().getEmployeeById(employeeId);
+          return null;
         }
       },
       addEmployee: async (input) => {
@@ -143,7 +129,7 @@ export const usePeopleStore = create(
           joiningDate: localEmployee.joinedAt,
           status: localEmployee.status,
           reportingManagerId: localEmployee.reportingManagerId,
-        }, localEmployee);
+        });
 
         const created = {
           ...localEmployee,
@@ -197,11 +183,7 @@ export const usePeopleStore = create(
         if (updates.status !== undefined) backendUpdates.status = updates.status;
         if (updates.reportingManagerId !== undefined) backendUpdates.reportingManagerId = updates.reportingManagerId;
 
-        const currentEmployee = get().getEmployeeById(employeeId);
-        const backendEmployee = await employeeService.updateEmployee(employeeId, backendUpdates, {
-          ...currentEmployee,
-          ...updates,
-        });
+        const backendEmployee = await employeeService.updateEmployee(employeeId, backendUpdates);
         let updated = backendEmployee;
 
         set((state) => ({
@@ -215,7 +197,7 @@ export const usePeopleStore = create(
 
         return updated;
       },
-      getEmployeeById: (employeeId) => get().employees.find((employee) => employee.id === employeeId),
+      getEmployeeById: (employeeId) => get().employees.find((employee) => String(employee.id) === String(employeeId)),
       getEmployeeByEmail: (email) => get().employees.find((employee) => employee.email === email),
     }),
     {

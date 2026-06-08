@@ -30,7 +30,7 @@ export default function AppLayout() {
         collapsed ? "lg:ml-[76px]" : "lg:ml-[260px]"
       )}>
         <Topbar />
-        <main className="flex-1 w-full max-w-[1600px] mx-auto px-3 py-4 sm:px-5 sm:py-6 lg:px-8 lg:py-8 xl:px-9 page-enter" data-testid="page-main">
+        <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8 xl:px-9 page-enter" data-testid="page-main">
           <Outlet />
         </main>
       </div>

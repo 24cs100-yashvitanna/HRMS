@@ -15,36 +15,22 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 
-import { attendanceService } from "@/services/attendanceService";
 import { dashboardService } from "@/services/dashboardService";
 import { leaveService } from "@/services/leaveService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { scopeEmployeesToHierarchy, getDirectReports } from "@/utils/hierarchy";
-import { useLeaveWorkflowStore } from "@/store/leaveWorkflowStore";
-import { resolveActorFromUser, getApprovalStageLabel, getPendingApproverName } from "@/utils/leaveWorkflow";
 import { initials, formatDate } from "@/utils/format";
-
-const ATTENDANCE = attendanceService.getAttendanceRecords();
 
 export default function Team() {
   const user = useAuthStore((s) => s.user);
   const employees = usePeopleStore((s) => s.employees);
-  const requests = useLeaveWorkflowStore((s) => s.requests);
-  const approveLocalLeaveRequest = useLeaveWorkflowStore((s) => s.approveLeaveRequest);
-  const rejectLocalLeaveRequest = useLeaveWorkflowStore((s) => s.rejectLeaveRequest);
-  const hydrateFromHierarchy = useLeaveWorkflowStore((s) => s.hydrateFromHierarchy);
   const [dashboard, setDashboard] = useState(null);
   const navigate = useNavigate();
   const [approveOpen, setApproveOpen] = useState(false);
   const [target, setTarget] = useState(null);
   const [comment, setComment] = useState("");
-  const actor = useMemo(() => resolveActorFromUser(user, employees), [user, employees]);
-
-  useEffect(() => {
-    if (employees.length) hydrateFromHierarchy(employees);
-  }, [employees, hydrateFromHierarchy]);
 
   useEffect(() => {
     let active = true;
@@ -73,18 +59,11 @@ export default function Team() {
       }))
     : team;
   const directReports = useMemo(() => getDirectReports(employees, user), [employees, user]);
-  const teamIds = displayTeam.map(t => t.id);
+  const todayAtt = dashboardTeam?.attendanceRecords || [];
+  const teamLeaves = dashboardTeam?.recentLeaveRequests || [];
 
-  const today = new Date().toISOString().slice(0, 10);
-  const todayAtt = ATTENDANCE.filter(a => a.date === today && teamIds.includes(a.employeeId));
-  const backendTeamLeaves = dashboardTeam?.recentLeaveRequests || [];
-  const teamLeaves = backendTeamLeaves.length
-    ? backendTeamLeaves
-    : requests.filter((request) => request.status === "Pending" && request.pendingApproverId === actor?.id && teamIds.includes(request.employeeId));
-
-  const present = dashboardTeam?.attendance?.present ?? todayAtt.filter(r => r.status === "Present" || r.status === "Remote").length;
-  const late = dashboardTeam?.attendance?.late ?? todayAtt.filter(r => r.status === "Late").length;
-  const onLeave = todayAtt.filter(r => r.status === "Leave").length;
+  const present = dashboardTeam?.attendance?.present ?? 0;
+  const late = dashboardTeam?.attendance?.late ?? 0;
   const teamSize = dashboardTeam?.teamSize ?? team.length;
   const pendingApprovalCount = dashboardTeam?.pendingLeaveRequests ?? teamLeaves.length;
 
@@ -99,28 +78,15 @@ export default function Team() {
 
   const openApprove = (req, action) => { setTarget({ req, action }); setApproveOpen(true); setComment(""); };
   const confirm = async () => {
-    if (!actor) {
-      toast.error("Approver profile not found in hierarchy.");
-      setApproveOpen(false);
-      return;
-    }
-
     try {
-      let updated = null;
-      if (backendTeamLeaves.length) {
-        updated = target.action === "approve"
-          ? await leaveService.approveLeaveRequest(target.req.id, comment || "Approved")
-          : await leaveService.rejectLeaveRequest(target.req.id, comment || "Rejected");
-        await refreshDashboard();
-      } else {
-        updated = target.action === "approve"
-          ? approveLocalLeaveRequest({ requestId: target.req.id, actor, comment })
-          : rejectLocalLeaveRequest({ requestId: target.req.id, actor, comment });
-      }
+      const updated = target.action === "approve"
+        ? await leaveService.approveLeaveRequest(target.req.id, comment || "Approved")
+        : await leaveService.rejectLeaveRequest(target.req.id, comment || "Rejected");
+      await refreshDashboard();
 
       if (updated) {
         const description = target.action === "approve"
-          ? updated.status === "Approved" ? "Request completed" : `Forwarded to ${updated.pendingApproverName || getPendingApproverName(updated, employees)}`
+          ? updated.status === "Approved" ? "Request completed" : `Forwarded to ${updated.pendingApproverName || "next approver"}`
           : comment || "Rejected";
         toast.success(target.action === "approve" ? "Leave approved" : "Leave rejected", { description });
       }
@@ -173,7 +139,7 @@ export default function Team() {
                 </TableHeader>
                 <TableBody>
                   {displayTeam.map(t => {
-                    const att = todayAtt.find(a => a.employeeId === t.id);
+                    const att = todayAtt.find(a => String(a.employeeId) === String(t.id));
                     return (
                       <TableRow key={t.id} data-testid={`team-row-${t.id}`}>
                         <TableCell>
@@ -251,7 +217,7 @@ export default function Team() {
               <div className="flex-1 min-w-[200px]">
                 <div className="font-medium">{r.employeeName} · <span className="text-muted-foreground font-normal">{r.type}</span></div>
                 <div className="text-xs text-muted-foreground">{formatDate(r.startDate)} → {formatDate(r.endDate)} · {r.days} day{r.days>1?'s':''} · {r.reason}</div>
-                <div className="text-[11px] text-muted-foreground mt-1">{getApprovalStageLabel(r, employees)}</div>
+                <div className="text-[11px] text-muted-foreground mt-1">Pending with {r.pendingApproverName || "current approver"}</div>
               </div>
               <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                 <Button variant="outline" size="sm" onClick={() => openApprove(r, "reject")} data-testid={`team-reject-${r.id}`}><X className="h-4 w-4 mr-1" /> Reject</Button>

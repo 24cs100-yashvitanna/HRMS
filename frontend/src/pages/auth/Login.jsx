@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/services/apiResponse";
-import { useAuthStore, DEMO_ACCOUNTS } from "@/store/authStore";
+import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 
 const schema = z.object({
@@ -23,7 +23,7 @@ const ROLE_META = {
   admin: {
     icon: Shield,
     title: "Administrator",
-    blurb: "Full company system control â€” manage everything across the organization.",
+    blurb: "Full company system control - manage everything across the organization.",
     pill: "Full access",
   },
   hr: {
@@ -47,19 +47,17 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [role, setRole] = useState("admin");
 
-  const account = DEMO_ACCOUNTS[role];
-
-  const { register, handleSubmit, formState: { errors }, reset } = useForm({
+  const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
-    values: { email: account.email, password: "demo1234" },
+    defaultValues: { email: "", password: "" },
   });
 
   const onSubmit = async (data) => {
     setLoading(true);
 
     try {
-      await login({ email: data.email, password: data.password, role, accountKey: role });
-      toast.success(`Welcome, ${account.name}`, { description: `Signed in as ${ROLE_META[role].title}` });
+      await login({ email: data.email, password: data.password });
+      toast.success("Welcome back", { description: `Signed in as ${ROLE_META[role].title}` });
       navigate("/dashboard");
     } catch (error) {
       toast.error("Unable to sign in", {
@@ -68,12 +66,6 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleRoleChange = (val) => {
-    setRole(val);
-    const acc = DEMO_ACCOUNTS[val];
-    reset({ email: acc.email, password: "demo1234" });
   };
 
   const Icon = ROLE_META[role].icon;
@@ -88,11 +80,11 @@ export default function Login() {
         </div>
       </div>
 
-      <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#2563EB]">Sign in Â· Role-based access</p>
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#2563EB]">Sign in / Role-based access</p>
       <h1 className="text-3xl font-bold tracking-[-0.03em] text-[#0F172A] sm:text-[34px]">Welcome to Futurrizon.</h1>
-      <p className="mt-2 text-sm leading-6 text-slate-500">Choose your role to sign in to the demo workspace.</p>
+      <p className="mt-2 text-sm leading-6 text-slate-500">Choose your role context and sign in to the workspace.</p>
 
-      <Tabs value={role} onValueChange={handleRoleChange} className="mt-7">
+      <Tabs value={role} onValueChange={setRole} className="mt-7">
         <TabsList className="grid h-12 w-full grid-cols-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 shadow-inner shadow-slate-200/60">
           <TabsTrigger
             value="admin"
@@ -161,12 +153,12 @@ export default function Login() {
             <Lock className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input
               type={showPass ? "text" : "password"}
-              placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+              placeholder="Password"
               className="h-12 rounded-2xl border-[#E2E8F0] bg-white pl-11 pr-11 text-[#0F172A] shadow-sm placeholder:text-slate-400 focus-visible:ring-[#2563EB]"
               data-testid="login-password-input"
               {...register("password")}
             />
-            <button type="button" onClick={() => setShowPass(s => !s)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0F172A]">
+            <button type="button" onClick={() => setShowPass((current) => !current)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0F172A]">
               {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
@@ -183,7 +175,7 @@ export default function Login() {
           disabled={loading}
           data-testid="login-submit-btn"
         >
-          {loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Signing inâ€¦</> : `Sign in as ${ROLE_META[role].title}`}
+          {loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Signing in...</> : `Sign in as ${ROLE_META[role].title}`}
         </Button>
       </form>
     </div>

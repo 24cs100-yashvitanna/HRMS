@@ -10,43 +10,9 @@ const getPerformance = async (req, res, next) => {
   try {
     const performance = await performanceService.getPerformance({
       actor: req.employee,
-      cycleId: req.query.cycleId,
+      month: req.query.month,
     });
     return sendSuccess(res, 200, "Performance reviews fetched successfully", { performance });
-  } catch (error) {
-    if (error.statusCode) return sendError(res, error.statusCode, error.message);
-    return next(error);
-  }
-};
-
-const createCycle = async (req, res, next) => {
-  try {
-    const cycle = await performanceService.createCycle({ actor: req.employee, input: req.body || {} });
-    return sendSuccess(res, 201, "Performance review cycle created successfully", { cycle });
-  } catch (error) {
-    if (error.statusCode) return sendError(res, error.statusCode, error.message);
-    return next(error);
-  }
-};
-
-const updateCycle = async (req, res, next) => {
-  try {
-    const cycleId = parseId(req.params.id);
-    if (!cycleId) return sendError(res, 400, "Valid cycle id is required");
-    const cycle = await performanceService.updateCycle({ actor: req.employee, cycleId, input: req.body || {} });
-    return sendSuccess(res, 200, "Performance review cycle updated successfully", { cycle });
-  } catch (error) {
-    if (error.statusCode) return sendError(res, error.statusCode, error.message);
-    return next(error);
-  }
-};
-
-const submitSelfAssessment = async (req, res, next) => {
-  try {
-    const reviewId = parseId(req.params.id);
-    if (!reviewId) return sendError(res, 400, "Valid review id is required");
-    const review = await performanceService.submitSelfAssessment({ actor: req.employee, reviewId, input: req.body || {} });
-    return sendSuccess(res, 200, "Self-assessment submitted successfully", { review });
   } catch (error) {
     if (error.statusCode) return sendError(res, error.statusCode, error.message);
     return next(error);
@@ -134,7 +100,6 @@ const updateParameter = async (req, res, next) => {
 };
 
 module.exports = {
-  createCycle,
   getPerformance,
   createParameter,
   listParameters,
@@ -142,7 +107,5 @@ module.exports = {
   sendReminder,
   shareReview,
   submitManagerAssessment,
-  submitSelfAssessment,
   updateParameter,
-  updateCycle,
 };

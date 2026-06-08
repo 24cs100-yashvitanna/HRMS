@@ -43,28 +43,39 @@ function useAnimatedValue(value) {
 export function StatCard({ label, value, hint, trend, icon: Icon, accent, testId }) {
   const positive = trend && trend > 0;
   const animatedValue = useAnimatedValue(value);
+  const compactValue = String(animatedValue ?? "").length > 7;
+  const iconTone =
+    accent === "accent" ? "bg-accent/10 text-accent" :
+    accent === "success" ? "bg-success/10 text-success" :
+    accent === "warning" ? "bg-warning/10 text-warning" :
+    "bg-primary/10 text-primary";
+
   return (
     <div
-      className="group min-w-0 rounded-xl surface-card p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_22px_48px_hsl(222_47%_11%/0.11)] sm:p-6 lg:p-7"
+      className="group min-w-0 rounded-xl surface-card p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_22px_48px_hsl(222_47%_11%/0.11)] sm:p-5 lg:p-6"
       data-testid={testId}
     >
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-start justify-between gap-3">
           <div className="overline">{label}</div>
-          <div className="kpi-number mt-3 break-words tabular-nums">{animatedValue}</div>
+          {Icon && (
+            <div className={cn(
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:w-10",
+              iconTone
+            )}>
+              <Icon className="h-5 w-5" />
+            </div>
+          )}
+        </div>
+        <div className="mt-3 min-w-0 pr-0 sm:pr-1">
+          <div className={cn(
+            "kpi-number whitespace-nowrap tabular-nums",
+            compactValue && "text-[1.9rem] sm:text-[2.05rem] lg:text-[2.2rem]"
+          )}>
+            {animatedValue}
+          </div>
           {hint && <div className="mt-2 text-sm font-medium leading-6 text-muted-foreground">{hint}</div>}
         </div>
-        {Icon && (
-          <div className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 sm:h-11 sm:w-11",
-            accent === "accent" ? "bg-accent/10 text-accent" :
-            accent === "success" ? "bg-success/10 text-success" :
-            accent === "warning" ? "bg-warning/10 text-warning" :
-            "bg-primary/10 text-primary"
-          )}>
-            <Icon className="h-5 w-5" />
-          </div>
-        )}
       </div>
       {trend !== undefined && trend !== null && (
         <div className={cn("mt-5 flex items-center gap-1.5 text-xs font-bold",
