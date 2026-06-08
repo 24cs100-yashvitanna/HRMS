@@ -6,8 +6,6 @@ services:
       POSTGRES_DB: hrms_db
       POSTGRES_USER: hrms_user
       POSTGRES_PASSWORD: hrms123
-    ports:
-      - "5432:5432"
     volumes:
       - hrms_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -37,7 +35,6 @@ services:
       - "5000:5000"
     volumes:
       - hrms_policy_files:/app/storage
-    command: sh -c "npx prisma migrate deploy && npm run seed && npm start"
 
   frontend:
     build:
