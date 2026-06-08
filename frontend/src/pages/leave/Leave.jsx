@@ -328,7 +328,7 @@ export default function Leave() {
                     className="group overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_hsl(222_47%_11%/0.045),0_14px_34px_hsl(222_47%_11%/0.06)] transition-all duration-200 hover:border-primary/25 hover:shadow-[0_18px_42px_hsl(222_47%_11%/0.09)]"
                     data-testid={`leave-row-${request.id}`}
                   >
-                    <div className="grid gap-4 p-4 sm:p-5 xl:grid-cols-[minmax(220px,1.1fr)_minmax(170px,0.75fr)_minmax(190px,0.82fr)_minmax(160px,0.72fr)_minmax(210px,auto)] xl:items-center">
+                    <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-[minmax(210px,1fr)_minmax(170px,0.85fr)_minmax(150px,0.65fr)_minmax(160px,0.75fr)_minmax(190px,auto)] xl:items-center">
                       {isAdminView && (
                         <div className="flex min-w-0 items-center gap-3">
                           <Avatar className="h-12 w-12 border border-border bg-muted shadow-sm">
@@ -352,23 +352,23 @@ export default function Leave() {
 
                       <div className="min-w-0">
                         <div className="overline text-[10px]">Dates</div>
-                        <div className="mt-1 truncate text-sm font-bold text-foreground">{formatLeaveRange(request)}</div>
+                        <div className="mt-1 text-sm font-bold leading-5 text-foreground">{formatLeaveRange(request)}</div>
                         <div className="mt-1 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-700">{request.days}d</div>
                       </div>
 
                       <div className="min-w-0">
                         <div className="overline text-[10px]">{getApproverLabel(request)}</div>
-                        <div className="mt-1 truncate text-sm font-bold text-foreground">
+                        <div className="mt-1 text-sm font-bold leading-5 text-foreground">
                           {getApproverName(request)}
                         </div>
                         {request.pendingLabel && request.status === "Pending" && (
-                          <div className="mt-1 truncate text-xs font-semibold text-muted-foreground">{request.pendingLabel}</div>
+                          <div className="mt-1 text-xs font-semibold leading-5 text-muted-foreground">{request.pendingLabel}</div>
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-start gap-3 xl:justify-end">
+                      <div className="flex min-w-0 flex-wrap items-center justify-start gap-2 md:col-span-2 xl:col-span-1 xl:justify-end">
                         <StatusBadge status={request.status} />
-                        <Button variant="outline" size="sm" onClick={() => setSelectedRequest(request)} data-testid={`leave-details-${request.id}`}>
+                        <Button variant="outline" size="sm" className="shrink-0" onClick={() => setSelectedRequest(request)} data-testid={`leave-details-${request.id}`}>
                           <Eye className="h-4 w-4" />
                           Details
                         </Button>

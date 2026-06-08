@@ -1,0 +1,1 @@
+import{g as s,n as e}from"./index-CMrkqzC-.js";const a={fetchSettings:async()=>{const t=await s.get("/settings");return e(t,"settings")},updateSettings:async t=>{const n=await s.put("/settings",t);return e(n,"settings")}};export{a as s};

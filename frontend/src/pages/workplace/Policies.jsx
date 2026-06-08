@@ -1,5 +1,16 @@
 ﻿import { useEffect, useMemo, useState } from "react";
-import { Upload, Download, ScrollText, Trash2, Archive, Pencil, MoreHorizontal } from "lucide-react";
+import {
+  Upload,
+  Download,
+  ScrollText,
+  Trash2,
+  Archive,
+  Pencil,
+  MoreHorizontal,
+  CheckCircle2,
+  Tags,
+  CalendarClock,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -106,11 +117,18 @@ export default function Policies() {
 
   const mandatoryCount = policies.filter((policy) => policy.mandatory).length;
   const categoryCount = new Set(policies.map((policy) => policy.category)).size;
+  const optionalCount = Math.max(0, policies.length - mandatoryCount);
+  const mandatoryRate = policies.length ? Math.round((mandatoryCount / policies.length) * 100) : 0;
+  const categoryRate = categories.length ? Math.round((categoryCount / categories.length) * 100) : 0;
   const updatedThisMonth = policies.filter((policy) => {
     const updatedAt = new Date(policy.updatedAt);
     const now = new Date();
     return updatedAt.getFullYear() === now.getFullYear() && updatedAt.getMonth() === now.getMonth();
   }).length;
+  const latestPolicyUpdate = policies
+    .map((policy) => policy.updatedAt)
+    .filter(Boolean)
+    .sort((a, b) => new Date(b) - new Date(a))[0];
 
   const resetDialog = () => {
     setOpen(false);
@@ -396,22 +414,38 @@ export default function Policies() {
       </Dialog>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-4">
-        <div className="surface-card rounded-xl p-6">
-          <div className="overline">Total policies</div>
-          <div className="kpi-number mt-2">{policies.length}</div>
-        </div>
-        <div className="surface-card rounded-xl p-6">
-          <div className="overline">Mandatory</div>
-          <div className="kpi-number mt-2">{mandatoryCount}</div>
-        </div>
-        <div className="surface-card rounded-xl p-6">
-          <div className="overline">Categories</div>
-          <div className="kpi-number mt-2">{categoryCount}</div>
-        </div>
-        <div className="surface-card rounded-xl p-6">
-          <div className="overline">Updated this month</div>
-          <div className="kpi-number mt-2">{updatedThisMonth}</div>
-        </div>
+        <PolicySummaryTile
+          label="Total policies"
+          value={policies.length}
+          detail={`${filtered.length} visible in current view`}
+          icon={ScrollText}
+          tone="primary"
+          progress={policies.length ? 100 : 0}
+        />
+        <PolicySummaryTile
+          label="Mandatory"
+          value={mandatoryCount}
+          detail={`${optionalCount} optional documents`}
+          icon={CheckCircle2}
+          tone="accent"
+          progress={mandatoryRate}
+        />
+        <PolicySummaryTile
+          label="Categories"
+          value={categoryCount}
+          detail={`${categories.length} available groups`}
+          icon={Tags}
+          tone="success"
+          progress={categoryRate}
+        />
+        <PolicySummaryTile
+          label="Updated this month"
+          value={updatedThisMonth}
+          detail={latestPolicyUpdate ? `Latest ${formatDate(latestPolicyUpdate)}` : "No recent updates"}
+          icon={CalendarClock}
+          tone="warning"
+          progress={policies.length ? Math.round((updatedThisMonth / policies.length) * 100) : 0}
+        />
       </div>
 
       <FilterBar>
@@ -480,6 +514,40 @@ export default function Policies() {
             </CardContent>
           </Card>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function PolicySummaryTile({ label, value, detail, icon: Icon, tone, progress = 0 }) {
+  const toneClasses = {
+    primary: "bg-primary/10 text-primary",
+    accent: "bg-accent/10 text-accent",
+    success: "bg-success/10 text-success",
+    warning: "bg-warning/10 text-warning",
+  };
+  const barClasses = {
+    primary: "bg-primary",
+    accent: "bg-accent",
+    success: "bg-success",
+    warning: "bg-warning",
+  };
+  const safeProgress = Math.max(0, Math.min(100, progress));
+
+  return (
+    <div className="surface-card flex min-h-[156px] flex-col justify-between rounded-xl p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="overline leading-[1.35]">{label}</div>
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${toneClasses[tone] || toneClasses.primary}`}>
+          <Icon className="h-5 w-5" />
+        </div>
+      </div>
+      <div>
+        <div className="kpi-number mt-3">{value}</div>
+        <div className="mt-2 text-sm font-medium leading-5 text-muted-foreground">{detail}</div>
+        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className={`h-full rounded-full ${barClasses[tone] || barClasses.primary}`} style={{ width: `${safeProgress}%` }} />
+        </div>
       </div>
     </div>
   );

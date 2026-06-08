@@ -1,0 +1,5 @@
+CREATE DATABASE hrms_db;
+CREATE USER hrms_user WITH PASSWORD 'hrms123';
+ALTER DATABASE hrms_db OWNER TO hrms_user;
+GRANT ALL PRIVILEGES ON DATABASE hrms_db TO hrms_user;
+ALTER USER hrms_user CREATEDB;

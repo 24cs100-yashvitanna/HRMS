@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/dist-verify
+**/dist-temp-verify
+**/.env
+**/*.log
+.git
+test-results
+frontend/test-results
