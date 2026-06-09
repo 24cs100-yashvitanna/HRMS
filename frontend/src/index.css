@@ -138,8 +138,10 @@ code, pre, .font-mono {
     @apply text-[13.5px] leading-6 text-foreground/90;
   }
   .surface-card {
-    @apply border border-border/80 bg-card shadow-[0_1px_2px_hsl(224_40%_14%/0.04),0_14px_34px_hsl(224_40%_14%/0.07),0_0_0_1px_hsl(var(--primary)/0.015)];
-    background-image: linear-gradient(180deg, hsl(var(--card)) 0%, hsl(224 48% 98.4%) 100%);
+    @apply border border-border/80 bg-card shadow-[0_1px_2px_hsl(224_40%_14%/0.045),0_16px_38px_hsl(224_40%_14%/0.075),0_0_0_1px_hsl(var(--primary)/0.02)];
+    background-image:
+      linear-gradient(145deg, hsl(var(--primary) / 0.018) 0%, transparent 36%),
+      linear-gradient(180deg, hsl(var(--card)) 0%, hsl(224 48% 98.2%) 100%);
   }
   .soft-panel {
     @apply border border-border/75 bg-secondary/35 shadow-[0_1px_2px_hsl(224_40%_14%/0.035),inset_0_1px_0_hsl(0_0%_100%/0.8)];
@@ -147,14 +149,14 @@ code, pre, .font-mono {
   }
   .app-shell {
     background:
-      linear-gradient(125deg, hsl(var(--primary) / 0.055) 0%, transparent 30%),
-      linear-gradient(235deg, hsl(var(--accent) / 0.045) 0%, transparent 32%),
-      linear-gradient(180deg, hsl(218 58% 97.5%) 0%, hsl(224 42% 96.8%) 100%);
+      linear-gradient(125deg, hsl(var(--primary) / 0.085) 0%, transparent 38%),
+      linear-gradient(235deg, hsl(var(--accent) / 0.065) 0%, transparent 40%),
+      linear-gradient(180deg, hsl(218 62% 97.4%) 0%, hsl(224 44% 96.4%) 58%, hsl(231 40% 97%) 100%);
   }
   .app-content {
     background:
-      linear-gradient(180deg, hsl(var(--primary) / 0.018) 0%, transparent 220px),
-      linear-gradient(110deg, transparent 0%, hsl(var(--accent) / 0.014) 52%, transparent 100%);
+      linear-gradient(180deg, hsl(var(--primary) / 0.035) 0%, transparent 260px),
+      linear-gradient(112deg, transparent 0%, hsl(var(--accent) / 0.026) 48%, transparent 88%);
   }
   .auth-shell {
     background:
@@ -165,8 +167,9 @@ code, pre, .font-mono {
   .module-shell {
     @apply space-y-5 sm:space-y-6 lg:space-y-7;
     background:
-      linear-gradient(135deg, hsl(var(--primary) / 0.018) 0%, transparent 24%),
-      linear-gradient(315deg, hsl(var(--accent) / 0.014) 0%, transparent 22%);
+      linear-gradient(135deg, hsl(var(--primary) / 0.035) 0%, transparent 30%),
+      linear-gradient(315deg, hsl(var(--accent) / 0.03) 0%, transparent 28%),
+      linear-gradient(180deg, hsl(220 70% 99% / 0.32) 0%, transparent 36%);
   }
   .performance-evaluation-dialog {
     width: min(1120px, calc(100vw - 2rem)) !important;

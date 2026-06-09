@@ -6,19 +6,14 @@ This is the simplest setup for another Windows PC.
 
 1. Install Node.js 18 or newer.
 2. Install PostgreSQL and make sure the service is running.
-3. Copy this full project folder to the PC.
+3. Clone or copy this full project folder to the PC.
 4. Double-click:
-
-```text
-setup-database.sql
-```
-
-5. Double-click:
 
 ```text
 setup-windows.bat
 ```
 
+5. Enter the PostgreSQL administrator password when setup asks for it.
 6. After setup finishes, double-click:
 
 ```text
@@ -30,6 +25,11 @@ Open:
 ```text
 http://localhost:5173
 ```
+
+`setup-windows.bat` automatically validates PostgreSQL, creates the database
+and application user when missing, installs dependencies, generates Prisma
+Client, applies migrations, and seeds the demo accounts. It is safe to run
+the setup again.
 
 ## Login
 

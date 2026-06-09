@@ -150,7 +150,7 @@ export default function EmployeeDashboard() {
         <CardContent className="space-y-3">
           {myLeaveRequests.length === 0 && <EmptyState title="No data available" description="No leave requests submitted yet." />}
           {myLeaveRequests.map((request) => (
-            <div key={request.id} className="border border-border/80 rounded-lg p-3">
+            <div key={request.id} className="soft-panel rounded-lg p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-sm font-medium">{request.type} / {formatDate(request.startDate)} to {formatDate(request.endDate)}</div>
                 <StatusBadge status={request.status} />
@@ -204,7 +204,7 @@ export default function EmployeeDashboard() {
           <CardContent className="space-y-4">
             {myPay ? (
               <>
-                <div className="bg-muted/40 rounded-xl border border-border p-5 flex items-center justify-between">
+                <div className="soft-panel rounded-xl p-5 flex items-center justify-between">
                   <div>
                     <div className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Net pay</div>
                     <div className="font-display text-3xl font-semibold mt-1">{formatCurrency(myPay.net || 0)}</div>
