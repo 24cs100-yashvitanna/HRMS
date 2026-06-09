@@ -78,7 +78,7 @@ export default function Topbar() {
   }, [user]);
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-xl" data-testid="app-topbar">
+    <header className="sticky top-0 z-20 border-b border-primary/10 bg-[hsl(220_45%_97.5%)] shadow-[0_1px_0_hsl(0_0%_100%/0.8),0_8px_24px_hsl(224_40%_14%/0.035)]" data-testid="app-topbar">
       <div className="mx-auto flex min-h-[64px] w-full max-w-[1600px] items-center gap-2 px-4 py-2 sm:min-h-[68px] sm:gap-3 sm:px-6 lg:px-8 xl:px-9">
         <Button variant="ghost" size="icon" className="lg:hidden" onClick={toggleMobileSidebar} data-testid="topbar-menu-btn">
           <Menu className="h-5 w-5" />

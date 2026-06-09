@@ -130,14 +130,14 @@ export default function Sidebar() {
     <aside
       data-testid="app-sidebar"
       className={cn(
-        "fixed inset-y-0 left-0 z-30 flex flex-col border-r border-border/70 bg-sidebar/95 text-sidebar-foreground shadow-[8px_0_34px_hsl(222_47%_11%/0.055)] backdrop-blur-xl transition-[width,transform] duration-300",
+        "fixed inset-y-0 left-0 z-30 flex flex-col border-r border-primary/10 bg-gradient-to-b from-sidebar via-sidebar to-secondary/45 text-sidebar-foreground shadow-[8px_0_34px_hsl(224_40%_14%/0.06)] transition-[width,transform] duration-300",
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         collapsed ? "w-[260px] lg:w-[76px]" : "w-[260px]"
       )}
     >
       {/* brand */}
       <div className={cn("flex h-[68px] items-center border-b border-border/70", collapsed ? "justify-center" : "px-5 gap-3")}>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary font-display font-extrabold text-primary-foreground shadow-[0_10px_24px_hsl(var(--primary)/0.24)]">F</div>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent font-display font-extrabold text-primary-foreground shadow-[0_10px_24px_hsl(var(--primary)/0.24)]">F</div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
             <div className="font-display text-base font-extrabold leading-tight text-foreground">Futurrizon HR</div>
@@ -168,8 +168,8 @@ export default function Sidebar() {
                         "group relative flex items-center rounded-xl text-sm font-bold transition-all duration-200",
                         collapsed ? "mx-auto h-11 w-11 justify-center" : "h-11 gap-3 px-3",
                         isActive
-                          ? "bg-primary text-primary-foreground shadow-[0_10px_24px_hsl(var(--primary)/0.26)]"
-                          : "text-sidebar-foreground/72 hover:bg-primary/10 hover:text-primary"
+                          ? "bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-[0_10px_24px_hsl(var(--primary)/0.24)]"
+                          : "text-sidebar-foreground/72 hover:bg-primary/[0.075] hover:text-primary"
                       )}
                     >
                       {({ isActive }) => (

@@ -71,7 +71,7 @@ export default function Login() {
   const Icon = ROLE_META[role].icon;
 
   return (
-    <div className="rounded-[24px] border border-[#E2E8F0] bg-white px-6 py-7 shadow-[0_24px_70px_rgba(15,23,42,0.10),0_2px_8px_rgba(15,23,42,0.04)] sm:px-8 sm:py-8">
+    <div className="rounded-[24px] border border-primary/10 bg-[hsl(224_55%_99%)] px-6 py-7 shadow-[0_24px_70px_rgba(15,23,42,0.10),0_2px_8px_rgba(15,23,42,0.04)] sm:px-8 sm:py-8">
       <div className="lg:hidden mb-7 flex items-center gap-3">
         <div className="h-11 w-11 rounded-2xl bg-[#2563EB] flex items-center justify-center font-bold text-white shadow-[0_14px_32px_rgba(37,99,235,0.24)]">F</div>
         <div>
@@ -89,21 +89,21 @@ export default function Login() {
           <TabsTrigger
             value="admin"
             data-testid="role-tab-admin"
-            className="rounded-xl text-slate-600 transition-all data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:shadow-[0_8px_20px_rgba(15,23,42,0.08)]"
+            className="rounded-xl text-slate-600 transition-all data-[state=active]:bg-[hsl(224_55%_99%)] data-[state=active]:text-[#2563EB] data-[state=active]:shadow-[0_8px_20px_rgba(15,23,42,0.08)]"
           >
             <Shield className="h-3.5 w-3.5 mr-1.5" /> Admin
           </TabsTrigger>
           <TabsTrigger
             value="hr"
             data-testid="role-tab-hr"
-            className="rounded-xl text-slate-600 transition-all data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:shadow-[0_8px_20px_rgba(15,23,42,0.08)]"
+            className="rounded-xl text-slate-600 transition-all data-[state=active]:bg-[hsl(224_55%_99%)] data-[state=active]:text-[#2563EB] data-[state=active]:shadow-[0_8px_20px_rgba(15,23,42,0.08)]"
           >
             <UserCog className="h-3.5 w-3.5 mr-1.5" /> HR
           </TabsTrigger>
           <TabsTrigger
             value="employee"
             data-testid="role-tab-employee"
-            className="rounded-xl text-slate-600 transition-all data-[state=active]:bg-white data-[state=active]:text-[#2563EB] data-[state=active]:shadow-[0_8px_20px_rgba(15,23,42,0.08)]"
+            className="rounded-xl text-slate-600 transition-all data-[state=active]:bg-[hsl(224_55%_99%)] data-[state=active]:text-[#2563EB] data-[state=active]:shadow-[0_8px_20px_rgba(15,23,42,0.08)]"
           >
             <User className="h-3.5 w-3.5 mr-1.5" /> Employee
           </TabsTrigger>
@@ -122,7 +122,7 @@ export default function Login() {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-[#0F172A]">{ROLE_META[role].title}</span>
-            <span className="rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{ROLE_META[role].pill}</span>
+            <span className="rounded-full border border-[#E2E8F0] bg-[hsl(224_55%_99%)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{ROLE_META[role].pill}</span>
           </div>
           <p className="mt-1 text-xs leading-5 text-slate-500">{ROLE_META[role].blurb}</p>
         </div>
@@ -136,7 +136,7 @@ export default function Login() {
             <Input
               type="email"
               placeholder="you@company.com"
-              className="h-12 rounded-2xl border-[#E2E8F0] bg-white pl-11 text-[#0F172A] shadow-sm placeholder:text-slate-400 focus-visible:ring-[#2563EB]"
+              className="h-12 rounded-2xl border-[#E2E8F0] bg-[hsl(224_55%_99%)] pl-11 text-[#0F172A] shadow-sm placeholder:text-slate-400 focus-visible:ring-[#2563EB]"
               data-testid="login-email-input"
               {...register("email")}
             />
@@ -154,7 +154,7 @@ export default function Login() {
             <Input
               type={showPass ? "text" : "password"}
               placeholder="Password"
-              className="h-12 rounded-2xl border-[#E2E8F0] bg-white pl-11 pr-11 text-[#0F172A] shadow-sm placeholder:text-slate-400 focus-visible:ring-[#2563EB]"
+              className="h-12 rounded-2xl border-[#E2E8F0] bg-[hsl(224_55%_99%)] pl-11 pr-11 text-[#0F172A] shadow-sm placeholder:text-slate-400 focus-visible:ring-[#2563EB]"
               data-testid="login-password-input"
               {...register("password")}
             />

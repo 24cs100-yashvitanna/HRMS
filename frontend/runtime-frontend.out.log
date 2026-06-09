@@ -9,3 +9,35 @@
   [32m➜[39m  [1mNetwork[22m: [36mhttp://172.17.240.1:[1m5173[22m/[39m
   [32m➜[39m  [1mNetwork[22m: [36mhttp://169.254.51.236:[1m5173[22m/[39m
   [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.9.99:[1m5173[22m/[39m
+[2m12:58:17 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m12:58:17 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/card.jsx, /src/index.css[22m
+[2m12:58:17 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/button.jsx, /src/index.css[22m
+[2m12:58:17 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/tabs.jsx, /src/index.css[22m
+[2m12:58:17 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/badge.jsx, /src/index.css[22m
+[2m12:58:17 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Sidebar.jsx, /src/index.css[22m
+[2m12:58:17 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Topbar.jsx, /src/index.css[22m
+[2m12:58:17 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/StatCard.jsx, /src/index.css[22m
+[2m12:58:18 pm[22m [36m[1m[vite][22m[39m [33mhmr invalidate [39m[2m/src/components/ui/button.jsx[22m Could not Fast Refresh ("buttonVariants" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m12:58:18 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/Topbar.jsx, /src/pages/auth/Login.jsx, /src/pages/Dashboard.jsx, /src/pages/employee/EmployeeDashboard.jsx, /src/components/ActivityTimeline.jsx, /src/pages/employee/MyProfile.jsx, /src/pages/attendance/Attendance.jsx[22m
+[2m12:58:18 pm[22m [36m[1m[vite][22m[39m [33mhmr invalidate [39m[2m/src/components/ui/badge.jsx[22m Could not Fast Refresh ("badgeVariants" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m12:58:18 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/Topbar.jsx, /src/pages/employee/EmployeeDashboard.jsx, /src/pages/employee/MyProfile.jsx[22m
+[2m12:58:57 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/input.jsx, /src/index.css[22m
+[2m12:58:57 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/select.jsx, /src/index.css[22m
+[2m12:58:57 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/StatusBadge.jsx, /src/index.css[22m
+[2m12:59:28 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-temp-verify/index.html[22m
+[2m12:59:29 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-temp-verify/index.html[22m
+[2m12:59:47 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-temp-verify/index.html[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/layouts/AppLayout.jsx, /src/index.css[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/layouts/AuthLayout.jsx, /src/index.css[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/card.jsx, /src/index.css[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Sidebar.jsx, /src/index.css[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Topbar.jsx, /src/index.css[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ui/select.jsx, /src/index.css[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/dialog.jsx[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/sheet.jsx[22m
+[2m1:03:46 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ui/textarea.jsx[22m
+[2m1:04:21 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/auth/Login.jsx, /src/index.css[22m
+[2m1:04:46 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-temp-verify/index.html[22m
+[2m1:04:47 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-temp-verify/index.html[22m
+[2m1:05:30 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mdist-temp-verify/index.html[22m

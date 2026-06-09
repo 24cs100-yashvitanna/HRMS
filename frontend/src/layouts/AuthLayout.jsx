@@ -8,7 +8,7 @@ export default function AuthLayout() {
 
   if (isAuthLoading || !hasRestoredSession) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-sm text-slate-500">
+      <div className="auth-shell min-h-screen flex items-center justify-center text-sm text-slate-500">
         <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-200">
           <div className="h-full w-1/2 animate-pulse rounded-full bg-[#2563EB]" />
         </div>
@@ -20,13 +20,13 @@ export default function AuthLayout() {
 
   return (
     <div
-      className="min-h-screen bg-[#F8FAFC] text-[#0F172A]"
+      className="auth-shell min-h-screen text-[#0F172A]"
       style={{ fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif' }}
     >
       <div className="mx-auto grid min-h-screen w-full max-w-7xl lg:grid-cols-[0.92fr_1fr]">
         <div className="relative hidden lg:flex flex-col justify-between px-10 py-10">
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-[#2563EB] flex items-center justify-center font-bold text-white text-lg shadow-[0_14px_32px_rgba(37,99,235,0.24)]">
+            <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center font-bold text-white text-lg shadow-[0_14px_32px_rgba(37,99,235,0.24)]">
               F
             </div>
             <div>

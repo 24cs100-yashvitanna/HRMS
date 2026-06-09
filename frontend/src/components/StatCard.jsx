@@ -47,10 +47,10 @@ export function StatCard({ label, value, hint, trend, icon: Icon, accent, testId
   const textValue = valueText.length > 0 && !/\d/.test(valueText);
   const compactValue = valueText.length > 7;
   const iconTone =
-    accent === "accent" ? "bg-accent/10 text-accent" :
-    accent === "success" ? "bg-success/10 text-success" :
-    accent === "warning" ? "bg-warning/10 text-warning" :
-    "bg-primary/10 text-primary";
+    accent === "accent" ? "bg-gradient-to-br from-accent/16 to-accent/7 text-accent ring-1 ring-accent/10" :
+    accent === "success" ? "bg-gradient-to-br from-success/16 to-success/7 text-success ring-1 ring-success/10" :
+    accent === "warning" ? "bg-gradient-to-br from-warning/18 to-warning/7 text-warning ring-1 ring-warning/10" :
+    "bg-gradient-to-br from-primary/16 to-primary/7 text-primary ring-1 ring-primary/10";
 
   return (
     <div

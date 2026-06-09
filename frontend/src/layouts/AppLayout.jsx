@@ -24,13 +24,13 @@ export default function AppLayout() {
   }, [fetchEmployees, fetchOrganizationStructure, user]);
 
   return (
-    <div className="min-h-screen flex bg-background text-foreground">
+    <div className="app-shell min-h-screen flex text-foreground">
       <Sidebar />
       <div className={cn("flex-1 flex flex-col min-w-0 transition-[margin] duration-200",
         collapsed ? "lg:ml-[76px]" : "lg:ml-[260px]"
       )}>
         <Topbar />
-        <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8 xl:px-9 page-enter" data-testid="page-main">
+        <main className="app-content flex-1 w-full max-w-[1600px] mx-auto px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8 xl:px-9 page-enter" data-testid="page-main">
           <Outlet />
         </main>
       </div>
