@@ -1,7 +1,0 @@
-node_modules
-dist
-dist-verify
-dist-temp-verify
-.env
-*.log
-test-results

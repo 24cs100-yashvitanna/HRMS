@@ -4,20 +4,26 @@ This is the simplest setup for another Windows PC.
 
 ## First Time
 
-1. Install Docker Desktop.
-2. Start Docker Desktop and wait until it says Docker is running.
+1. Install Node.js 18 or newer.
+2. Install PostgreSQL and make sure the service is running.
 3. Copy this full project folder to the PC.
 4. Double-click:
 
 ```text
-docker-start.bat
+setup-database.sql
 ```
 
-Docker will automatically start:
+5. Double-click:
 
-- PostgreSQL database
-- Backend API
-- Frontend website
+```text
+setup-windows.bat
+```
+
+6. After setup finishes, double-click:
+
+```text
+start-website.bat
+```
 
 Open:
 
@@ -44,26 +50,4 @@ All use:
 
 ```text
 demo1234
-```
-
-## Stop The Website
-
-Press `Ctrl + C` in the Docker terminal, or double-click:
-
-```text
-docker-stop.bat
-```
-
-## Reset All Database Data
-
-Only do this if you want to delete local Docker database data:
-
-```powershell
-docker compose down -v
-```
-
-Then start again:
-
-```powershell
-docker compose up --build
 ```
