@@ -4,8 +4,7 @@ const { sendError, sendSuccess } = require("../utils/apiResponse");
 const getAttendanceHistory = async (req, res, next) => {
   try {
     const attendance = await attendanceService.getHistory({
-      role: req.employee.role,
-      employeeId: req.employee.id,
+      actor: req.employee,
     });
 
     return sendSuccess(res, 200, "Attendance history fetched successfully", { attendance });

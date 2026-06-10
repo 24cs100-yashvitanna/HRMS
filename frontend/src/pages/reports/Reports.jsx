@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { reportService, REPORT_TYPES } from "@/services/reportService";
+import { useAuthStore } from "@/store/authStore";
 import { formatCurrency } from "@/utils/format";
 
 const CHART_COLORS = [
@@ -44,8 +45,14 @@ const firstChart = (charts = {}) => {
 };
 
 export default function Reports() {
+  const user = useAuthStore((state) => state.user);
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialType = searchParams.get("type") || "employees";
+  const reportTypes = useMemo(
+    () => user?.role === "admin" ? REPORT_TYPES.filter((type) => type.id !== "payroll") : REPORT_TYPES,
+    [user?.role],
+  );
+  const requestedType = searchParams.get("type") || "employees";
+  const initialType = reportTypes.some((type) => type.id === requestedType) ? requestedType : "employees";
   const [selectedType, setSelectedType] = useState(initialType);
   const [dashboard, setDashboard] = useState(null);
   const [report, setReport] = useState(null);
@@ -56,7 +63,7 @@ export default function Reports() {
   const summaryEntries = Object.entries(report?.summary || {});
   const rows = report?.rows || [];
   const columns = useMemo(() => Object.keys(rows[0] || {}).slice(0, 8), [rows]);
-  const selectedReportType = REPORT_TYPES.find((type) => type.id === selectedType);
+  const selectedReportType = reportTypes.find((type) => type.id === selectedType);
 
   const loadReports = async (type = selectedType) => {
     setLoading(true);
@@ -106,7 +113,9 @@ export default function Reports() {
       <PageHeader
         overline={`Insights - ${dashboard?.scope || "company"} scope`}
         title="Reports & exports"
-        description="Operational reports built from employee, attendance, leave, payroll, lifecycle, performance, and department data."
+        description={user?.role === "admin"
+          ? "Operational reports built from employee, attendance, leave, lifecycle, performance, and department data."
+          : "Operational reports built from employee, attendance, leave, payroll, lifecycle, performance, and department data."}
         actions={
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
             <Button className="w-full sm:w-auto" variant="outline" onClick={() => loadReports()} disabled={loading} data-testid="reports-refresh">
@@ -184,7 +193,7 @@ export default function Reports() {
             <div className="min-w-0">
               <Tabs value={selectedType} onValueChange={selectType} className="hidden w-full lg:block">
                 <TabsList className="w-full justify-start bg-muted/70 p-1">
-                  {REPORT_TYPES.map((type) => (
+                  {reportTypes.map((type) => (
                     <TabsTrigger key={type.id} value={type.id} data-testid={`report-tab-${type.id}`}>
                       {type.label}
                     </TabsTrigger>
@@ -196,7 +205,7 @@ export default function Reports() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {REPORT_TYPES.map((type) => <SelectItem key={type.id} value={type.id}>{type.label}</SelectItem>)}
+                  {reportTypes.map((type) => <SelectItem key={type.id} value={type.id}>{type.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

@@ -130,9 +130,11 @@ export default function Dashboard() {
           <Button variant="outline" onClick={() => navigate("/employees/new")} data-testid="qa-add-employee">
             <UserPlus className="h-4 w-4 mr-1.5" /> Add Employee
           </Button>
-          <Button variant="outline" onClick={() => navigate("/payroll")} data-testid="qa-run-payroll">
-            <Wallet className="h-4 w-4 mr-1.5" /> Run Payroll
-          </Button>
+          {user?.role === "hr" && (
+            <Button variant="outline" onClick={() => navigate("/payroll")} data-testid="qa-run-payroll">
+              <Wallet className="h-4 w-4 mr-1.5" /> Run Payroll
+            </Button>
+          )}
           <Button onClick={() => navigate("/leave")} data-testid="qa-approve-leave">
             <CalendarCheck className="h-4 w-4 mr-1.5" /> Approve Leave
           </Button>
@@ -219,27 +221,29 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card className="border-border rounded-xl">
-          <CardHeader>
-            <CardTitle className="font-display text-base">Payroll trend</CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">Net payout, last 6 months</p>
-          </CardHeader>
-          <CardContent>
-            {payrollTrend.length ? (
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={payrollTrend}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `INR ${(v / 1000).toFixed(0)}k`} />
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} formatter={(v) => formatCurrency(v)} />
-                  <Bar dataKey="net" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} barSize={22} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptyState title="No data available" description="Payroll trend will appear after payroll runs are generated." />
-            )}
-          </CardContent>
-        </Card>
+        {user?.role === "hr" && (
+          <Card className="border-border rounded-xl">
+            <CardHeader>
+              <CardTitle className="font-display text-base">Payroll trend</CardTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">Net payout, last 6 months</p>
+            </CardHeader>
+            <CardContent>
+              {payrollTrend.length ? (
+                <ResponsiveContainer width="100%" height={200}>
+                  <BarChart data={payrollTrend}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `INR ${(v / 1000).toFixed(0)}k`} />
+                    <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} formatter={(v) => formatCurrency(v)} />
+                    <Bar dataKey="net" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} barSize={22} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <EmptyState title="No data available" description="Payroll trend will appear after payroll runs are generated." />
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <Card className="border-border rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">

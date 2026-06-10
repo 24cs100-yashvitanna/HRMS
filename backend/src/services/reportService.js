@@ -384,6 +384,11 @@ const getDepartmentReport = async (scope) => {
 
 const getReport = async ({ actor, type }) => {
   const normalizedType = String(type || "employees").toLowerCase();
+  if (normalizedType === "payroll" && String(actor.role || "").toLowerCase() === "admin") {
+    const error = new Error("Administrators cannot access payroll reports");
+    error.statusCode = 403;
+    throw error;
+  }
   if (!REPORT_TYPES.has(normalizedType)) {
     const error = new Error("Report type is not supported");
     error.statusCode = 400;
@@ -411,6 +416,7 @@ const getReport = async ({ actor, type }) => {
 
 const getReportDashboard = async ({ actor }) => {
   const scope = await getScope(actor);
+  const payrollAllowed = String(actor.role || "").toLowerCase() !== "admin";
   const [
     attendanceCount,
     pendingLeaves,
@@ -420,7 +426,9 @@ const getReportDashboard = async ({ actor }) => {
   ] = await Promise.all([
     prisma.attendance.count({ where: { employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] } } }),
     prisma.leaveRequest.count({ where: { employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] }, status: "Pending" } }),
-    prisma.payrollRun.findFirst({ orderBy: [{ period: "desc" }, { id: "desc" }] }),
+    payrollAllowed
+      ? prisma.payrollRun.findFirst({ orderBy: [{ period: "desc" }, { id: "desc" }] })
+      : Promise.resolve(null),
     prisma.lifecycleProcess.count({ where: { employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] }, status: { not: "Cancelled" } } }),
     prisma.performanceReview.count({
       where: {
@@ -436,11 +444,15 @@ const getReportDashboard = async ({ actor }) => {
       { id: "employees", label: "Employee reports", value: scope.visibleEmployees.length, href: "/reports?type=employees" },
       { id: "attendance", label: "Attendance records", value: attendanceCount, href: "/reports?type=attendance" },
       { id: "leave", label: "Pending leave", value: pendingLeaves, href: "/reports?type=leave" },
-      { id: "payroll", label: "Latest payroll", value: payrollRun?.period || "None", href: "/reports?type=payroll" },
+      payrollAllowed
+        ? { id: "payroll", label: "Latest payroll", value: payrollRun?.period || "None", href: "/reports?type=payroll" }
+        : null,
       { id: "lifecycle", label: "Lifecycle checklists", value: lifecycleCount, href: "/reports?type=lifecycle" },
       { id: "performance", label: "Performance evaluations", value: performanceCount, href: "/reports?type=performance" },
-    ],
-    shortcuts: Array.from(REPORT_TYPES).map((type) => ({ type, label: `${type[0].toUpperCase()}${type.slice(1)} report` })),
+    ].filter(Boolean),
+    shortcuts: Array.from(REPORT_TYPES)
+      .filter((type) => payrollAllowed || type !== "payroll")
+      .map((type) => ({ type, label: `${type[0].toUpperCase()}${type.slice(1)} report` })),
   };
 };
 

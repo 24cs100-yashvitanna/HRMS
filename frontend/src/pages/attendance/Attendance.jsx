@@ -36,6 +36,8 @@ const normalizeText = (value) => String(value || "").trim().toLowerCase();
 export default function Attendance() {
   const user = useAuthStore((state) => state.user);
   const isAdminView = user?.role === "admin" || user?.role === "hr";
+  const isTeamView = !isAdminView && Number(user?.directReportsCount || 0) > 0;
+  const showEmployeeColumns = isAdminView || isTeamView;
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
@@ -69,7 +71,9 @@ export default function Attendance() {
   const todayKey = new Date().toISOString().slice(0, 10);
   const normalizedSearch = normalizeText(search);
   const visibleRecords = useMemo(() => {
-    const base = isAdminView ? records : records.filter((record) => String(record.employeeId) === String(user?.employeeId));
+    const base = showEmployeeColumns
+      ? records
+      : records.filter((record) => String(record.employeeId) === String(user?.employeeId));
     return base.filter((record) => {
       if (status !== "all" && record.status !== status) return false;
       if (!normalizedSearch) return true;
@@ -77,7 +81,7 @@ export default function Attendance() {
         .filter(Boolean)
         .some((value) => normalizeText(value).includes(normalizedSearch));
     });
-  }, [records, isAdminView, user?.employeeId, status, normalizedSearch]);
+  }, [records, showEmployeeColumns, user?.employeeId, status, normalizedSearch]);
 
   const todayRecord = records.find((record) => String(record.employeeId) === String(user?.employeeId) && record.date === todayKey);
   const checkedInToday = !!todayRecord?.checkIn;
@@ -128,10 +132,14 @@ export default function Attendance() {
         <div>
           <p className="overline">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">
-            {isAdminView ? "Attendance list" : "My attendance"}
+            {isAdminView ? "Attendance list" : isTeamView ? "Team attendance" : "My attendance"}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            {isAdminView ? "View attendance history for the organization." : "Check in, check out, and review your history."}
+            {isAdminView
+              ? "View attendance history for the organization."
+              : isTeamView
+                ? "Review your attendance and the reporting team's attendance history."
+                : "Check in, check out, and review your history."}
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
@@ -168,7 +176,9 @@ export default function Attendance() {
         <CardHeader className="space-y-3 sm:space-y-0 sm:flex sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <CardTitle className="font-display text-base">Attendance history</CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">{isAdminView ? "All employees" : "Your records"}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {isAdminView ? "All employees" : isTeamView ? "You and your reporting team" : "Your records"}
+            </p>
           </div>
           <div className="text-xs text-muted-foreground">
             {lastRecordUpdatedAt ? `Last updated ${toTimeOnly(lastRecordUpdatedAt)}` : "No records loaded yet"}
@@ -181,7 +191,7 @@ export default function Attendance() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={isAdminView ? "Search employee, department, date…" : "Search history…"}
+                placeholder={showEmployeeColumns ? "Search employee, department, date..." : "Search history..."}
                 className="pl-9"
                 data-testid="att-search"
               />
@@ -213,8 +223,8 @@ export default function Attendance() {
             <Table className="data-table">
               <TableHeader>
                 <TableRow>
-                  {isAdminView && <TableHead>Employee</TableHead>}
-                  {isAdminView && <TableHead>Department</TableHead>}
+                  {showEmployeeColumns && <TableHead>Employee</TableHead>}
+                  {showEmployeeColumns && <TableHead>Department</TableHead>}
                   <TableHead>Date</TableHead>
                   <TableHead>Check-in</TableHead>
                   <TableHead>Check-out</TableHead>
@@ -226,12 +236,12 @@ export default function Attendance() {
                 {loading && (
                   Array.from({ length: 4 }).map((_, index) => (
                     <TableRow key={`attendance-skeleton-${index}`}>
-                      {isAdminView && (
+                      {showEmployeeColumns && (
                         <TableCell>
                           <div className="h-10 w-40 rounded-md skeleton-shimmer" />
                         </TableCell>
                       )}
-                      {isAdminView && <TableCell><div className="h-4 w-24 rounded skeleton-shimmer" /></TableCell>}
+                      {showEmployeeColumns && <TableCell><div className="h-4 w-24 rounded skeleton-shimmer" /></TableCell>}
                       <TableCell><div className="h-4 w-24 rounded skeleton-shimmer" /></TableCell>
                       <TableCell><div className="h-4 w-20 rounded skeleton-shimmer" /></TableCell>
                       <TableCell><div className="h-4 w-20 rounded skeleton-shimmer" /></TableCell>
@@ -242,7 +252,7 @@ export default function Attendance() {
                 )}
                 {!loading && visibleRecords.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={isAdminView ? 7 : 5}>
+                    <TableCell colSpan={showEmployeeColumns ? 7 : 5}>
                       <div className="py-8">
                         <EmptyState
                           icon={CalendarIcon}
@@ -269,7 +279,7 @@ export default function Attendance() {
                 )}
                 {!loading && visibleRecords.map((record) => (
                   <TableRow key={record.id} data-testid={`att-row-${record.id}`}>
-                    {isAdminView && (
+                    {showEmployeeColumns && (
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-8 w-8">
@@ -280,7 +290,7 @@ export default function Attendance() {
                         </div>
                       </TableCell>
                     )}
-                    {isAdminView && <TableCell className="text-sm">{record.department || "—"}</TableCell>}
+                    {showEmployeeColumns && <TableCell className="text-sm">{record.department || "-"}</TableCell>}
                     <TableCell className="text-sm">{toDateOnly(record.date)}</TableCell>
                     <TableCell className="font-mono text-sm">{toTimeOnly(record.checkIn)}</TableCell>
                     <TableCell className="font-mono text-sm">{toTimeOnly(record.checkOut)}</TableCell>

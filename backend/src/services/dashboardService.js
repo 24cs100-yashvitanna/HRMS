@@ -366,7 +366,9 @@ const getDashboard = async (employee) => {
       },
     }),
     leaveService.getLeaveRequests({ role: employee.role, employeeId: employee.id }),
-    buildPayrollSummary({ role: employee.role, employeeId: employee.id }),
+    employee.role === "admin"
+      ? Promise.resolve(null)
+      : buildPayrollSummary({ role: employee.role, employeeId: employee.id }),
     announcementService.getRecentAnnouncements({ employee, take: 4 }),
     policyDocumentService.getPolicies(),
     onboardingService.getOnboarding({ actor: employee }),
@@ -432,7 +434,7 @@ const getDashboard = async (employee) => {
         rejected: employeeLeaves.filter((request) => request.status === "Rejected").length,
         recent: employeeLeaves,
       },
-      payroll: payroll.latestPayslip,
+      payroll: payroll?.latestPayslip || null,
     },
     payroll,
     announcements,

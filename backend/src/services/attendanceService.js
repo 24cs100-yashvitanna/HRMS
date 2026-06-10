@@ -28,8 +28,32 @@ const toAttendanceDto = (record) => ({
   updatedAt: record.updatedAt,
 });
 
-const getHistory = async ({ role, employeeId }) => {
-  const where = role === "admin" || role === "hr" ? {} : { employeeId };
+const getTeamIds = (employees, managerId, visited = new Set()) => {
+  if (visited.has(managerId)) return [];
+  visited.add(managerId);
+
+  const directReports = employees.filter((employee) => employee.reportingManagerId === managerId);
+  return [
+    ...directReports.map((employee) => employee.id),
+    ...directReports.flatMap((employee) => getTeamIds(employees, employee.id, visited)),
+  ];
+};
+
+const getHistory = async ({ actor }) => {
+  const peopleRole = actor.role === "admin" || actor.role === "hr";
+  let employeeIds = [];
+
+  if (!peopleRole) {
+    const employees = await prisma.employee.findMany({
+      select: {
+        id: true,
+        reportingManagerId: true,
+      },
+    });
+    employeeIds = [actor.id, ...getTeamIds(employees, actor.id)];
+  }
+
+  const where = peopleRole ? {} : { employeeId: { in: employeeIds } };
 
   const records = await prisma.attendance.findMany({
     where,

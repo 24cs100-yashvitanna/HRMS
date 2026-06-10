@@ -28,7 +28,7 @@ function buildNav(user, employees) {
         { to: "/attendance", label: "Attendance", icon: CalendarCheck },
         { to: "/meetings", label: "Meetings", icon: CalendarDays },
         { to: "/leave", label: "Leave", icon: FileText },
-        { to: "/payroll", label: "Payroll", icon: Wallet },
+        role === "hr" ? { to: "/payroll", label: "Payroll", icon: Wallet } : null,
       ].filter(Boolean),
     });
     sections.push({
