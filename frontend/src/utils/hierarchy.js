@@ -74,7 +74,8 @@ export function canAccessTeamTools(user, employees) {
 
 export function scopeEmployeesToHierarchy(employees, user) {
   if (!user) return [];
-  if (user.role === "admin" || user.role === "hr") return employees;
+  if (user.role === "admin") return employees;
+  if (user.role === "hr") return getTeamTree(employees, user);
 
   const directReports = getDirectReports(employees, user);
   return directReports.length > 0 ? getTeamTree(employees, user) : employees.filter((employee) => employee.id === user.employeeId);

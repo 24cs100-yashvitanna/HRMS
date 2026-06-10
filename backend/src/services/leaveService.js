@@ -17,6 +17,7 @@ const calculateLeaveDays = (startDate, endDate) => {
 
 const normalizeRole = (role) => String(role || "employee").trim().toLowerCase();
 const isPeopleRole = (role) => ["admin", "hr"].includes(normalizeRole(role));
+const isHrBoundary = (employee) => normalizeRole(employee?.role) === "hr";
 
 const employeeSelect = {
   id: true,
@@ -27,14 +28,6 @@ const employeeSelect = {
   department: true,
   designation: true,
   reportingManagerId: true,
-  reportingManager: {
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-    },
-  },
 };
 
 const approverSelect = {
@@ -42,6 +35,7 @@ const approverSelect = {
   name: true,
   email: true,
   role: true,
+  reportingManagerId: true,
 };
 
 const requestInclude = {
@@ -51,99 +45,81 @@ const requestInclude = {
   approver: {
     select: approverSelect,
   },
+  pendingApprover: {
+    select: approverSelect,
+  },
 };
 
-const getTeamIds = (employees, managerId) => {
-  const directReports = employees.filter((employee) => employee.reportingManagerId === managerId);
-  const nested = directReports.flatMap((employee) => getTeamIds(employees, employee.id));
-  return [...directReports.map((employee) => employee.id), ...nested];
-};
+const getHistory = (request) => (
+  Array.isArray(request.approvalHistory) ? request.approvalHistory : []
+);
 
-const getHistory = (request) => (Array.isArray(request.approvalHistory) ? request.approvalHistory : []);
+const getChain = (request) => (
+  Array.isArray(request.approvalChain)
+    ? request.approvalChain.map(Number).filter((id) => Number.isInteger(id) && id > 0)
+    : []
+);
 
-const hasApprovalFrom = (request, stage) => getHistory(request).some((item) => (
-  item.stage === stage && item.action === "approved"
-));
-
-const mapApprover = (employee, roleLabel) => employee ? ({
-  id: employee.id,
-  name: employee.name,
-  email: employee.email,
-  role: roleLabel || normalizeRole(employee.role),
-}) : null;
-
-const loadApprovalDirectory = async () => {
-  const people = await prisma.employee.findMany({
-    where: {
-      role: {
-        in: ["admin", "hr"],
-      },
-    },
+const loadHierarchyDirectory = async (client = prisma) => {
+  const employees = await client.employee.findMany({
     select: approverSelect,
     orderBy: { id: "asc" },
   });
 
   return {
-    admins: people.filter((employee) => normalizeRole(employee.role) === "admin"),
-    hrs: people.filter((employee) => normalizeRole(employee.role) === "hr"),
+    employees,
+    byId: new Map(employees.map((employee) => [employee.id, employee])),
   };
 };
 
-const getApprovalPlan = (employee, directory) => {
-  const role = normalizeRole(employee?.role);
+const buildApprovalChain = (employee, directory) => {
+  if (!employee?.reportingManagerId) return [];
 
-  if (role === "admin") {
-    return {
-      autoApproved: true,
-      stages: [],
-    };
+  const directManager = directory.byId.get(Number(employee.reportingManagerId));
+  if (!directManager) return [];
+
+  // HR requesters require only their own direct reporting manager.
+  if (isHrBoundary(employee)) {
+    return [directManager.id];
   }
 
-  if (role === "hr") {
-    return {
-      autoApproved: false,
-      stages: [
-        {
-          stage: "admin",
-          label: "Admin approval",
-          pendingRole: "admin",
-          approver: mapApprover(directory.admins[0], "admin"),
-        },
-      ],
-    };
+  const ancestry = [];
+  const visited = new Set([Number(employee.id)]);
+  let cursor = directManager;
+  let reachedHrBoundary = false;
+
+  while (cursor && !visited.has(cursor.id)) {
+    ancestry.push(cursor.id);
+    visited.add(cursor.id);
+
+    if (isHrBoundary(cursor)) {
+      reachedHrBoundary = true;
+      break;
+    }
+
+    cursor = cursor.reportingManagerId
+      ? directory.byId.get(Number(cursor.reportingManagerId))
+      : null;
   }
 
-  const manager = employee?.reportingManager || null;
-  const managerRole = normalizeRole(manager?.role);
-  const hrApprover = managerRole === "hr"
-    ? mapApprover(manager, "hr")
-    : mapApprover(directory.hrs[0], "hr");
-
-  const stages = [];
-
-  if (manager && managerRole !== "hr") {
-    stages.push({
-      stage: "manager",
-      label: "Team lead approval",
-      pendingRole: "manager",
-      approver: mapApprover(manager, "manager"),
-    });
-  }
-
-  stages.push({
-    stage: "hr",
-    label: "HR approval",
-    pendingRole: "hr",
-    approver: hrApprover,
-  });
-
-  return {
-    autoApproved: false,
-    stages,
-  };
+  // Outside an HR hierarchy, only the direct reporting manager approves.
+  return reachedHrBoundary ? ancestry : ancestry.slice(0, 1);
 };
 
-const getPendingApproval = (request, directory) => {
+const mapApprover = (employee) => employee ? ({
+  id: employee.id,
+  name: employee.name,
+  email: employee.email,
+}) : null;
+
+const getApprovalState = (request, directory) => {
+  const chain = getChain(request);
+  const flow = chain.map((employeeId, index) => ({
+    stage: `approval_${index + 1}`,
+    label: `Approval ${index + 1} of ${chain.length}`,
+    approver: mapApprover(directory.byId.get(employeeId)),
+  }));
+
   if (request.status !== "Pending") {
     return {
       stage: "complete",
@@ -151,31 +127,21 @@ const getPendingApproval = (request, directory) => {
       pendingApproverName: null,
       pendingRole: null,
       pendingLabel: null,
-      approvalFlow: getApprovalPlan(request.employee, directory).stages,
+      approvalFlow: flow,
     };
   }
 
-  const plan = getApprovalPlan(request.employee, directory);
-  const nextStage = plan.stages.find((stage) => !hasApprovalFrom(request, stage.stage));
-
-  if (!nextStage) {
-    return {
-      stage: "complete",
-      pendingApproverId: null,
-      pendingApproverName: null,
-      pendingRole: null,
-      pendingLabel: null,
-      approvalFlow: plan.stages,
-    };
-  }
+  const index = Number(request.currentApprovalIndex || 0);
+  const pendingApproverId = Number(request.pendingApproverId || chain[index]) || null;
+  const pendingApprover = pendingApproverId ? directory.byId.get(pendingApproverId) : null;
 
   return {
-    stage: nextStage.stage,
-    pendingApproverId: nextStage.approver?.id || null,
-    pendingApproverName: nextStage.approver?.name || nextStage.label,
-    pendingRole: nextStage.pendingRole,
-    pendingLabel: nextStage.label,
-    approvalFlow: plan.stages,
+    stage: pendingApproverId ? `approval_${index + 1}` : "complete",
+    pendingApproverId,
+    pendingApproverName: pendingApprover?.name || null,
+    pendingRole: null,
+    pendingLabel: pendingApproverId ? `Approval ${index + 1} of ${chain.length}` : null,
+    approvalFlow: flow,
   };
 };
 
@@ -189,8 +155,55 @@ const historyEntry = ({ action, stage, actor, comment = "", at = new Date() }) =
   at: at.toISOString(),
 });
 
+const initializeApprovalChain = async (request, directory, client = prisma) => {
+  if (request.status !== "Pending" || getChain(request).length || request.pendingApproverId) {
+    return request;
+  }
+
+  const chain = buildApprovalChain(request.employee, directory);
+
+  if (!chain.length) {
+    return client.leaveRequest.update({
+      where: { id: request.id },
+      data: {
+        status: "Approved",
+        decidedAt: new Date(),
+        decisionComment: "No reporting manager in approval hierarchy",
+        approvalChain: [],
+        currentApprovalIndex: 0,
+        pendingApproverId: null,
+      },
+      include: requestInclude,
+    });
+  }
+
+  return client.leaveRequest.update({
+    where: { id: request.id },
+    data: {
+      approvalChain: chain,
+      currentApprovalIndex: 0,
+      pendingApproverId: chain[0],
+    },
+    include: requestInclude,
+  });
+};
+
+const initializeLegacyPendingRequests = async (directory) => {
+  const requests = await prisma.leaveRequest.findMany({
+    where: {
+      status: "Pending",
+      pendingApproverId: null,
+    },
+    include: requestInclude,
+  });
+
+  for (const request of requests) {
+    await initializeApprovalChain(request, directory);
+  }
+};
+
 const mapLeaveRequest = (request, directory) => {
-  const pending = getPendingApproval(request, directory);
+  const pending = getApprovalState(request, directory);
 
   return {
     id: request.id,
@@ -221,40 +234,25 @@ const mapLeaveRequest = (request, directory) => {
 };
 
 const getLeaveRequests = async ({ role, employeeId }) => {
-  let where = {};
+  const directory = await loadHierarchyDirectory();
+  await initializeLegacyPendingRequests(directory);
 
-  if (!isPeopleRole(role)) {
-    const employees = await prisma.employee.findMany({
-      select: {
-        id: true,
-        reportingManagerId: true,
-      },
-    });
-    const teamIds = getTeamIds(employees, employeeId);
-    where = {
-      OR: [
-        { employeeId },
-        ...(teamIds.length ? [{ employeeId: { in: teamIds }, status: "Pending" }] : []),
-      ],
-    };
-  }
+  const where = isPeopleRole(role)
+    ? {}
+    : {
+        OR: [
+          { employeeId },
+          { pendingApproverId: employeeId, status: "Pending" },
+        ],
+      };
 
-  const [leaveRequests, directory] = await Promise.all([
-    prisma.leaveRequest.findMany({
-      where,
-      include: requestInclude,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    }),
-    loadApprovalDirectory(),
-  ]);
+  const leaveRequests = await prisma.leaveRequest.findMany({
+    where,
+    include: requestInclude,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
 
-  return leaveRequests
-    .map((request) => mapLeaveRequest(request, directory))
-    .filter((request) => {
-      if (isPeopleRole(role)) return true;
-      if (Number(request.employeeId) === Number(employeeId)) return true;
-      return Number(request.pendingApproverId) === Number(employeeId);
-    });
+  return leaveRequests.map((request) => mapLeaveRequest(request, directory));
 };
 
 const createLeaveRequest = async ({ employeeId, type, startDate, endDate, reason }) => {
@@ -263,7 +261,7 @@ const createLeaveRequest = async ({ employeeId, type, startDate, endDate, reason
       where: { id: employeeId },
       select: employeeSelect,
     }),
-    loadApprovalDirectory(),
+    loadHierarchyDirectory(),
   ]);
 
   if (!employee) {
@@ -274,7 +272,8 @@ const createLeaveRequest = async ({ employeeId, type, startDate, endDate, reason
 
   const days = calculateLeaveDays(startDate, endDate);
   const now = new Date();
-  const plan = getApprovalPlan(employee, directory);
+  const chain = buildApprovalChain(employee, directory);
+  const autoApproved = chain.length === 0;
   const submitted = historyEntry({
     action: "submitted",
     stage: "request",
@@ -282,12 +281,11 @@ const createLeaveRequest = async ({ employeeId, type, startDate, endDate, reason
     comment: reason,
     at: now,
   });
-  const isAutoApproved = plan.autoApproved;
-  const autoApproved = isAutoApproved ? historyEntry({
+  const automaticDecision = autoApproved ? historyEntry({
     action: "approved",
-    stage: "admin_auto",
-    actor: employee,
-    comment: "Admin leave auto-approved",
+    stage: "automatic",
+    actor: null,
+    comment: "No reporting manager in approval hierarchy",
     at: now,
   }) : null;
 
@@ -299,107 +297,108 @@ const createLeaveRequest = async ({ employeeId, type, startDate, endDate, reason
       endDate: new Date(endDate),
       days,
       reason: reason.trim(),
-      status: isAutoApproved ? "Approved" : "Pending",
-      approverId: isAutoApproved ? employee.id : null,
-      decidedAt: isAutoApproved ? now : null,
-      decisionComment: isAutoApproved ? "Admin leave auto-approved" : null,
-      approvalHistory: [submitted, ...(autoApproved ? [autoApproved] : [])],
+      status: autoApproved ? "Approved" : "Pending",
+      approverId: null,
+      pendingApproverId: chain[0] || null,
+      approvalChain: chain,
+      currentApprovalIndex: 0,
+      decidedAt: autoApproved ? now : null,
+      decisionComment: autoApproved ? "No reporting manager in approval hierarchy" : null,
+      approvalHistory: [submitted, ...(automaticDecision ? [automaticDecision] : [])],
     },
     include: requestInclude,
   });
 
   return mapLeaveRequest(request, directory);
-};
-
-const ensureCanActOnStage = ({ actor, request, pending }) => {
-  const actorRole = normalizeRole(actor.role);
-
-  if (Number(actor.id) === Number(request.employeeId)) {
-    const error = new Error("You cannot approve or reject your own leave request");
-    error.statusCode = 403;
-    throw error;
-  }
-
-  if (!pending.pendingApproverId) {
-    const error = new Error("No pending approver is available for this leave request");
-    error.statusCode = 422;
-    throw error;
-  }
-
-  const actorIsPendingApprover = Number(actor.id) === Number(pending.pendingApproverId);
-  const actorIsAdmin = actorRole === "admin";
-  const actorIsHr = actorRole === "hr";
-
-  if (pending.pendingRole === "admin" && actorIsAdmin) return;
-  if (pending.pendingRole === "hr" && actorIsHr && actorIsPendingApprover) return;
-  if (pending.pendingRole === "manager" && actorIsPendingApprover) return;
-
-  const error = new Error("You do not have permission to update this approval stage");
-  error.statusCode = 403;
-  throw error;
 };
 
 const changeLeaveStatus = async ({ requestId, actor, status, comment = "" }) => {
-  const [existing, directory] = await Promise.all([
-    prisma.leaveRequest.findUnique({
+  return prisma.$transaction(async (transaction) => {
+    const directory = await loadHierarchyDirectory(transaction);
+    let existing = await transaction.leaveRequest.findUnique({
       where: { id: requestId },
       include: requestInclude,
-    }),
-    loadApprovalDirectory(),
-  ]);
+    });
 
-  if (!existing) {
-    const error = new Error("Leave request not found");
-    error.statusCode = 404;
-    throw error;
-  }
+    if (!existing) {
+      const error = new Error("Leave request not found");
+      error.statusCode = 404;
+      throw error;
+    }
 
-  if (existing.status !== "Pending") {
-    const error = new Error("Leave request is no longer pending");
-    error.statusCode = 409;
-    throw error;
-  }
+    existing = await initializeApprovalChain(existing, directory, transaction);
 
-  const pending = getPendingApproval(existing, directory);
-  ensureCanActOnStage({ actor, request: existing, pending });
+    if (existing.status !== "Pending") {
+      const error = new Error("Leave request is no longer pending");
+      error.statusCode = 409;
+      throw error;
+    }
 
-  const history = getHistory(existing);
-  const action = status === "Rejected" ? "rejected" : "approved";
-  const nextHistory = [
-    ...history,
-    historyEntry({
-      action,
-      stage: pending.stage,
-      actor,
-      comment: comment || status,
-    }),
-  ];
+    if (Number(existing.employeeId) === Number(actor.id)) {
+      const error = new Error("You cannot approve or reject your own leave request");
+      error.statusCode = 403;
+      throw error;
+    }
 
-  const simulated = {
-    ...existing,
-    approvalHistory: nextHistory,
-  };
-  const nextPending = getPendingApproval(simulated, directory);
-  const finalStatus = status === "Rejected" ? "Rejected" : (nextPending.stage === "complete" ? "Approved" : "Pending");
-  const finalDecision = finalStatus !== "Pending";
-  const decisionComment = [
-    existing.decisionComment,
-    `${actor.name}: ${String(comment || status).trim()}`,
-  ].filter(Boolean).join("\n");
+    if (Number(existing.pendingApproverId) !== Number(actor.id)) {
+      const error = new Error("You do not have permission to update this approval step");
+      error.statusCode = 403;
+      throw error;
+    }
 
-  const request = await prisma.leaveRequest.update({
-    where: { id: requestId },
-    data: {
-      status: finalStatus,
-      approverId: actor.id,
-      decisionComment,
-      decidedAt: finalDecision ? new Date() : null,
-      approvalHistory: nextHistory,
-    },
-    include: requestInclude,
+    const chain = getChain(existing);
+    const currentIndex = Number(existing.currentApprovalIndex || 0);
+    const action = status === "Rejected" ? "rejected" : "approved";
+    const nextHistory = [
+      ...getHistory(existing),
+      historyEntry({
+        action,
+        stage: `approval_${currentIndex + 1}`,
+        actor,
+        comment: comment || status,
+      }),
+    ];
+    const rejected = status === "Rejected";
+    const nextIndex = currentIndex + 1;
+    const completed = rejected || nextIndex >= chain.length;
+    const finalStatus = rejected ? "Rejected" : completed ? "Approved" : "Pending";
+    const nextApproverId = completed ? null : chain[nextIndex];
+    const decisionComment = [
+      existing.decisionComment,
+      `${actor.name}: ${String(comment || status).trim()}`,
+    ].filter(Boolean).join("\n");
+
+    const updated = await transaction.leaveRequest.updateMany({
+      where: {
+        id: requestId,
+        status: "Pending",
+        currentApprovalIndex: currentIndex,
+        pendingApproverId: actor.id,
+      },
+      data: {
+        status: finalStatus,
+        approverId: actor.id,
+        pendingApproverId: nextApproverId,
+        currentApprovalIndex: completed ? currentIndex : nextIndex,
+        decisionComment,
+        decidedAt: completed ? new Date() : null,
+        approvalHistory: nextHistory,
+      },
+    });
+
+    if (updated.count !== 1) {
+      const error = new Error("Leave request was already updated");
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const request = await transaction.leaveRequest.findUnique({
+      where: { id: requestId },
+      include: requestInclude,
+    });
+
+    return mapLeaveRequest(request, directory);
   });
-
-  return mapLeaveRequest(request, directory);
 };
 
 const approveLeaveRequest = async ({ requestId, actor, comment }) => (

@@ -245,13 +245,13 @@ export default function Team() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Comment (optional)</label>
-                <Textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Add a note for HR…" data-testid="approval-comment" />
+                <Textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Add an approval note..." data-testid="approval-comment" />
               </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setApproveOpen(false)}>Cancel</Button>
-            <Button onClick={confirm} data-testid="approval-confirm">{target?.action === "approve" ? "Approve & forward to HR" : "Reject"}</Button>
+            <Button onClick={confirm} data-testid="approval-confirm">{target?.action === "approve" ? "Approve & continue" : "Reject"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -38,6 +38,7 @@ model Employee {
   attendance         Attendance[]
   leaveRequests      LeaveRequest[]
   leaveApprovals     LeaveRequest[] @relation("LeaveApprovals")
+  pendingLeaveApprovals LeaveRequest[] @relation("PendingLeaveApprovals")
   compensations      EmployeeCompensation[]
   payrollProfile     PayrollProfile?
   payrollRuns        PayrollRun[]    @relation("PayrollRunGenerator")
@@ -135,6 +136,9 @@ model LeaveRequest {
   reason         String
   status         String    @default("Pending")
   approverId     Int?
+  pendingApproverId Int?
+  approvalChain  Json      @default("[]")
+  currentApprovalIndex Int @default(0)
   decisionComment String?
   decidedAt      DateTime?
   approvalHistory Json     @default("[]")
@@ -143,8 +147,10 @@ model LeaveRequest {
 
   employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   approver       Employee? @relation("LeaveApprovals", fields: [approverId], references: [id], onDelete: SetNull)
+  pendingApprover Employee? @relation("PendingLeaveApprovals", fields: [pendingApproverId], references: [id], onDelete: SetNull)
 
   @@index([employeeId, status])
+  @@index([pendingApproverId, status])
 }
 
 model EmployeeCompensation {

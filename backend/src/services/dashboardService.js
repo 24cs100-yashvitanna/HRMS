@@ -282,7 +282,7 @@ const getDashboard = async (employee) => {
   const currentEmployee = employees.find((item) => item.id === employee.id) || mapEmployee(employee);
   const teamIds = getTeamIds(employees, employee.id);
   const scopedIds = isPeopleRole(employee.role) ? employees.map((item) => item.id) : [employee.id];
-  const teamScopedIds = isPeopleRole(employee.role) ? employees.map((item) => item.id) : teamIds;
+  const teamScopedIds = employee.role === "admin" ? employees.map((item) => item.id) : teamIds;
   const scopedEmployees = employees.filter((item) => scopedIds.includes(item.id));
   const teamEmployees = employees.filter((item) => teamScopedIds.includes(item.id));
 
@@ -393,7 +393,11 @@ const getDashboard = async (employee) => {
     approvedLeaves: teamApprovedLeavesToday,
   });
   const actorPendingLeaves = actorLeaveRequests
-    .filter((request) => request.status === "Pending" && Number(request.pendingApproverId) === Number(employee.id))
+    .filter((request) => (
+      request.status === "Pending"
+      && Number(request.pendingApproverId) === Number(employee.id)
+      && teamScopedIds.includes(Number(request.employeeId))
+    ))
     .slice(0, 5);
 
   return {
@@ -460,7 +464,7 @@ const getDashboard = async (employee) => {
       attendanceRecords: teamTodayAttendance.map(mapAttendanceRecord),
       pendingLeaveRequests: actorPendingLeaves.length,
       recentLeaveRequests: actorPendingLeaves,
-      reports: teamEmployees.slice(0, 8).map((item) => ({
+      reports: teamEmployees.map((item) => ({
         id: item.id,
         name: item.name,
         email: item.email,
