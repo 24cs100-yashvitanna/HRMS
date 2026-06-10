@@ -22,6 +22,11 @@ model Employee {
   departmentId       Int?
   designationId      Int?
   reportingManagerId Int?
+  mustSetPassword     Boolean   @default(false)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  tokenVersion        Int       @default(0)
   createdAt          DateTime  @default(now())
 
   orgDepartment      Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
@@ -33,6 +38,7 @@ model Employee {
   attendance         Attendance[]
   leaveRequests      LeaveRequest[]
   leaveApprovals     LeaveRequest[] @relation("LeaveApprovals")
+  compensations      EmployeeCompensation[]
   payrollProfile     PayrollProfile?
   payrollRuns        PayrollRun[]    @relation("PayrollRunGenerator")
   payrollItems       PayrollItem[]
@@ -46,6 +52,34 @@ model Employee {
   managedPerformanceReviews PerformanceReview[] @relation("PerformanceReviewManager")
   performanceCyclesCreated PerformanceReviewCycle[] @relation("PerformanceCycleCreator")
   performanceParametersCreated PerformanceParameter[] @relation("PerformanceParameterCreator")
+  accountTokens AccountToken[]
+  organizedMeetings Meeting[] @relation("MeetingOrganizer")
+  meetingParticipations MeetingParticipant[]
+  meetingNotifications MeetingNotification[]
+  meetingAuditEntries MeetingAuditLog[] @relation("MeetingAuditActor")
+}
+
+model AccountToken {
+  id         Int       @id @default(autoincrement())
+  employeeId Int
+  type       String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, type, expiresAt])
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
 }
 
 model Department {
@@ -113,6 +147,22 @@ model LeaveRequest {
   @@index([employeeId, status])
 }
 
+model EmployeeCompensation {
+  id            Int       @id @default(autoincrement())
+  employeeId    Int
+  annualSalary  Decimal   @db.Decimal(14, 2)
+  currency      String    @default("INR")
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, effectiveFrom])
+  @@index([employeeId, effectiveFrom, effectiveTo])
+}
+
 model PayrollProfile {
   id              Int      @id @default(autoincrement())
   employeeId      Int      @unique
@@ -150,6 +200,15 @@ model PayrollItem {
   payrollRunId    Int
   employeeId      Int
   period          String
+  annualSalary    Decimal  @default(0) @db.Decimal(14, 2)
+  monthlySalary   Decimal  @default(0) @db.Decimal(12, 2)
+  workingDays     Decimal  @default(0) @db.Decimal(5, 2)
+  paidLeaveDays   Decimal  @default(0) @db.Decimal(5, 2)
+  unpaidLeaveDays Decimal  @default(0) @db.Decimal(5, 2)
+  absentDays      Decimal  @default(0) @db.Decimal(5, 2)
+  payableDays     Decimal  @default(0) @db.Decimal(5, 2)
+  lopDays         Decimal  @default(0) @db.Decimal(5, 2)
+  lopDeduction    Decimal  @default(0) @db.Decimal(12, 2)
   basicSalary     Decimal  @default(0) @db.Decimal(12, 2)
   allowance       Decimal  @default(0) @db.Decimal(12, 2)
   grossPay        Decimal  @default(0) @db.Decimal(12, 2)
@@ -185,6 +244,82 @@ model Announcement {
   author      Employee? @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([visibility, isActive, createdAt])
+}
+
+model Meeting {
+  id               Int       @id @default(autoincrement())
+  title            String
+  description      String?
+  meetingType      String
+  startAt          DateTime
+  endAt            DateTime
+  meetingLink      String
+  organizerId      Int
+  status           String    @default("Scheduled")
+  selectionSummary Json      @default("[]")
+  cancelledAt      DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organizer     Employee              @relation("MeetingOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
+  participants  MeetingParticipant[]
+  notifications MeetingNotification[]
+  auditLogs     MeetingAuditLog[]
+
+  @@index([organizerId, startAt])
+  @@index([status, startAt, endAt])
+}
+
+model MeetingParticipant {
+  id         Int      @id @default(autoincrement())
+  meetingId  Int
+  employeeId Int
+  source     String   @default("employee")
+  createdAt  DateTime @default(now())
+
+  meeting  Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, employeeId])
+  @@index([employeeId, meetingId])
+}
+
+model MeetingNotification {
+  id            Int       @id @default(autoincrement())
+  meetingId     Int
+  recipientId   Int
+  type          String
+  eventKey      String
+  informational Boolean   @default(false)
+  title         String
+  message       String
+  payload       Json      @default("{}")
+  readAt        DateTime?
+  sentAt        DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  recipient Employee @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, recipientId, eventKey])
+  @@index([recipientId, readAt, createdAt])
+  @@index([meetingId, type])
+}
+
+model MeetingAuditLog {
+  id        Int      @id @default(autoincrement())
+  meetingId Int
+  actorId   Int?
+  action    String
+  changes   Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  meeting Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  actor   Employee? @relation("MeetingAuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([meetingId, createdAt])
+  @@index([actorId, createdAt])
 }
 
 model PolicyDocument {

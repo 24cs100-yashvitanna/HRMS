@@ -3,6 +3,7 @@ import {
   LayoutDashboard, Users, CalendarCheck, FileText, Wallet,
   TrendingUp, BarChart3, Settings as SettingsIcon, LogOut, ChevronsLeft, ChevronsRight,
   Building2, BadgeCheck, ScrollText, Megaphone, ClipboardList, UserCircle, UsersRound,
+  CalendarDays,
 } from "lucide-react";
 import { useUiStore } from "@/store/uiStore";
 import { useAuthStore } from "@/store/authStore";
@@ -25,6 +26,7 @@ function buildNav(user, employees) {
         { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
         { to: "/employees", label: "Employees", icon: Users },
         { to: "/attendance", label: "Attendance", icon: CalendarCheck },
+        { to: "/meetings", label: "Meetings", icon: CalendarDays },
         { to: "/leave", label: "Leave", icon: FileText },
         { to: "/payroll", label: "Payroll", icon: Wallet },
       ].filter(Boolean),
@@ -68,6 +70,7 @@ function buildNav(user, employees) {
         { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
         { to: "/my-profile", label: "My Profile", icon: UserCircle },
         { to: "/attendance", label: "Attendance", icon: CalendarCheck },
+        { to: "/meetings", label: "Meetings", icon: CalendarDays },
         { to: "/leave", label: "Leave", icon: FileText },
         { to: "/payroll", label: "Payslips", icon: Wallet },
         { to: "/performance", label: "Performance", icon: TrendingUp },

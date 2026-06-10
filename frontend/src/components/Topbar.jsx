@@ -12,6 +12,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAuthStore } from "@/store/authStore";
 import { activityService } from "@/services/activityService";
+import { meetingService } from "@/services/meetingService";
 import { initials } from "@/utils/format";
 import { useUiStore } from "@/store/uiStore";
 
@@ -32,12 +33,14 @@ const TITLES = {
   "/departments": "Departments",
   "/designations": "Designations",
   "/team": "My Team",
+  "/meetings": "Meetings",
 };
 
 function pageTitle(path) {
   if (TITLES[path]) return TITLES[path];
   if (path.startsWith("/employees/")) return "Employee Profile";
   if (path.startsWith("/payroll/")) return "Payslip";
+  if (path.startsWith("/meetings/")) return "Meeting";
   return "Futurrizon HR";
 }
 
@@ -48,6 +51,8 @@ export default function Topbar() {
   const logout = useAuthStore((s) => s.logout);
   const toggleMobileSidebar = useUiStore((s) => s.toggleMobileSidebar);
   const [recentActivity, setRecentActivity] = useState([]);
+  const [meetingNotifications, setMeetingNotifications] = useState([]);
+  const [meetingUnreadCount, setMeetingUnreadCount] = useState(0);
 
   const title = pageTitle(location.pathname);
   const crumbs = location.pathname.split("/").filter(Boolean);
@@ -63,19 +68,44 @@ export default function Topbar() {
     }
 
     let active = true;
-    activityService
-      .fetchActivityFeed(5)
-      .then((items) => {
-        if (active) setRecentActivity(items);
+    Promise.all([
+      activityService.fetchActivityFeed(5),
+      meetingService.fetchNotifications({ take: 5 }),
+    ])
+      .then(([items, meetingResult]) => {
+        if (active) {
+          setRecentActivity(items);
+          setMeetingNotifications(meetingResult.notifications);
+          setMeetingUnreadCount(meetingResult.unreadCount);
+        }
       })
       .catch(() => {
-        if (active) setRecentActivity([]);
+        if (active) {
+          setRecentActivity([]);
+          setMeetingNotifications([]);
+          setMeetingUnreadCount(0);
+        }
       });
 
     return () => {
       active = false;
     };
   }, [user]);
+
+  const openMeetingNotification = async (notification) => {
+    if (!notification.readAt) {
+      await meetingService.markNotificationRead(notification.id).catch(() => {});
+      setMeetingUnreadCount((count) => Math.max(0, count - 1));
+      setMeetingNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item));
+    }
+    navigate(`/meetings/${notification.meetingId}`);
+  };
+
+  const markAllMeetingNotificationsRead = async () => {
+    await meetingService.markAllNotificationsRead().catch(() => {});
+    setMeetingUnreadCount(0);
+    setMeetingNotifications((items) => items.map((item) => ({ ...item, readAt: item.readAt || new Date().toISOString() })));
+  };
 
   return (
     <header className="sticky top-0 z-20 border-b border-primary/10 bg-[hsl(220_45%_97.5%)] shadow-[0_1px_0_hsl(0_0%_100%/0.8),0_8px_24px_hsl(224_40%_14%/0.035)]" data-testid="app-topbar">
@@ -116,22 +146,37 @@ export default function Topbar() {
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="relative rounded-full" data-testid="topbar-notifications-btn">
               <Bell className="h-5 w-5" />
-              {recentActivity.length > 0 && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-accent"></span>}
+              {(meetingUnreadCount > 0 || recentActivity.length > 0) && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-accent"></span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[calc(100vw-2rem)] sm:w-96 p-0 rounded-xl border-border/80 shadow-[0_18px_50px_hsl(222_47%_11%/0.14)]">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <div>
-                <div className="font-display font-bold text-foreground">Recent activity</div>
-                <div className="text-xs font-medium text-muted-foreground">{recentActivity.length ? `${recentActivity.length} real events` : "No notifications available"}</div>
+                <div className="font-display font-bold text-foreground">Notifications</div>
+                <div className="text-xs font-medium text-muted-foreground">{meetingUnreadCount ? `${meetingUnreadCount} unread meeting notifications` : "You're up to date"}</div>
               </div>
+              {meetingUnreadCount > 0 && <Button variant="ghost" size="sm" onClick={markAllMeetingNotificationsRead}>Mark all read</Button>}
             </div>
             <div className="max-h-96 overflow-y-auto divide-y divide-border">
-              {recentActivity.length === 0 && (
+              {meetingNotifications.length === 0 && recentActivity.length === 0 && (
                 <div className="p-6 text-center text-sm font-medium text-muted-foreground">
                   No notifications available
                 </div>
               )}
+              {meetingNotifications.map((item) => (
+                <button key={`meeting-${item.id}`} type="button" onClick={() => openMeetingNotification(item)} className="block w-full p-4 text-left transition-colors hover:bg-muted/50" data-testid={`meeting-notif-${item.id}`}>
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <div className="text-sm font-bold text-foreground">{item.title}</div>
+                        {!item.readAt && <span className="h-2 w-2 rounded-full bg-primary" />}
+                      </div>
+                      <div className="mt-1 text-xs font-medium leading-5 text-muted-foreground">{item.message}</div>
+                      <div className="mt-1.5 text-[11px] font-semibold text-primary">Meetings</div>
+                    </div>
+                  </div>
+                </button>
+              ))}
               {recentActivity.map((item) => (
                 <div key={item.id} className="cursor-pointer p-4 transition-colors hover:bg-muted/50" data-testid={`notif-${item.id}`}>
                   <div className="flex items-start gap-3">

@@ -4,14 +4,19 @@ const bcrypt = require("bcrypt");
 const prisma = require("../src/database/prisma");
 
 const SALT_ROUNDS = 10;
-const DEMO_PASSWORD = "demo1234";
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD
+  || (process.env.NODE_ENV === "production" ? null : "demo1234");
+
+if (!DEMO_PASSWORD) {
+  throw new Error("DEMO_PASSWORD is required when seeding in production");
+}
 
 const demoEmployees = [
   {
     name: "Admin User",
     email: "admin@futurrizon.co",
     role: "admin",
-    department: "People Ops",
+    department: "HR",
     designation: "Department Head",
     isManager: true,
   },
@@ -19,7 +24,7 @@ const demoEmployees = [
     name: "HR User",
     email: "hr@futurrizon.co",
     role: "hr",
-    department: "People Ops",
+    department: "HR",
     designation: "HR Manager",
     isManager: true,
   },
@@ -27,7 +32,7 @@ const demoEmployees = [
     name: "Manager User",
     email: "manager@futurrizon.co",
     role: "employee",
-    department: "Engineering",
+    department: "Technology",
     designation: "Team Lead",
     isManager: true,
   },
@@ -35,18 +40,18 @@ const demoEmployees = [
     name: "Employee User",
     email: "employee@futurrizon.co",
     role: "employee",
-    department: "Engineering",
+    department: "Technology",
     designation: "Software Engineer",
     isManager: false,
   },
 ];
 
-const departments = ["Engineering", "People Ops", "Finance", "Sales", "Marketing", "Design", "Product"];
+const departments = ["HR", "Technology", "Business", "Finance"];
 const designations = [
-  { name: "Department Head", department: "People Ops", isManager: true },
-  { name: "HR Manager", department: "People Ops", isManager: true },
-  { name: "Software Engineer", department: "Engineering", isManager: false },
-  { name: "Team Lead", department: "Engineering", isManager: true },
+  { name: "Department Head", department: "HR", isManager: true },
+  { name: "HR Manager", department: "HR", isManager: true },
+  { name: "Software Engineer", department: "Technology", isManager: false },
+  { name: "Team Lead", department: "Technology", isManager: true },
   { name: "Finance Analyst", department: "Finance", isManager: false },
 ];
 
@@ -102,6 +107,12 @@ async function main() {
         departmentId: department?.id,
         designation: designation?.name,
         designationId: designation?.id,
+        mustSetPassword: false,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        tokenVersion: {
+          increment: 1,
+        },
       },
       create: {
         name: employee.name,
@@ -112,6 +123,7 @@ async function main() {
         departmentId: department?.id,
         designation: designation?.name,
         designationId: designation?.id,
+        mustSetPassword: false,
       },
     });
     employeeByEmail.set(employee.email, saved);

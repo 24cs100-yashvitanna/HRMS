@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import AppLayout from "@/layouts/AppLayout";
 import AuthLayout from "@/layouts/AuthLayout";
+import { Toaster } from "@/components/ui/sonner";
 import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { canAccessTeamTools } from "@/utils/hierarchy";
@@ -29,6 +30,9 @@ const Departments = lazy(() => import("@/pages/admin/Departments"));
 const Designations = lazy(() => import("@/pages/admin/Designations"));
 const MyProfile = lazy(() => import("@/pages/employee/MyProfile"));
 const Team = lazy(() => import("@/pages/manager/Team"));
+const Meetings = lazy(() => import("@/pages/meetings/Meetings"));
+const MeetingForm = lazy(() => import("@/pages/meetings/MeetingForm"));
+const MeetingDetails = lazy(() => import("@/pages/meetings/MeetingDetails"));
 
 function RouteFallback() {
 	return (
@@ -128,11 +132,16 @@ export default function App() {
 						<Route path="/designations" element={<RoleRoute allow={["admin"]}><Designations /></RoleRoute>} />
 						<Route path="/my-profile" element={<MyProfile />} />
 						<Route path="/team" element={<TeamRoute><Team /></TeamRoute>} />
+						<Route path="/meetings" element={<Meetings />} />
+						<Route path="/meetings/new" element={<MeetingForm />} />
+						<Route path="/meetings/:id" element={<MeetingDetails />} />
+						<Route path="/meetings/:id/edit" element={<MeetingForm />} />
 					</Route>
 
 					<Route path="*" element={<Navigate to="/dashboard" replace />} />
 				</Routes>
 			</Suspense>
+			<Toaster position="top-right" richColors closeButton />
 		</BrowserRouter>
 	);
 }
