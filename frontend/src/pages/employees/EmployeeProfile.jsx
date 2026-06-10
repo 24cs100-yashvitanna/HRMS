@@ -15,6 +15,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { employeeDocumentService } from "@/services/employeeDocumentService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { usePeopleStore } from "@/store/peopleStore";
+import { useAuthStore } from "@/store/authStore";
 import { getDirectReports, getManagerOptions, getReportingPath } from "@/utils/hierarchy";
 import { formatDate, initials } from "@/utils/format";
 
@@ -29,6 +30,7 @@ export default function EmployeeProfile() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const currentUser = useAuthStore((state) => state.user);
   const employees = usePeopleStore((s) => s.employees);
   const departments = usePeopleStore((s) => s.departments);
   const designations = usePeopleStore((s) => s.designations);
@@ -73,6 +75,8 @@ export default function EmployeeProfile() {
       status: target.status || "Active",
       reportingManagerId: target.reportingManagerId ? String(target.reportingManagerId) : "__none__",
       joiningDate: target.joinedAt || target.joiningDate?.slice?.(0, 10) || "",
+      salary: String(target.salary || target.annualSalary || ""),
+      salaryEffectiveFrom: target.salaryEffectiveFrom?.slice?.(0, 10) || new Date().toISOString().slice(0, 10),
     });
   };
 
@@ -136,6 +140,9 @@ export default function EmployeeProfile() {
         status: form.status,
         joinedAt: form.joiningDate,
         reportingManagerId: form.reportingManagerId === "__none__" ? null : form.reportingManagerId,
+        salary: form.salary,
+        salaryEffectiveFrom: form.salaryEffectiveFrom,
+        currency: employee.currency || "INR",
       });
       toast.success("Employee updated", { description: employee.name });
       setEditOpen(false);
@@ -225,6 +232,8 @@ export default function EmployeeProfile() {
             <Field label="Phone" value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />
             <Field label="Avatar URL" value={form.avatar} onChange={(value) => setForm({ ...form, avatar: value })} />
             <Field label="Start date" type="date" value={form.joiningDate} onChange={(value) => setForm({ ...form, joiningDate: value })} />
+            <Field label="Annual salary (INR)" type="number" value={form.salary} onChange={(value) => setForm({ ...form, salary: value })} />
+            <Field label="Salary effective from" type="date" value={form.salaryEffectiveFrom} onChange={(value) => setForm({ ...form, salaryEffectiveFrom: value })} />
             <SelectField label="Department" value={form.departmentId} onChange={(value) => setForm({ ...form, departmentId: value, designationId: "" })}>
               {departments.map((department) => <SelectItem key={department.id} value={department.id}>{department.name}</SelectItem>)}
             </SelectField>
@@ -234,7 +243,7 @@ export default function EmployeeProfile() {
             <SelectField label="Role" value={form.role} onChange={(value) => setForm({ ...form, role: value })}>
               <SelectItem value="employee">Employee</SelectItem>
               <SelectItem value="hr">HR</SelectItem>
-              <SelectItem value="admin">Admin</SelectItem>
+              {currentUser?.role === "admin" && <SelectItem value="admin">Admin</SelectItem>}
             </SelectField>
             <SelectField label="Status" value={form.status} onChange={(value) => setForm({ ...form, status: value })}>
               <SelectItem value="Active">Active</SelectItem>

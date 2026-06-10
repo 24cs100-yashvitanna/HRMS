@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -8,26 +8,44 @@ import { Loader2, Lock, ArrowLeft, ShieldCheck } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { authApiService } from "@/services/authApiService";
+import { getApiErrorMessage } from "@/services/apiResponse";
 
 const schema = z.object({
-  password: z.string().min(8, "At least 8 characters"),
+  password: z.string()
+    .min(12, "At least 12 characters")
+    .regex(/[a-z]/, "Add a lowercase letter")
+    .regex(/[A-Z]/, "Add an uppercase letter")
+    .regex(/\d/, "Add a number")
+    .regex(/[^a-zA-Z0-9]/, "Add a special character"),
   confirm: z.string(),
 }).refine(d => d.password === d.confirm, { message: "Passwords do not match", path: ["confirm"] });
 
 export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get("token") || "";
+  const type = searchParams.get("type") === "invite" ? "invite" : "reset";
   const { register, handleSubmit, watch, formState: { errors } } = useForm({ resolver: zodResolver(schema) });
 
   const pw = watch("password") || "";
-  const strength = Math.min(4, [pw.length >= 8, /[A-Z]/.test(pw), /\d/.test(pw), /[^a-zA-Z0-9]/.test(pw)].filter(Boolean).length);
+  const strength = Math.min(4, [pw.length >= 12, /[a-z]/.test(pw) && /[A-Z]/.test(pw), /\d/.test(pw), /[^a-zA-Z0-9]/.test(pw)].filter(Boolean).length);
 
-  const onSubmit = () => {
+  const onSubmit = async ({ password }) => {
+    if (!token) {
+      toast.error("Invalid password link", { description: "Request a new password link and try again." });
+      return;
+    }
     setLoading(true);
-    setTimeout(() => {
+    try {
+      await authApiService.setPassword({ token, type, password });
       toast.success("Password updated", { description: "You can now sign in with your new password" });
       navigate("/login");
-    }, 700);
+    } catch (error) {
+      toast.error("Password was not updated", { description: getApiErrorMessage(error) });
+      setLoading(false);
+    }
   };
 
   return (

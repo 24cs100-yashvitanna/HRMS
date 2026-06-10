@@ -7,6 +7,7 @@ if not exist "frontend\.env" copy "frontend\.env.example" "frontend\.env" >nul
 echo Starting Futurrizon HRMS...
 echo Backend:  http://localhost:5000
 echo Frontend: http://localhost:5173
+if exist "backend\.login-credentials.local.json" echo Credentials: backend\.login-credentials.local.json
 echo.
 
 start "HRMS Backend API" cmd /k "cd /d %~dp0backend && npm.cmd run dev"

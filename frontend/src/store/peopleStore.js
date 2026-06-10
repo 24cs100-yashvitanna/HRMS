@@ -5,8 +5,6 @@ import { employeeService } from "@/services/employeeService";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { getEmployeeIdentity } from "@/utils/hierarchy";
 
-const DEFAULT_EMPLOYEE_PASSWORD = "password123";
-
 function buildEmployeeRecord(input, existingEmployees, departments) {
   const firstName = input.firstName?.trim() || "";
   const lastName = input.lastName?.trim() || "";
@@ -118,7 +116,6 @@ export const usePeopleStore = create(
         const backendEmployee = await employeeService.createEmployee({
           name: localEmployee.name,
           email: localEmployee.email,
-          password: input.password || DEFAULT_EMPLOYEE_PASSWORD,
           role: localEmployee.role,
           department: localEmployee.department,
           departmentId: localEmployee.departmentId,
@@ -129,6 +126,9 @@ export const usePeopleStore = create(
           joiningDate: localEmployee.joinedAt,
           status: localEmployee.status,
           reportingManagerId: localEmployee.reportingManagerId,
+          salary: localEmployee.salary,
+          salaryEffectiveFrom: localEmployee.joinedAt,
+          currency: localEmployee.currency,
         });
 
         const created = {
@@ -172,7 +172,6 @@ export const usePeopleStore = create(
         if (updates.name !== undefined) backendUpdates.name = updates.name;
         if (updates.email !== undefined) backendUpdates.email = updates.email;
         if (updates.role !== undefined) backendUpdates.role = updates.role;
-        if (updates.password !== undefined) backendUpdates.password = updates.password;
         if (updates.department !== undefined) backendUpdates.department = updates.department;
         if (updates.departmentId !== undefined) backendUpdates.departmentId = updates.departmentId;
         if (updates.phone !== undefined) backendUpdates.phone = updates.phone;
@@ -182,6 +181,9 @@ export const usePeopleStore = create(
         if (updates.joinedAt !== undefined) backendUpdates.joiningDate = updates.joinedAt;
         if (updates.status !== undefined) backendUpdates.status = updates.status;
         if (updates.reportingManagerId !== undefined) backendUpdates.reportingManagerId = updates.reportingManagerId;
+        if (updates.salary !== undefined) backendUpdates.salary = updates.salary;
+        if (updates.salaryEffectiveFrom !== undefined) backendUpdates.salaryEffectiveFrom = updates.salaryEffectiveFrom;
+        if (updates.currency !== undefined) backendUpdates.currency = updates.currency;
 
         const backendEmployee = await employeeService.updateEmployee(employeeId, backendUpdates);
         let updated = backendEmployee;

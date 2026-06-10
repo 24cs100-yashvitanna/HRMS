@@ -8,6 +8,8 @@ import { Loader2, Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { authApiService } from "@/services/authApiService";
+import { getApiErrorMessage } from "@/services/apiResponse";
 
 const schema = z.object({ email: z.string().email("Enter a valid email") });
 
@@ -16,13 +18,17 @@ export default function ForgotPassword() {
   const [sent, setSent] = useState(false);
   const { register, handleSubmit, formState: { errors }, getValues } = useForm({ resolver: zodResolver(schema) });
 
-  const onSubmit = () => {
+  const onSubmit = async ({ email }) => {
     setLoading(true);
-    setTimeout(() => {
+    try {
+      await authApiService.forgotPassword(email);
       setLoading(false);
       setSent(true);
       toast.success("Reset link sent", { description: "Check your inbox for instructions" });
-    }, 700);
+    } catch (error) {
+      setLoading(false);
+      toast.error("Could not request a reset", { description: getApiErrorMessage(error) });
+    }
   };
 
   return (
@@ -41,7 +47,7 @@ export default function ForgotPassword() {
             The link expires in 30 minutes.
           </p>
           <Button asChild className="w-full h-11 mt-8">
-            <Link to="/reset-password" data-testid="forgot-continue-btn">Continue to reset</Link>
+            <Link to="/login" data-testid="forgot-continue-btn">Back to sign in</Link>
           </Button>
         </div>
       ) : (

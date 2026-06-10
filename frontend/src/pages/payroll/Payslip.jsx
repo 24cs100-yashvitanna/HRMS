@@ -148,6 +148,19 @@ export default function Payslip() {
 
           <Separator />
 
+          <div>
+            <p className="overline mb-3">Payable days</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <DayMetric label="Working" value={p.workingDays} />
+              <DayMetric label="Paid leave" value={p.paidLeaveDays} />
+              <DayMetric label="Unpaid leave" value={p.unpaidLeaveDays} />
+              <DayMetric label="LOP" value={p.lopDays} />
+              <DayMetric label="Payable" value={p.payableDays} />
+            </div>
+          </div>
+
+          <Separator />
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div>
               <p className="overline mb-3">Earnings</p>
@@ -163,6 +176,7 @@ export default function Payslip() {
               <div className="space-y-3">
                 <Row label="Withholding deduction" value={p.tax || 0} negative />
                 <Row label="Fixed deduction" value={p.fixedDeduction || p.retirement || 0} negative />
+                <Row label={`LOP deduction (${p.lopDays || 0} days)`} value={p.lopDeduction || 0} negative />
               </div>
               <Separator className="my-3" />
               <Row label="Total deductions" value={totalDeductions} bold negative />
@@ -184,6 +198,15 @@ export default function Payslip() {
           </p>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function DayMetric({ label, value }) {
+  return (
+    <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="mt-1 font-mono text-sm font-semibold">{Number(value || 0)}d</div>
     </div>
   );
 }
@@ -222,6 +245,7 @@ function getPayslipRows({ p, basicSalary, totalDeductions }) {
     ["Total earnings", p.gross],
     ["Withholding deduction", -(p.tax || 0)],
     ["Fixed deduction", -(p.fixedDeduction || p.retirement || 0)],
+    [`LOP deduction (${p.lopDays || 0} days)`, -(p.lopDeduction || 0)],
     ["Total deductions", -totalDeductions],
     ["Net pay", p.net],
   ];
@@ -275,6 +299,13 @@ function buildPayslipHtml({ p, periodLabel, rows, company }) {
           <h2>${escapeHtml(p.employeeName)}</h2>
           <p class="muted">${escapeHtml(p.title || p.designation || "")} - ${escapeHtml(p.department || "")}</p>
           <p class="muted">Employee ID: ${escapeHtml(p.employeeId)}</p>
+          <p class="muted" style="margin-top:12px">
+            Working days: ${escapeHtml(p.workingDays || 0)} |
+            Paid leave: ${escapeHtml(p.paidLeaveDays || 0)} |
+            Unpaid leave: ${escapeHtml(p.unpaidLeaveDays || 0)} |
+            LOP days: ${escapeHtml(p.lopDays || 0)} |
+            Payable days: ${escapeHtml(p.payableDays || 0)}
+          </p>
           <table>${rowHtml}</table>
           <div class="net"><span>Net pay</span><strong>${escapeHtml(plainCurrency(p.net))}</strong></div>
           <p class="muted" style="margin-top:24px">This payslip is generated automatically. For any discrepancies, contact people@${escapeHtml(company.domain || "company")}.</p>
@@ -286,7 +317,7 @@ function buildPayslipHtml({ p, periodLabel, rows, company }) {
 
 function buildPayslipPdf({ p, periodLabel, rows, company }) {
   const earnings = rows.slice(0, 3);
-  const deductions = rows.slice(3, 6);
+  const deductions = rows.slice(3, 7);
   const stream = [
     pdfRect(0, 0, 612, 792, "0.98 0.98 0.96"),
     pdfRect(42, 626, 528, 116, "0.07 0.12 0.22"),
@@ -313,10 +344,11 @@ function buildPayslipPdf({ p, periodLabel, rows, company }) {
     pdfText("Department", 330, 474, 9, "F1", "0.43 0.47 0.54"),
     pdfText(p.department || "-", 330, 458, 11, "F1", "0.07 0.12 0.22"),
 
-    pdfText("Earnings", 58, 416, 12, "F2", "0.07 0.12 0.22"),
-    pdfText("Deductions", 330, 416, 12, "F2", "0.07 0.12 0.22"),
-    ...pdfTable(42, 296, 244, earnings, "0.12 0.47 0.34"),
-    ...pdfTable(314, 296, 256, deductions, "0.73 0.27 0.19"),
+    pdfText(`Days: ${p.payableDays || 0} payable / ${p.workingDays || 0} working / ${p.lopDays || 0} LOP`, 58, 432, 10, "F1", "0.43 0.47 0.54"),
+    pdfText("Earnings", 58, 408, 12, "F2", "0.07 0.12 0.22"),
+    pdfText("Deductions", 330, 408, 12, "F2", "0.07 0.12 0.22"),
+    ...pdfTable(42, 252, 244, earnings, "0.12 0.47 0.34", 26),
+    ...pdfTable(314, 252, 256, deductions, "0.73 0.27 0.19", 26),
 
     pdfRect(42, 216, 528, 56, "0.94 0.96 0.97"),
     pdfText("Net pay", 64, 246, 11, "F1", "0.43 0.47 0.54"),
@@ -362,8 +394,7 @@ function pdfLine(x1, y1, x2, y2, color = "0 0 0") {
   return `q ${color} RG 0.8 w ${x1} ${y1} m ${x2} ${y2} l S Q`;
 }
 
-function pdfTable(x, y, width, rows, accentColor) {
-  const rowHeight = 34;
+function pdfTable(x, y, width, rows, accentColor, rowHeight = 34) {
   const totalHeight = rowHeight * rows.length + 32;
   const rightX = x + width - 16;
   const commands = [

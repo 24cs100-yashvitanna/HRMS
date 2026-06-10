@@ -95,15 +95,43 @@ export default function Payroll() {
       return;
     }
 
-    const headers = ["Period", "Employee", "Department", "Designation", "Gross", "Deductions", "Bonus", "Net", "Status"];
+    const headers = [
+      "Period",
+      "Employee",
+      "Department",
+      "Designation",
+      "Annual Salary",
+      "Working Days",
+      "Paid Leave Days",
+      "Unpaid Leave Days",
+      "Absent Days",
+      "Payable Days",
+      "LOP Days",
+      "LOP Deduction",
+      "Gross",
+      "Tax",
+      "Fixed Deduction",
+      "Total Deductions",
+      "Net",
+      "Status",
+    ];
     const csvRows = rows.map((row) => [
       row.periodLabel || row.period || "",
       row.employeeName || "",
       row.department || "",
       row.title || row.designation || "",
+      row.annualSalary || 0,
+      row.workingDays || 0,
+      row.paidLeaveDays || 0,
+      row.unpaidLeaveDays || 0,
+      row.absentDays || 0,
+      row.payableDays || 0,
+      row.lopDays || 0,
+      row.lopDeduction || 0,
       row.gross || 0,
-      row.tax || row.totalDeduction || 0,
-      row.bonus || 0,
+      row.tax || 0,
+      row.fixedDeduction || 0,
+      row.totalDeduction || 0,
       row.net || 0,
       row.status || "",
     ]);
@@ -146,8 +174,8 @@ export default function Payroll() {
           <>
             <StatCard label={`Net - ${myPay?.periodLabel || myPay?.period || "latest"}`} value={formatCurrency(myPay?.net || 0)} hint={myPay?.status || "no payslip yet"} icon={Wallet} accent="success" testId="payroll-kpi-net" />
             <StatCard label={`Gross - ${myPay?.periodLabel || myPay?.period || "latest"}`} value={formatCurrency(myPay?.gross || 0)} hint="before deductions" icon={Wallet} accent="primary" testId="payroll-kpi-gross" />
-            <StatCard label="Annual salary" value={formatCurrency((myPay?.gross || 0) * 12)} hint="gross annualized" icon={TrendingUp} accent="accent" testId="payroll-kpi-annual" />
-            <StatCard label="Deductions" value={formatCurrency(myPay?.tax || myPay?.totalDeduction || 0)} hint="latest period" icon={FileText} accent="warning" testId="payroll-kpi-tax" />
+            <StatCard label="Annual salary" value={formatCurrency(myPay?.annualSalary || 0)} hint="contractual gross" icon={TrendingUp} accent="accent" testId="payroll-kpi-annual" />
+            <StatCard label="Deductions" value={formatCurrency(myPay?.totalDeduction || 0)} hint="latest period" icon={FileText} accent="warning" testId="payroll-kpi-tax" />
           </>
         ) : (
           <>
@@ -182,6 +210,8 @@ export default function Payroll() {
                 <TableRow>
                   {isEmployee ? <TableHead>Period</TableHead> : <TableHead>Employee</TableHead>}
                   {!isEmployee && <TableHead>Department</TableHead>}
+                  <TableHead className="text-right">Days</TableHead>
+                  <TableHead className="text-right">LOP</TableHead>
                   <TableHead className="text-right">Gross</TableHead>
                   <TableHead className="text-right">Deductions</TableHead>
                   <TableHead className="text-right">Bonus</TableHead>
@@ -193,7 +223,7 @@ export default function Payroll() {
               <TableBody>
                 {!rows.length && (
                   <TableRow>
-                    <TableCell colSpan={isEmployee ? 7 : 7} className="text-center text-sm text-muted-foreground py-8">
+                    <TableCell colSpan={isEmployee ? 9 : 9} className="text-center text-sm text-muted-foreground py-8">
                       {loading ? "Loading payroll..." : "No payroll has been generated yet."}
                     </TableCell>
                   </TableRow>
@@ -222,8 +252,16 @@ export default function Payroll() {
                       </TableCell>
                     )}
                     {!isEmployee && <TableCell className="text-sm">{row.department}</TableCell>}
+                    <TableCell className="text-right text-sm">
+                      <div className="font-mono">{row.payableDays}/{row.workingDays}</div>
+                      <div className="text-xs text-muted-foreground">payable</div>
+                    </TableCell>
+                    <TableCell className="text-right text-sm">
+                      <div className="font-mono">{row.lopDays || 0}d</div>
+                      <div className="text-xs text-muted-foreground">{formatCurrency(row.lopDeduction || 0)}</div>
+                    </TableCell>
                     <TableCell className="text-right font-mono text-sm">{formatCurrency(row.gross)}</TableCell>
-                    <TableCell className="text-right font-mono text-sm text-muted-foreground">-{formatCurrency(row.tax || row.totalDeduction)}</TableCell>
+                    <TableCell className="text-right font-mono text-sm text-muted-foreground">-{formatCurrency(row.totalDeduction || 0)}</TableCell>
                     <TableCell className="text-right font-mono text-sm text-accent">{row.bonus ? `+${formatCurrency(row.bonus)}` : "-"}</TableCell>
                     <TableCell className="text-right font-mono text-sm font-semibold">{formatCurrency(row.net)}</TableCell>
                     <TableCell><StatusBadge status={row.status} /></TableCell>

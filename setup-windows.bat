@@ -76,6 +76,9 @@ if not exist "backend\.env" (
   echo Creating backend\.env...
   copy /y "backend\.env.example" "backend\.env" >nul
   if errorlevel 1 goto :env_failed
+  for /f "delims=" %%S in ('powershell -NoProfile -Command "[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()"') do set "HRMS_JWT_SECRET=%%S"
+  powershell -NoProfile -Command "$path='backend\.env'; $content=Get-Content -LiteralPath $path; $replacement='JWT_SECRET=' + $env:HRMS_JWT_SECRET; $updated=$content | ForEach-Object { if ($_ -match '^JWT_SECRET=') { $replacement } else { $_ } }; Set-Content -LiteralPath $path -Value $updated -Encoding ascii"
+  if errorlevel 1 goto :env_failed
 )
 
 if not exist "frontend\.env" (
@@ -120,7 +123,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Seeding demo accounts and initial data...
+echo Seeding initial accounts and invitation links...
 call npm.cmd run seed
 if errorlevel 1 (
   popd
@@ -147,7 +150,7 @@ echo  Setup completed successfully
 echo ==========================================
 echo.
 echo Start the HRMS with start-website.bat
-echo Login: admin@futurrizon.co / demo1234
+echo Local sign-in credentials: backend\.login-credentials.local.json
 echo.
 pause
 exit /b 0

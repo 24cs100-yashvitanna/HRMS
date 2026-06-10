@@ -124,7 +124,6 @@ export const employeeService = {
     const response = await apiClient.post("/employees", {
       name: input.name,
       email: input.email,
-      password: input.password,
       role: input.role,
       department: input.department,
       departmentId: input.departmentId,
@@ -135,6 +134,9 @@ export const employeeService = {
       joiningDate: input.joiningDate,
       status: input.status,
       reportingManagerId: input.reportingManagerId,
+      salary: input.salary,
+      salaryEffectiveFrom: input.salaryEffectiveFrom,
+      currency: input.currency || "INR",
     });
     return mapBackendEmployee(getApiItem(response, "employee"));
   },

@@ -13,6 +13,7 @@ import { AppCard } from "@/components/AppCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { usePeopleStore } from "@/store/peopleStore";
+import { useAuthStore } from "@/store/authStore";
 import { getManagerOptions } from "@/utils/hierarchy";
 
 const schema = z.object({
@@ -27,7 +28,9 @@ const schema = z.object({
   employmentType: z.string().min(1, "Select employment type"),
   location: z.string().trim().min(2, "Location must be at least 2 characters"),
   startDate: z.string().min(4, "Select a start date"),
-  salary: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Enter a valid salary"),
+  salary: z.string().trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Enter a valid salary")
+    .refine((value) => Number(value) > 0, "Salary must be greater than zero"),
   avatar: z.string().trim().optional().refine((value) => !value || /^https?:\/\/\S+$/i.test(value), "Enter a valid avatar URL"),
   reportingManagerId: z.string().optional(),
 });
@@ -38,6 +41,7 @@ function getErrorDescription(error) {
 
 export default function AddEmployee() {
   const navigate = useNavigate();
+  const currentUser = useAuthStore((state) => state.user);
   const employees = usePeopleStore((s) => s.employees);
   const departments = usePeopleStore((s) => s.departments);
   const designations = usePeopleStore((s) => s.designations);
@@ -169,7 +173,7 @@ export default function AddEmployee() {
                 <SelectContent>
                   <SelectItem value="employee">Employee</SelectItem>
                   <SelectItem value="hr">HR</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
+                  {currentUser?.role === "admin" && <SelectItem value="admin">Admin</SelectItem>}
                 </SelectContent>
               </Select>
               {errors.role && <p className="text-xs text-destructive">{errors.role.message}</p>}

@@ -222,7 +222,7 @@ export default function EmployeesList() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm font-medium leading-6 text-muted-foreground">
-              Required fields: name or firstName/lastName, email, password, phone, department, designation, role, employmentType, location, joiningDate, salary, and optional reportingManagerId or reportingManagerEmail.
+              Required fields: name or firstName/lastName, email, phone, department, designation, role, employmentType, location, joiningDate, salary, and optional reportingManagerId or reportingManagerEmail.
             </div>
             <Input
               type="file"
