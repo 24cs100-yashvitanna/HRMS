@@ -1,0 +1,12 @@
+ALTER TABLE "Attendance" RENAME COLUMN "checkInLatitude" TO "check_in_latitude";
+ALTER TABLE "Attendance" RENAME COLUMN "checkInLongitude" TO "check_in_longitude";
+ALTER TABLE "Attendance" RENAME COLUMN "checkInAccuracy" TO "check_in_accuracy";
+ALTER TABLE "Attendance" RENAME COLUMN "checkInDistanceFromOffice" TO "check_in_distance_from_office";
+ALTER TABLE "Attendance" RENAME COLUMN "checkOutLatitude" TO "check_out_latitude";
+ALTER TABLE "Attendance" RENAME COLUMN "checkOutLongitude" TO "check_out_longitude";
+ALTER TABLE "Attendance" RENAME COLUMN "checkOutAccuracy" TO "check_out_accuracy";
+ALTER TABLE "Attendance" RENAME COLUMN "checkOutDistanceFromOffice" TO "check_out_distance_from_office";
+ALTER TABLE "Attendance" RENAME COLUMN "checkInIp" TO "check_in_ip";
+ALTER TABLE "Attendance" RENAME COLUMN "checkOutIp" TO "check_out_ip";
+ALTER TABLE "Attendance" RENAME COLUMN "checkInUserAgent" TO "check_in_user_agent";
+ALTER TABLE "Attendance" RENAME COLUMN "checkOutUserAgent" TO "check_out_user_agent";

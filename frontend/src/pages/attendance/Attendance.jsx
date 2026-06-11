@@ -33,6 +33,39 @@ const toTimeOnly = (value) => {
 
 const normalizeText = (value) => String(value || "").trim().toLowerCase();
 
+const GEOLOCATION_OPTIONS = {
+  enableHighAccuracy: true,
+  timeout: 15000,
+  maximumAge: 0,
+};
+
+const getCurrentLocation = () =>
+  new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Location Access Required. Please enable GPS/Location Services to mark attendance."));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+        });
+      },
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          reject(new Error("Permission Required. Allow location access to continue with attendance check-in."));
+          return;
+        }
+
+        reject(new Error("Unable to fetch location. Please try again."));
+      },
+      GEOLOCATION_OPTIONS
+    );
+  });
+
 export default function Attendance() {
   const user = useAuthStore((state) => state.user);
   const isAdminView = user?.role === "admin" || user?.role === "hr";
@@ -95,14 +128,15 @@ export default function Attendance() {
   const handleCheckIn = async () => {
     setActionLoading(true);
     try {
-      await attendanceService.checkIn();
-      toast.success("Checked in successfully", {
+      const location = await getCurrentLocation();
+      const result = await attendanceService.checkIn(location);
+      toast.success(result.message || "Checked in successfully", {
         description: "Your attendance was recorded for today.",
       });
       await loadHistory();
     } catch (error) {
       toast.error("Unable to check in", {
-        description: getApiErrorMessage(error),
+        description: error?.response ? getApiErrorMessage(error) : error.message,
       });
     } finally {
       setActionLoading(false);
@@ -112,14 +146,15 @@ export default function Attendance() {
   const handleCheckOut = async () => {
     setActionLoading(true);
     try {
-      await attendanceService.checkOut();
-      toast.success("Checked out successfully", {
+      const location = await getCurrentLocation();
+      const result = await attendanceService.checkOut(location);
+      toast.success(result.message || "Checked out successfully", {
         description: "Your work session has been closed.",
       });
       await loadHistory();
     } catch (error) {
       toast.error("Unable to check out", {
-        description: getApiErrorMessage(error),
+        description: error?.response ? getApiErrorMessage(error) : error.message,
       });
     } finally {
       setActionLoading(false);

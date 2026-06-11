@@ -6,12 +6,18 @@ export const attendanceService = {
     const response = await apiClient.get("/attendance/history");
     return getApiItem(response, "attendance") || [];
   },
-  checkIn: async () => {
-    const response = await apiClient.post("/attendance/check-in");
-    return getApiItem(response, "attendance");
+  checkIn: async (location) => {
+    const response = await apiClient.post("/attendance/check-in", location);
+    return {
+      attendance: getApiItem(response, "attendance"),
+      message: response?.data?.message,
+    };
   },
-  checkOut: async () => {
-    const response = await apiClient.post("/attendance/check-out");
-    return getApiItem(response, "attendance");
+  checkOut: async (location) => {
+    const response = await apiClient.post("/attendance/check-out", location);
+    return {
+      attendance: getApiItem(response, "attendance"),
+      message: response?.data?.message,
+    };
   },
 };

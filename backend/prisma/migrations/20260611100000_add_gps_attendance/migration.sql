@@ -1,0 +1,13 @@
+ALTER TABLE "Attendance"
+ADD COLUMN "checkInLatitude" DOUBLE PRECISION,
+ADD COLUMN "checkInLongitude" DOUBLE PRECISION,
+ADD COLUMN "checkInAccuracy" DOUBLE PRECISION,
+ADD COLUMN "checkInDistanceFromOffice" DOUBLE PRECISION,
+ADD COLUMN "checkOutLatitude" DOUBLE PRECISION,
+ADD COLUMN "checkOutLongitude" DOUBLE PRECISION,
+ADD COLUMN "checkOutAccuracy" DOUBLE PRECISION,
+ADD COLUMN "checkOutDistanceFromOffice" DOUBLE PRECISION,
+ADD COLUMN "checkInIp" TEXT,
+ADD COLUMN "checkOutIp" TEXT,
+ADD COLUMN "checkInUserAgent" TEXT,
+ADD COLUMN "checkOutUserAgent" TEXT;

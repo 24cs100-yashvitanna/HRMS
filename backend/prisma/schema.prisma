@@ -111,15 +111,27 @@ model Designation {
 }
 
 model Attendance {
-  id         Int      @id @default(autoincrement())
-  employeeId Int
-  date       String
-  checkIn    DateTime?
-  checkOut   DateTime?
-  hours      Float    @default(0)
-  status     String   @default("Present")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id                        Int      @id @default(autoincrement())
+  employeeId                Int
+  date                      String
+  checkIn                   DateTime?
+  checkOut                  DateTime?
+  hours                     Float    @default(0)
+  status                    String   @default("Present")
+  checkInLatitude            Float?   @map("check_in_latitude")
+  checkInLongitude           Float?   @map("check_in_longitude")
+  checkInAccuracy            Float?   @map("check_in_accuracy")
+  checkInDistanceFromOffice  Float?   @map("check_in_distance_from_office")
+  checkOutLatitude           Float?   @map("check_out_latitude")
+  checkOutLongitude          Float?   @map("check_out_longitude")
+  checkOutAccuracy           Float?   @map("check_out_accuracy")
+  checkOutDistanceFromOffice Float?   @map("check_out_distance_from_office")
+  checkInIp                  String?  @map("check_in_ip")
+  checkOutIp                 String?  @map("check_out_ip")
+  checkInUserAgent           String?  @map("check_in_user_agent")
+  checkOutUserAgent          String?  @map("check_out_user_agent")
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
 
   employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
