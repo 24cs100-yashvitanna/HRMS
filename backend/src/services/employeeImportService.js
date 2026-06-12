@@ -29,24 +29,24 @@ const TEMPLATE_COLUMNS = [
 ];
 
 const TEMPLATE_EXAMPLE = {
-  firstName: "Rahul",
-  lastName: "Sharma",
+  firstName: "Neha",
+  lastName: "Kapoor",
   name: "",
-  email: "rahul.sharma@company.com",
-  password: DEFAULT_PASSWORD,
+  email: "neha.kapoor@company.com",
+  password: "Welcome@2026",
   phone: "+91 98765 43210",
   departmentId: "",
-  department: "Engineering",
+  department: "Technology",
   designationId: "",
   designation: "Software Engineer",
   role: "employee",
   employmentType: "Full-time",
-  location: "Bangalore, IN",
-  joiningDate: "2026-06-05",
+  location: "Ahmedabad, IN",
+  joiningDate: "2026-06-11",
   status: "Active",
   avatar: "",
   reportingManagerId: "",
-  reportingManagerEmail: "john.manager@company.com",
+  reportingManagerEmail: "manager@futurrizon.co",
   salary: "850000",
 };
 

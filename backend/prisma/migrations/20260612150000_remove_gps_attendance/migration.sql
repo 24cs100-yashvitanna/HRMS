@@ -1,0 +1,13 @@
+ALTER TABLE "Attendance"
+DROP COLUMN "check_in_latitude",
+DROP COLUMN "check_in_longitude",
+DROP COLUMN "check_in_accuracy",
+DROP COLUMN "check_in_distance_from_office",
+DROP COLUMN "check_out_latitude",
+DROP COLUMN "check_out_longitude",
+DROP COLUMN "check_out_accuracy",
+DROP COLUMN "check_out_distance_from_office",
+DROP COLUMN "check_in_ip",
+DROP COLUMN "check_out_ip",
+DROP COLUMN "check_in_user_agent",
+DROP COLUMN "check_out_user_agent";

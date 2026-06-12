@@ -8,56 +8,56 @@ datasource db {
 }
 
 model Employee {
-  id                 Int       @id @default(autoincrement())
-  name               String
-  email              String    @unique
-  password           String
-  role               String    @default("employee")
-  department         String?
-  phone              String?
-  designation        String?
-  avatar             String?
-  joiningDate        DateTime?
-  status             String?
-  departmentId       Int?
-  designationId      Int?
-  reportingManagerId Int?
+  id                  Int       @id @default(autoincrement())
+  name                String
+  email               String    @unique
+  password            String
+  role                String    @default("employee")
+  department          String?
+  phone               String?
+  designation         String?
+  avatar              String?
+  joiningDate         DateTime?
+  status              String?
+  departmentId        Int?
+  designationId       Int?
+  reportingManagerId  Int?
   mustSetPassword     Boolean   @default(false)
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?
   lastLoginAt         DateTime?
   tokenVersion        Int       @default(0)
-  createdAt          DateTime  @default(now())
+  createdAt           DateTime  @default(now())
 
-  orgDepartment      Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  jobDesignation     Designation?   @relation(fields: [designationId], references: [id], onDelete: SetNull)
-  reportingManager   Employee?      @relation("ReportingHierarchy", fields: [reportingManagerId], references: [id], onDelete: SetNull)
-  directReports      Employee[]     @relation("ReportingHierarchy")
-  headedDepartments  Department[]   @relation("DepartmentHead")
+  orgDepartment     Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  jobDesignation    Designation? @relation(fields: [designationId], references: [id], onDelete: SetNull)
+  reportingManager  Employee?    @relation("ReportingHierarchy", fields: [reportingManagerId], references: [id], onDelete: SetNull)
+  directReports     Employee[]   @relation("ReportingHierarchy")
+  headedDepartments Department[] @relation("DepartmentHead")
 
-  attendance         Attendance[]
-  leaveRequests      LeaveRequest[]
-  leaveApprovals     LeaveRequest[] @relation("LeaveApprovals")
-  pendingLeaveApprovals LeaveRequest[] @relation("PendingLeaveApprovals")
-  compensations      EmployeeCompensation[]
-  payrollProfile     PayrollProfile?
-  payrollRuns        PayrollRun[]    @relation("PayrollRunGenerator")
-  payrollItems       PayrollItem[]
-  announcements      Announcement[]  @relation("AnnouncementAuthor")
-  policyDocuments    PolicyDocument[] @relation("PolicyDocumentUpdater")
-  onboardingTasks    EmployeeOnboardingTask[]
-  lifecycleProcesses LifecycleProcess[] @relation("LifecycleEmployee")
-  lifecycleCreated    LifecycleProcess[] @relation("LifecycleCreator")
-  lifecycleApprovals  LifecycleTask[]    @relation("LifecycleTaskApprover")
-  performanceReviews  PerformanceReview[] @relation("PerformanceReviewEmployee")
-  managedPerformanceReviews PerformanceReview[] @relation("PerformanceReviewManager")
-  performanceCyclesCreated PerformanceReviewCycle[] @relation("PerformanceCycleCreator")
-  performanceParametersCreated PerformanceParameter[] @relation("PerformanceParameterCreator")
-  accountTokens AccountToken[]
-  organizedMeetings Meeting[] @relation("MeetingOrganizer")
-  meetingParticipations MeetingParticipant[]
-  meetingNotifications MeetingNotification[]
-  meetingAuditEntries MeetingAuditLog[] @relation("MeetingAuditActor")
+  attendance                   Attendance[]
+  leaveRequests                LeaveRequest[]
+  leaveApprovals               LeaveRequest[]           @relation("LeaveApprovals")
+  pendingLeaveApprovals        LeaveRequest[]           @relation("PendingLeaveApprovals")
+  compensations                EmployeeCompensation[]
+  payrollProfile               PayrollProfile?
+  payrollRuns                  PayrollRun[]             @relation("PayrollRunGenerator")
+  payrollItems                 PayrollItem[]
+  announcements                Announcement[]           @relation("AnnouncementAuthor")
+  policyDocuments              PolicyDocument[]         @relation("PolicyDocumentUpdater")
+  onboardingTasks              EmployeeOnboardingTask[]
+  lifecycleProcesses           LifecycleProcess[]       @relation("LifecycleEmployee")
+  lifecycleCreated             LifecycleProcess[]       @relation("LifecycleCreator")
+  lifecycleApprovals           LifecycleTask[]          @relation("LifecycleTaskApprover")
+  performanceReviews           PerformanceReview[]      @relation("PerformanceReviewEmployee")
+  managedPerformanceReviews    PerformanceReview[]      @relation("PerformanceReviewManager")
+  performanceCyclesCreated     PerformanceReviewCycle[] @relation("PerformanceCycleCreator")
+  performanceParametersCreated PerformanceParameter[]   @relation("PerformanceParameterCreator")
+  accountTokens                AccountToken[]
+  organizedMeetings            Meeting[]                @relation("MeetingOrganizer")
+  meetingParticipations        MeetingParticipant[]
+  meetingNotifications         MeetingNotification[]
+  meetingAuditEntries          MeetingAuditLog[]        @relation("MeetingAuditActor")
 }
 
 model AccountToken {
@@ -90,9 +90,9 @@ model Department {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  head         Employee?      @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
-  employees    Employee[]
-  designations Designation[]
+  head                  Employee?              @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
+  employees             Employee[]
+  designations          Designation[]
   performanceParameters PerformanceParameter[]
 }
 
@@ -111,54 +111,42 @@ model Designation {
 }
 
 model Attendance {
-  id                        Int      @id @default(autoincrement())
-  employeeId                Int
-  date                      String
-  checkIn                   DateTime?
-  checkOut                  DateTime?
-  hours                     Float    @default(0)
-  status                    String   @default("Present")
-  checkInLatitude            Float?   @map("check_in_latitude")
-  checkInLongitude           Float?   @map("check_in_longitude")
-  checkInAccuracy            Float?   @map("check_in_accuracy")
-  checkInDistanceFromOffice  Float?   @map("check_in_distance_from_office")
-  checkOutLatitude           Float?   @map("check_out_latitude")
-  checkOutLongitude          Float?   @map("check_out_longitude")
-  checkOutAccuracy           Float?   @map("check_out_accuracy")
-  checkOutDistanceFromOffice Float?   @map("check_out_distance_from_office")
-  checkInIp                  String?  @map("check_in_ip")
-  checkOutIp                 String?  @map("check_out_ip")
-  checkInUserAgent           String?  @map("check_in_user_agent")
-  checkOutUserAgent          String?  @map("check_out_user_agent")
-  createdAt                 DateTime @default(now())
-  updatedAt                 DateTime @updatedAt
+  id         Int       @id @default(autoincrement())
+  employeeId Int
+  date       String
+  checkIn    DateTime?
+  checkOut   DateTime?
+  hours      Float     @default(0)
+  status     String    @default("Present")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
-  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
   @@unique([employeeId, date])
 }
 
 model LeaveRequest {
-  id             Int       @id @default(autoincrement())
-  employeeId     Int
-  type           String
-  startDate      DateTime
-  endDate        DateTime
-  days           Int
-  reason         String
-  status         String    @default("Pending")
-  approverId     Int?
-  pendingApproverId Int?
-  approvalChain  Json      @default("[]")
-  currentApprovalIndex Int @default(0)
-  decisionComment String?
-  decidedAt      DateTime?
-  approvalHistory Json     @default("[]")
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id                   Int       @id @default(autoincrement())
+  employeeId           Int
+  type                 String
+  startDate            DateTime
+  endDate              DateTime
+  days                 Int
+  reason               String
+  status               String    @default("Pending")
+  approverId           Int?
+  pendingApproverId    Int?
+  approvalChain        Json      @default("[]")
+  currentApprovalIndex Int       @default(0)
+  decisionComment      String?
+  decidedAt            DateTime?
+  approvalHistory      Json      @default("[]")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
-  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  approver       Employee? @relation("LeaveApprovals", fields: [approverId], references: [id], onDelete: SetNull)
+  employee        Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  approver        Employee? @relation("LeaveApprovals", fields: [approverId], references: [id], onDelete: SetNull)
   pendingApprover Employee? @relation("PendingLeaveApprovals", fields: [pendingApproverId], references: [id], onDelete: SetNull)
 
   @@index([employeeId, status])
@@ -182,84 +170,84 @@ model EmployeeCompensation {
 }
 
 model PayrollProfile {
-  id              Int      @id @default(autoincrement())
-  employeeId      Int      @unique
-  basicSalary     Decimal  @default(0) @db.Decimal(12, 2)
-  allowance       Decimal  @default(0) @db.Decimal(12, 2)
-  fixedDeduction  Decimal  @default(0) @db.Decimal(12, 2)
-  effectiveFrom   DateTime @default(now())
-  isActive        Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id             Int      @id @default(autoincrement())
+  employeeId     Int      @unique
+  basicSalary    Decimal  @default(0) @db.Decimal(12, 2)
+  allowance      Decimal  @default(0) @db.Decimal(12, 2)
+  fixedDeduction Decimal  @default(0) @db.Decimal(12, 2)
+  effectiveFrom  DateTime @default(now())
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  employee        Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 }
 
 model PayrollRun {
-  id              Int      @id @default(autoincrement())
-  period          String   @unique
-  status          String   @default("Draft")
-  generatedById   Int?
-  totalEmployees  Int      @default(0)
-  grossTotal      Decimal  @default(0) @db.Decimal(12, 2)
-  deductionTotal  Decimal  @default(0) @db.Decimal(12, 2)
-  netTotal        Decimal  @default(0) @db.Decimal(12, 2)
-  generatedAt     DateTime @default(now())
-  paidAt          DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id             Int       @id @default(autoincrement())
+  period         String    @unique
+  status         String    @default("Draft")
+  generatedById  Int?
+  totalEmployees Int       @default(0)
+  grossTotal     Decimal   @default(0) @db.Decimal(12, 2)
+  deductionTotal Decimal   @default(0) @db.Decimal(12, 2)
+  netTotal       Decimal   @default(0) @db.Decimal(12, 2)
+  generatedAt    DateTime  @default(now())
+  paidAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  generatedBy     Employee?     @relation("PayrollRunGenerator", fields: [generatedById], references: [id], onDelete: SetNull)
-  items           PayrollItem[]
+  generatedBy Employee?     @relation("PayrollRunGenerator", fields: [generatedById], references: [id], onDelete: SetNull)
+  items       PayrollItem[]
 }
 
 model PayrollItem {
-  id              Int      @id @default(autoincrement())
+  id              Int       @id @default(autoincrement())
   payrollRunId    Int
   employeeId      Int
   period          String
-  annualSalary    Decimal  @default(0) @db.Decimal(14, 2)
-  monthlySalary   Decimal  @default(0) @db.Decimal(12, 2)
-  workingDays     Decimal  @default(0) @db.Decimal(5, 2)
-  paidLeaveDays   Decimal  @default(0) @db.Decimal(5, 2)
-  unpaidLeaveDays Decimal  @default(0) @db.Decimal(5, 2)
-  absentDays      Decimal  @default(0) @db.Decimal(5, 2)
-  payableDays     Decimal  @default(0) @db.Decimal(5, 2)
-  lopDays         Decimal  @default(0) @db.Decimal(5, 2)
-  lopDeduction    Decimal  @default(0) @db.Decimal(12, 2)
-  basicSalary     Decimal  @default(0) @db.Decimal(12, 2)
-  allowance       Decimal  @default(0) @db.Decimal(12, 2)
-  grossPay        Decimal  @default(0) @db.Decimal(12, 2)
-  taxDeduction    Decimal  @default(0) @db.Decimal(12, 2)
-  fixedDeduction  Decimal  @default(0) @db.Decimal(12, 2)
-  totalDeduction  Decimal  @default(0) @db.Decimal(12, 2)
-  netPay          Decimal  @default(0) @db.Decimal(12, 2)
-  status          String   @default("Generated")
+  annualSalary    Decimal   @default(0) @db.Decimal(14, 2)
+  monthlySalary   Decimal   @default(0) @db.Decimal(12, 2)
+  workingDays     Decimal   @default(0) @db.Decimal(5, 2)
+  paidLeaveDays   Decimal   @default(0) @db.Decimal(5, 2)
+  unpaidLeaveDays Decimal   @default(0) @db.Decimal(5, 2)
+  absentDays      Decimal   @default(0) @db.Decimal(5, 2)
+  payableDays     Decimal   @default(0) @db.Decimal(5, 2)
+  lopDays         Decimal   @default(0) @db.Decimal(5, 2)
+  lopDeduction    Decimal   @default(0) @db.Decimal(12, 2)
+  basicSalary     Decimal   @default(0) @db.Decimal(12, 2)
+  allowance       Decimal   @default(0) @db.Decimal(12, 2)
+  grossPay        Decimal   @default(0) @db.Decimal(12, 2)
+  taxDeduction    Decimal   @default(0) @db.Decimal(12, 2)
+  fixedDeduction  Decimal   @default(0) @db.Decimal(12, 2)
+  totalDeduction  Decimal   @default(0) @db.Decimal(12, 2)
+  netPay          Decimal   @default(0) @db.Decimal(12, 2)
+  status          String    @default("Generated")
   paidAt          DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  payrollRun      PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
-  employee        Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  payrollRun PayrollRun @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  employee   Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
   @@unique([payrollRunId, employeeId])
   @@index([employeeId, period])
 }
 
 model Announcement {
-  id          Int      @id @default(autoincrement())
-  title       String
-  body        String
-  category    String   @default("Company")
-  priority    String   @default("Medium")
-  visibility  String   @default("all")
-  pinned      Boolean  @default(false)
-  isActive    Boolean  @default(true)
-  authorId    Int?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         Int      @id @default(autoincrement())
+  title      String
+  body       String
+  category   String   @default("Company")
+  priority   String   @default("Medium")
+  visibility String   @default("all")
+  pinned     Boolean  @default(false)
+  isActive   Boolean  @default(true)
+  authorId   Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  author      Employee? @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  author Employee? @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([visibility, isActive, createdAt])
 }
@@ -359,21 +347,21 @@ model PolicyDocument {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  updatedBy   Employee? @relation("PolicyDocumentUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedBy Employee? @relation("PolicyDocumentUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([category, isActive, status, updatedAt])
 }
 
 model OnboardingTask {
-  id          Int      @id @default(autoincrement())
-  code        String   @unique
-  label       String
-  owner       String   @default("Employee")
-  required    Boolean  @default(true)
-  sortOrder   Int      @default(0)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        Int      @id @default(autoincrement())
+  code      String   @unique
+  label     String
+  owner     String   @default("Employee")
+  required  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   employeeTasks EmployeeOnboardingTask[]
 
@@ -444,18 +432,18 @@ model LifecycleTaskTemplate {
 }
 
 model LifecycleProcess {
-  id           Int       @id @default(autoincrement())
-  employeeId   Int
+  id          Int       @id @default(autoincrement())
+  employeeId  Int
   /// Deprecated checklist compatibility pointer to the default checklist row.
-  templateId   Int
-  type         String
-  status       String    @default("In Progress")
-  startDate    DateTime  @default(now())
-  targetDate   DateTime?
-  completedAt  DateTime?
-  createdById  Int?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  templateId  Int
+  type        String
+  status      String    @default("In Progress")
+  startDate   DateTime  @default(now())
+  targetDate  DateTime?
+  completedAt DateTime?
+  createdById Int?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   employee  Employee          @relation("LifecycleEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
   template  LifecycleTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
@@ -514,7 +502,7 @@ model PerformanceReviewCycle {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  createdBy Employee? @relation("PerformanceCycleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy Employee?           @relation("PerformanceCycleCreator", fields: [createdById], references: [id], onDelete: SetNull)
   reviews   PerformanceReview[]
 
   @@index([status, periodStart, periodEnd])
@@ -543,9 +531,9 @@ model PerformanceReview {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  cycle    PerformanceReviewCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
-  employee Employee @relation("PerformanceReviewEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
-  manager  Employee? @relation("PerformanceReviewManager", fields: [managerId], references: [id], onDelete: SetNull)
+  cycle            PerformanceReviewCycle       @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  employee         Employee                     @relation("PerformanceReviewEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  manager          Employee?                    @relation("PerformanceReviewManager", fields: [managerId], references: [id], onDelete: SetNull)
   parameterRatings PerformanceParameterRating[]
 
   @@unique([cycleId, employeeId])
@@ -557,19 +545,19 @@ model PerformanceReview {
 }
 
 model PerformanceParameter {
-  id             Int      @id @default(autoincrement())
-  name           String
-  description    String?
-  department     String?
-  departmentId   Int?
-  weight         Decimal  @default(1) @db.Decimal(5, 2)
-  isActive       Boolean  @default(true)
-  createdById    Int?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id           Int      @id @default(autoincrement())
+  name         String
+  description  String?
+  department   String?
+  departmentId Int?
+  weight       Decimal  @default(1) @db.Decimal(5, 2)
+  isActive     Boolean  @default(true)
+  createdById  Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  departmentRef Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  createdBy     Employee?  @relation("PerformanceParameterCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  departmentRef Department?                  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  createdBy     Employee?                    @relation("PerformanceParameterCreator", fields: [createdById], references: [id], onDelete: SetNull)
   ratings       PerformanceParameterRating[]
 
   @@index([departmentId, department, isActive])

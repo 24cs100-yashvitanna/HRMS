@@ -23,6 +23,10 @@ CLIENT_URL=http://localhost:5173
 
 Readiness checks PostgreSQL through Prisma and should be used by deployment platforms before routing traffic.
 
+## Attendance
+
+Attendance uses a simple authenticated check-in and check-out workflow. It does not request browser location permission, collect coordinates, or enforce office geofencing.
+
 ## Document Storage
 
 Policy documents currently default to local storage at `backend/storage/policies`. For a single-server deployment this is acceptable for MVP use.

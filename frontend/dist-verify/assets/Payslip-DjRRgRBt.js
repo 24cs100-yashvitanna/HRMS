@@ -1,0 +1,69 @@
+import{l as $,k as e,q,L as D}from"./vendor-react-BfNGcICI.js";import{i as I,x as P,n as O,B as L,A as z,b as H,a as M,t as U,l as E}from"./index-2xcH2_6d.js";import{C as R,a as S}from"./card-DL2ZMSgR.js";import{y as B}from"./vendor-radix-BLRQNm0E.js";import{S as W}from"./StatusBadge-h2hCoH9G.js";import{p as G}from"./payrollService-DV-EF_wW.js";import{s as Y}from"./settingsService-B-ygc44g.js";import{c as T,a8 as Q,F as _}from"./vendor-icons-CUTTi8td.js";import"./vendor-recharts-BMzYAt0t.js";const v=$.forwardRef(({className:a,orientation:t="horizontal",decorative:o=!0,...l},i)=>e.jsx(B,{ref:i,decorative:o,orientation:t,className:I("shrink-0 bg-border",t==="horizontal"?"h-[1px] w-full":"h-full w-[1px]",a),...l}));v.displayName=B.displayName;const k={legalName:"",hq:"",domain:""};function ie(){const{id:a}=q(),[t,o]=$.useState(null),[l,i]=$.useState(k),[m,c]=$.useState(!0);if($.useEffect(()=>{let p=!0;return c(!0),Promise.all([G.fetchPayslip(a),Y.fetchSettings().catch(()=>null)]).then(([j,y])=>{p&&(o(j),i((y==null?void 0:y.company)||k))}).catch(j=>{p&&o(null),P.error("Unable to load payslip",{description:O(j,"Please try again.")})}).finally(()=>{p&&c(!1)}),()=>{p=!1}},[a]),m)return e.jsx("div",{className:"text-sm text-muted-foreground","data-testid":"payslip-page",children:"Loading payslip..."});if(!t)return e.jsxs("div",{className:"space-y-4 max-w-4xl","data-testid":"payslip-page",children:[e.jsxs(D,{to:"/payroll",className:"inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5",children:[e.jsx(T,{className:"h-3.5 w-3.5"})," Back to payroll"]}),e.jsx(R,{className:"border-border rounded-xl",children:e.jsx(S,{className:"p-8 text-sm text-muted-foreground",children:"Payslip was not found for this employee or payroll item."})})]});const s=t,d=s.totalDeduction??(s.tax||0)+(s.insurance||0)+(s.retirement||0),f=s.basicSalary??(s.gross||0)-(s.bonus||0),u=s.periodLabel||s.period||"Current period",x=X({p:s,basicSalary:f,totalDeductions:d}),b=()=>{const p=window.open("","_blank","width=900,height=700");if(!p){P.error("Unable to open print view",{description:"Please allow pop-ups for this site and try again."});return}p.document.write(J({p:s,periodLabel:u,rows:x,company:l})),p.document.close(),p.focus(),p.print()},A=()=>{const p=V({p:s,periodLabel:u,rows:x,company:l}),j=URL.createObjectURL(new Blob([p],{type:"application/pdf"})),y=document.createElement("a");y.href=j,y.download=`payslip-${s.employeeId}-${s.period||u}.pdf`,document.body.appendChild(y),y.click(),y.remove(),URL.revokeObjectURL(j),P.success("Payslip downloaded",{description:`${s.employeeName} · ${u}`})};return e.jsxs("div",{className:"space-y-6 max-w-4xl","data-testid":"payslip-page",children:[e.jsxs("div",{className:"flex items-center justify-between",children:[e.jsxs(D,{to:"/payroll",className:"inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5",children:[e.jsx(T,{className:"h-3.5 w-3.5"})," Back to payroll"]}),e.jsxs("div",{className:"flex gap-2",children:[e.jsxs(L,{variant:"outline",size:"sm",onClick:b,"data-testid":"payslip-print",children:[e.jsx(Q,{className:"h-4 w-4 mr-1.5"})," Print"]}),e.jsxs(L,{size:"sm",onClick:A,"data-testid":"payslip-download",children:[e.jsx(_,{className:"h-4 w-4 mr-1.5"})," Download PDF"]})]})]}),e.jsxs(R,{className:"border-border rounded-xl overflow-hidden",children:[e.jsx("div",{className:"bg-primary text-primary-foreground p-8",children:e.jsxs("div",{className:"flex items-center justify-between",children:[e.jsxs("div",{children:[e.jsx("p",{className:"overline text-primary-foreground/60",children:l.legalName||"Company"}),e.jsx("h2",{className:"font-display text-2xl sm:text-3xl font-semibold mt-1",children:"Payslip"}),e.jsx("p",{className:"text-primary-foreground/70 text-sm mt-1",children:l.hq||"Headquarters not configured"})]}),e.jsxs("div",{className:"text-right",children:[e.jsx("p",{className:"overline text-primary-foreground/60",children:"Pay period"}),e.jsx("div",{className:"font-display text-2xl font-semibold mt-1",children:u}),e.jsx("div",{className:"mt-2",children:e.jsx(W,{status:s.status})})]})]})}),e.jsxs(S,{className:"p-8 space-y-8",children:[e.jsxs("div",{className:"flex items-center gap-4",children:[e.jsxs(z,{className:"h-14 w-14",children:[e.jsx(H,{src:s.avatar}),e.jsx(M,{children:U(s.employeeName)})]}),e.jsxs("div",{className:"flex-1",children:[e.jsx("div",{className:"font-display text-xl font-semibold",children:s.employeeName}),e.jsxs("div",{className:"text-sm text-muted-foreground",children:[s.title||s.designation," - ",s.department]})]}),e.jsxs("div",{className:"text-right text-sm",children:[e.jsx("div",{className:"text-muted-foreground",children:"Employee ID"}),e.jsx("div",{className:"font-mono font-medium",children:s.employeeId})]})]}),e.jsx(v,{}),e.jsxs("div",{children:[e.jsx("p",{className:"overline mb-3",children:"Payable days"}),e.jsxs("div",{className:"grid grid-cols-2 gap-3 sm:grid-cols-5",children:[e.jsx(N,{label:"Working",value:s.workingDays}),e.jsx(N,{label:"Paid leave",value:s.paidLeaveDays}),e.jsx(N,{label:"Unpaid leave",value:s.unpaidLeaveDays}),e.jsx(N,{label:"LOP",value:s.lopDays}),e.jsx(N,{label:"Payable",value:s.payableDays})]})]}),e.jsx(v,{}),e.jsxs("div",{className:"grid grid-cols-1 md:grid-cols-2 gap-8",children:[e.jsxs("div",{children:[e.jsx("p",{className:"overline mb-3",children:"Earnings"}),e.jsxs("div",{className:"space-y-3",children:[e.jsx(h,{label:"Basic salary",value:f}),e.jsx(h,{label:"Allowance",value:s.allowance||s.bonus||0})]}),e.jsx(v,{className:"my-3"}),e.jsx(h,{label:"Total earnings",value:s.gross,bold:!0})]}),e.jsxs("div",{children:[e.jsx("p",{className:"overline mb-3",children:"Deductions"}),e.jsxs("div",{className:"space-y-3",children:[e.jsx(h,{label:"Withholding deduction",value:s.tax||0,negative:!0}),e.jsx(h,{label:"Fixed deduction",value:s.fixedDeduction||s.retirement||0,negative:!0}),e.jsx(h,{label:`LOP deduction (${s.lopDays||0} days)`,value:s.lopDeduction||0,negative:!0})]}),e.jsx(v,{className:"my-3"}),e.jsx(h,{label:"Total deductions",value:d,bold:!0,negative:!0})]})]}),e.jsx(v,{}),e.jsxs("div",{className:"bg-muted/40 rounded-xl border border-border p-6 flex items-center justify-between",children:[e.jsxs("div",{children:[e.jsx("p",{className:"overline",children:"Net pay"}),e.jsxs("p",{className:"text-xs text-muted-foreground mt-1",children:["Payroll item #",s.id]})]}),e.jsx("div",{className:"font-display text-4xl font-semibold",children:E(s.net)})]}),e.jsxs("p",{className:"text-xs text-muted-foreground",children:["This payslip is generated automatically. For any discrepancies, contact people@",l.domain||"company","."]})]})]})]})}function N({label:a,value:t}){return e.jsxs("div",{className:"rounded-lg border border-border bg-muted/30 px-3 py-2",children:[e.jsx("div",{className:"text-xs text-muted-foreground",children:a}),e.jsxs("div",{className:"mt-1 font-mono text-sm font-semibold",children:[Number(t||0),"d"]})]})}function h({label:a,value:t,negative:o,bold:l}){return e.jsxs("div",{className:"flex items-center justify-between text-sm",children:[e.jsx("span",{className:l?"font-semibold":"text-muted-foreground",children:a}),e.jsxs("span",{className:`font-mono ${l?"font-semibold":""} ${o?"text-destructive":""}`,children:[o?"-":"",E(Math.abs(t||0))]})]})}const w=a=>`INR ${Math.round(Number(a||0)).toLocaleString("en-IN")}`,r=(a="")=>String(a).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"),K=(a="")=>String(a).replace(/[^\x20-\x7E]/g," ").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");function X({p:a,basicSalary:t,totalDeductions:o}){return[["Basic salary",t],["Allowance",a.allowance||a.bonus||0],["Total earnings",a.gross],["Withholding deduction",-(a.tax||0)],["Fixed deduction",-(a.fixedDeduction||a.retirement||0)],[`LOP deduction (${a.lopDays||0} days)`,-(a.lopDeduction||0)],["Total deductions",-o],["Net pay",a.net]]}function J({p:a,periodLabel:t,rows:o,company:l}){const i=o.map(([m,c])=>`
+      <tr>
+        <td>${r(m)}</td>
+        <td class="amount">${r(w(c))}</td>
+      </tr>
+    `).join("");return`
+    <!doctype html>
+    <html>
+      <head>
+        <title>Payslip ${r(t)}</title>
+        <style>
+          body { font-family: Arial, sans-serif; color: #111827; margin: 32px; }
+          .header { background: #111827; color: white; padding: 28px; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; }
+          .content { border: 1px solid #e5e7eb; border-top: 0; padding: 28px; border-radius: 0 0 12px 12px; }
+          .muted { color: #6b7280; font-size: 12px; }
+          h1, h2, p { margin: 0; }
+          h1 { font-size: 28px; margin-top: 6px; }
+          h2 { font-size: 20px; margin-top: 20px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+          td { padding: 12px 0; border-bottom: 1px solid #e5e7eb; }
+          .amount { text-align: right; font-family: Consolas, monospace; font-weight: 600; }
+          .net { margin-top: 24px; padding: 20px; background: #f3f4f6; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+          .net strong { font-size: 28px; }
+          @media print { body { margin: 16mm; } }
+        </style>
+      </head>
+      <body>
+        <section class="header">
+          <div>
+            <p class="muted">${r(l.legalName||"Company")}</p>
+            <h1>Payslip</h1>
+            <p class="muted">${r(l.hq||"Headquarters not configured")}</p>
+          </div>
+          <div style="text-align:right">
+            <p class="muted">Pay period</p>
+            <h2>${r(t)}</h2>
+            <p>${r(a.status||"Generated")}</p>
+          </div>
+        </section>
+        <section class="content">
+          <h2>${r(a.employeeName)}</h2>
+          <p class="muted">${r(a.title||a.designation||"")} - ${r(a.department||"")}</p>
+          <p class="muted">Employee ID: ${r(a.employeeId)}</p>
+          <p class="muted" style="margin-top:12px">
+            Working days: ${r(a.workingDays||0)} |
+            Paid leave: ${r(a.paidLeaveDays||0)} |
+            Unpaid leave: ${r(a.unpaidLeaveDays||0)} |
+            LOP days: ${r(a.lopDays||0)} |
+            Payable days: ${r(a.payableDays||0)}
+          </p>
+          <table>${i}</table>
+          <div class="net"><span>Net pay</span><strong>${r(w(a.net))}</strong></div>
+          <p class="muted" style="margin-top:24px">This payslip is generated automatically. For any discrepancies, contact people@${r(l.domain||"company")}.</p>
+        </section>
+      </body>
+    </html>
+  `}function V({p:a,periodLabel:t,rows:o,company:l}){const i=o.slice(0,3),m=o.slice(3,7),c=[g(0,0,612,792,"0.98 0.98 0.96"),g(42,626,528,116,"0.07 0.12 0.22"),g(42,596,528,30,"0.90 0.94 0.96"),n(l.legalName||"Company",66,708,10,"F1","0.88 0.92 0.96"),n("PAYSLIP",66,680,28,"F2","1 1 1"),n(l.hq||"Headquarters not configured",66,658,10,"F1","0.78 0.84 0.90"),n("Pay period",438,704,9,"F1","0.78 0.84 0.90"),n(t,438,681,20,"F2","1 1 1"),n(a.status||"Generated",438,658,11,"F2","0.74 0.90 0.78"),n(`Payroll item #${a.id}`,66,606,10,"F1","0.22 0.28 0.36"),n(`Generated for ${a.employeeName}`,390,606,10,"F1","0.22 0.28 0.36"),n("Employee details",58,556,12,"F2","0.07 0.12 0.22"),g(42,456,528,82,"1 1 1"),F(42,538,570,538,"0.88 0.90 0.94"),F(306,456,306,538,"0.88 0.90 0.94"),n("Name",60,514,9,"F1","0.43 0.47 0.54"),n(a.employeeName,60,494,13,"F2","0.07 0.12 0.22"),n("Employee ID",330,514,9,"F1","0.43 0.47 0.54"),n(String(a.employeeId),330,494,13,"F2","0.07 0.12 0.22"),n("Designation",60,474,9,"F1","0.43 0.47 0.54"),n(a.title||a.designation||"-",60,458,11,"F1","0.07 0.12 0.22"),n("Department",330,474,9,"F1","0.43 0.47 0.54"),n(a.department||"-",330,458,11,"F1","0.07 0.12 0.22"),n(`Days: ${a.payableDays||0} payable / ${a.workingDays||0} working / ${a.lopDays||0} LOP`,58,432,10,"F1","0.43 0.47 0.54"),n("Earnings",58,408,12,"F2","0.07 0.12 0.22"),n("Deductions",330,408,12,"F2","0.07 0.12 0.22"),...C(42,252,244,i,"0.12 0.47 0.34",26),...C(314,252,256,m,"0.73 0.27 0.19",26),g(42,216,528,56,"0.94 0.96 0.97"),n("Net pay",64,246,11,"F1","0.43 0.47 0.54"),n(w(a.net),374,238,24,"F2","0.07 0.12 0.22"),n("This amount is calculated from the payroll run stored in HRMS.",64,226,9,"F1","0.43 0.47 0.54"),F(42,174,570,174,"0.86 0.88 0.92"),n(`This payslip is generated automatically. For discrepancies, contact people@${l.domain||"company"}.`,42,154,9,"F1","0.43 0.47 0.54")].join(`
+`),s=["1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj","2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj","3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj","4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj","5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj",`6 0 obj << /Length ${c.length} >> stream
+${c}
+endstream endobj`];let d=`%PDF-1.4
+`;const f=[0];s.forEach(x=>{f.push(d.length),d+=`${x}
+`});const u=d.length;return d+=`xref
+0 ${s.length+1}
+0000000000 65535 f 
+`,f.slice(1).forEach(x=>{d+=`${String(x).padStart(10,"0")} 00000 n 
+`}),d+=`trailer << /Size ${s.length+1} /Root 1 0 R >>
+startxref
+${u}
+%%EOF`,d}function n(a,t,o,l=10,i="F1",m="0 0 0"){return`BT ${m} rg /${i} ${l} Tf ${t} ${o} Td (${K(a)}) Tj ET`}function g(a,t,o,l,i){return`q ${i} rg ${a} ${t} ${o} ${l} re f Q`}function F(a,t,o,l,i="0 0 0"){return`q ${i} RG 0.8 w ${a} ${t} m ${o} ${l} l S Q`}function C(a,t,o,l,i,m=34){const c=m*l.length+32,s=a+o-16,d=[g(a,t,o,c,"1 1 1"),g(a,t+c-32,o,32,i),n("Component",a+16,t+c-21,9,"F2","1 1 1"),n("Amount",s-44,t+c-21,9,"F2","1 1 1")];return l.forEach(([f,u],x)=>{const b=t+c-32-m*(x+1);d.push(F(a,b,a+o,b,"0.88 0.90 0.94")),d.push(n(f,a+16,b+13,10,x===l.length-1?"F2":"F1","0.07 0.12 0.22")),d.push(n(w(u),s-72,b+13,10,"F2",u<0?"0.73 0.27 0.19":"0.07 0.12 0.22"))}),d}export{ie as default};

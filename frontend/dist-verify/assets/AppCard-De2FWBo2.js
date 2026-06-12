@@ -1,1 +1,0 @@
-import{k as o}from"./vendor-react-C-otk9js.js";import{C as s}from"./card-DVnpXmK8.js";import{h as t}from"./index-CMrkqzC-.js";function m({className:r,...a}){return o.jsx(s,{className:t("surface-card rounded-xl transition-all duration-300 hover:shadow-[0_20px_44px_hsl(222_47%_11%/0.095)]",r),...a})}export{m as A};

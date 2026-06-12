@@ -1,1 +1,0 @@
-import{k as r}from"./vendor-react-C-otk9js.js";function l({children:a,footer:e}){return r.jsxs("div",{className:"surface-card min-w-0 overflow-hidden rounded-xl",children:[r.jsx("div",{className:"max-w-full overflow-x-auto overscroll-x-contain",children:a}),e&&r.jsx("div",{className:"border-t border-border/70 bg-muted/40",children:e})]})}export{l as D};

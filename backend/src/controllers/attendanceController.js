@@ -1,11 +1,6 @@
 const attendanceService = require("../services/attendanceService");
 const { sendError, sendSuccess } = require("../utils/apiResponse");
 
-const getRequestAudit = (req) => ({
-  ip: req.ip || req.socket?.remoteAddress || null,
-  userAgent: req.get("user-agent") || null,
-});
-
 const getAttendanceHistory = async (req, res, next) => {
   try {
     const attendance = await attendanceService.getHistory({
@@ -22,8 +17,6 @@ const checkIn = async (req, res, next) => {
   try {
     const attendance = await attendanceService.checkIn({
       employeeId: req.employee.id,
-      location: req.body,
-      requestAudit: getRequestAudit(req),
     });
 
     return sendSuccess(res, 201, "Checked in successfully", { attendance });
@@ -40,8 +33,6 @@ const checkOut = async (req, res, next) => {
   try {
     const attendance = await attendanceService.checkOut({
       employeeId: req.employee.id,
-      location: req.body,
-      requestAudit: getRequestAudit(req),
     });
 
     return sendSuccess(res, 200, "Checked out successfully", { attendance });

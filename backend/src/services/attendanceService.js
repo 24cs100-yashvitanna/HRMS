@@ -1,5 +1,4 @@
 const prisma = require("../database/prisma");
-const env = require("../config/env");
 
 const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
@@ -46,82 +45,6 @@ const createHttpError = (message, statusCode) => {
   return error;
 };
 
-const toRadians = (degrees) => (degrees * Math.PI) / 180;
-
-const calculateDistanceMeters = (latitude, longitude, officeLatitude, officeLongitude) => {
-  const earthRadiusMeters = 6371000;
-  const latitudeDelta = toRadians(officeLatitude - latitude);
-  const longitudeDelta = toRadians(officeLongitude - longitude);
-  const startLatitude = toRadians(latitude);
-  const endLatitude = toRadians(officeLatitude);
-
-  const haversine =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(startLatitude) * Math.cos(endLatitude) * Math.sin(longitudeDelta / 2) ** 2;
-  const normalizedHaversine = Math.min(1, Math.max(0, haversine));
-
-  return earthRadiusMeters * 2 * Math.atan2(Math.sqrt(normalizedHaversine), Math.sqrt(1 - normalizedHaversine));
-};
-
-const validateLocation = (location = {}) => {
-  const latitude = Number(location.latitude);
-  const longitude = Number(location.longitude);
-  const accuracy = Number(location.accuracy);
-
-  if (
-    location.latitude === undefined ||
-    location.longitude === undefined ||
-    location.accuracy === undefined ||
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    !Number.isFinite(accuracy)
-  ) {
-    throw createHttpError("Latitude, longitude, and location accuracy are required", 400);
-  }
-
-  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || accuracy < 0) {
-    throw createHttpError("Invalid location coordinates or accuracy", 400);
-  }
-
-  if (
-    env.officeLatitude === null ||
-    env.officeLongitude === null ||
-    env.officeLatitude < -90 ||
-    env.officeLatitude > 90 ||
-    env.officeLongitude < -180 ||
-    env.officeLongitude > 180 ||
-    env.officeRadiusMeters <= 0 ||
-    env.gpsMaxAccuracyMeters <= 0
-  ) {
-    throw createHttpError("Attendance location is not configured. Please contact HR.", 503);
-  }
-
-  if (accuracy > env.gpsMaxAccuracyMeters) {
-    throw createHttpError("Location Accuracy Too Low. Please move near an open area and try again.", 422);
-  }
-
-  const distanceFromOffice = calculateDistanceMeters(
-    latitude,
-    longitude,
-    env.officeLatitude,
-    env.officeLongitude
-  );
-
-  if (distanceFromOffice > env.officeRadiusMeters) {
-    throw createHttpError(
-      "Check-In Failed. You are not within the authorized office location. Please check in only from the office.",
-      403
-    );
-  }
-
-  return {
-    latitude,
-    longitude,
-    accuracy,
-    distanceFromOffice,
-  };
-};
-
 const getHistory = async ({ actor }) => {
   const peopleRole = actor.role === "admin" || actor.role === "hr";
   let employeeIds = [];
@@ -155,8 +78,7 @@ const getHistory = async ({ actor }) => {
   return records.map(toAttendanceDto);
 };
 
-const checkIn = async ({ employeeId, location, requestAudit = {}, now = new Date() }) => {
-  const validatedLocation = validateLocation(location);
+const checkIn = async ({ employeeId, now = new Date() }) => {
   const date = getTodayKey(now);
   const existing = await prisma.attendance.findUnique({ where: { employeeId_date: { employeeId, date } } });
 
@@ -167,12 +89,6 @@ const checkIn = async ({ employeeId, location, requestAudit = {}, now = new Date
   const checkInData = {
     checkIn: now,
     status: now.getHours() > 9 || (now.getHours() === 9 && now.getMinutes() > 30) ? "Late" : "Present",
-    checkInLatitude: validatedLocation.latitude,
-    checkInLongitude: validatedLocation.longitude,
-    checkInAccuracy: validatedLocation.accuracy,
-    checkInDistanceFromOffice: validatedLocation.distanceFromOffice,
-    checkInIp: requestAudit.ip || null,
-    checkInUserAgent: requestAudit.userAgent || null,
   };
 
   let record;
@@ -227,8 +143,7 @@ const checkIn = async ({ employeeId, location, requestAudit = {}, now = new Date
   return toAttendanceDto(record);
 };
 
-const checkOut = async ({ employeeId, location, requestAudit = {}, now = new Date() }) => {
-  const validatedLocation = validateLocation(location);
+const checkOut = async ({ employeeId, now = new Date() }) => {
   const date = getTodayKey(now);
   const existing = await prisma.attendance.findUnique({ where: { employeeId_date: { employeeId, date } } });
 
@@ -248,12 +163,6 @@ const checkOut = async ({ employeeId, location, requestAudit = {}, now = new Dat
       checkOut: now,
       hours,
       status: "Checked Out",
-      checkOutLatitude: validatedLocation.latitude,
-      checkOutLongitude: validatedLocation.longitude,
-      checkOutAccuracy: validatedLocation.accuracy,
-      checkOutDistanceFromOffice: validatedLocation.distanceFromOffice,
-      checkOutIp: requestAudit.ip || null,
-      checkOutUserAgent: requestAudit.userAgent || null,
     },
   });
 
@@ -281,6 +190,4 @@ module.exports = {
   getHistory,
   checkIn,
   checkOut,
-  calculateDistanceMeters,
-  validateLocation,
 };
