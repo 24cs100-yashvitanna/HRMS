@@ -1,6 +1,8 @@
 const prisma = require("../database/prisma");
+const ExcelJS = require("exceljs");
 const { averageWindow, getMonthPeriod } = require("./performanceService");
 const { toEnterprisePdfBuffer } = require("./enterpriseReportPdf");
+const settingsService = require("./settingsService");
 
 const PEOPLE_ROLES = new Set(["admin", "hr"]);
 const REPORT_TYPES = new Set(["employees", "attendance", "leave", "payroll", "lifecycle", "performance", "departments"]);
@@ -483,17 +485,141 @@ const toCsv = (rows) => {
   ].join("\n");
 };
 
-const escapeHtml = (value) => String(value ?? "")
-  .replace(/&/g, "&amp;")
-  .replace(/</g, "&lt;")
-  .replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;");
+const columnLetter = (index) => {
+  let column = "";
+  let value = index;
+  while (value > 0) {
+    const remainder = (value - 1) % 26;
+    column = String.fromCharCode(65 + remainder) + column;
+    value = Math.floor((value - remainder) / 26);
+  }
+  return column;
+};
 
-const toExcelHtml = (report) => {
+const isDateColumn = (header) => /\b(date|at|check in|check out|generated)\b/i.test(header);
+const isCurrencyColumn = (header) => /\b(pay|salary|deduction|net|gross|amount|total|allowance)\b/i.test(header);
+const isDecimalColumn = (header) => /\b(hours|rating|days|employees|items|completed|payslips|records|requests)\b/i.test(header);
+
+const parseExcelValue = (header, value) => {
+  if (value === null || value === undefined || value === "") return null;
+  if (isDateColumn(header)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return date;
+  }
+  if (typeof value === "number") return value;
+  if ((isCurrencyColumn(header) || isDecimalColumn(header)) && /^-?\d+(\.\d+)?$/.test(String(value).trim())) {
+    return Number(value);
+  }
+  return value;
+};
+
+const displayLength = (value) => {
+  if (value === null || value === undefined) return 0;
+  if (value instanceof Date) return 19;
+  return String(value).length;
+};
+
+const applyColumnFormats = (worksheet, headers) => {
+  headers.forEach((header, index) => {
+    const column = worksheet.getColumn(index + 1);
+    if (isDateColumn(header)) {
+      column.numFmt = /\bat\b|check in|check out|generated/i.test(header) ? "dd-mmm-yyyy hh:mm" : "dd-mmm-yyyy";
+    } else if (isCurrencyColumn(header)) {
+      column.numFmt = "#,##0.00";
+    } else if (isDecimalColumn(header)) {
+      column.numFmt = "0.00";
+    }
+  });
+};
+
+const buildExcelWorkbook = async (report) => {
+  const settings = await settingsService.getSettings().catch(() => null);
+  const companyName = settings?.company?.legalName || settings?.company?.name || "Futurrizon HR";
+  const generatedAt = new Date(report.generatedAt || Date.now());
   const headers = Object.keys(report.rows[0] || {});
-  const head = headers.map((header) => `<th>${escapeHtml(header)}</th>`).join("");
-  const body = report.rows.map((row) => `<tr>${headers.map((header) => `<td>${escapeHtml(row[header])}</td>`).join("")}</tr>`).join("");
-  return `<!doctype html><html><head><meta charset="utf-8" /></head><body><h1>${escapeHtml(report.title)}</h1><table border="1"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`;
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet("Report");
+  const lastColumn = Math.max(headers.length, 1);
+  const lastColumnLetter = columnLetter(lastColumn);
+  const headerRowNumber = 6;
+
+  workbook.creator = "Futurrizon HR";
+  workbook.lastModifiedBy = "Futurrizon HR";
+  workbook.created = generatedAt;
+  workbook.modified = new Date();
+  workbook.subject = report.title;
+  workbook.title = report.title;
+  workbook.company = companyName;
+
+  worksheet.mergeCells(`A1:${lastColumnLetter}1`);
+  worksheet.mergeCells(`A2:${lastColumnLetter}2`);
+  worksheet.mergeCells(`A3:${lastColumnLetter}3`);
+  worksheet.mergeCells(`A4:${lastColumnLetter}4`);
+
+  worksheet.getCell("A1").value = companyName;
+  worksheet.getCell("A2").value = report.title;
+  worksheet.getCell("A3").value = `Generated: ${generatedAt.toISOString()}`;
+  worksheet.getCell("A4").value = `Scope: ${report.scope || "report"}`;
+
+  worksheet.getRow(1).font = { bold: true, size: 16, color: { argb: "FFFFFFFF" } };
+  worksheet.getRow(2).font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
+  worksheet.getRow(3).font = { size: 10, color: { argb: "FFE5E7EB" } };
+  worksheet.getRow(4).font = { size: 10, color: { argb: "FFE5E7EB" } };
+  [1, 2, 3, 4].forEach((rowNumber) => {
+    const row = worksheet.getRow(rowNumber);
+    row.height = rowNumber === 1 ? 24 : 18;
+    row.eachCell((cell) => {
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF14213D" } };
+      cell.alignment = { vertical: "middle" };
+    });
+  });
+
+  const headerRow = worksheet.getRow(headerRowNumber);
+  headerRow.values = [undefined, ...headers];
+  headerRow.height = 22;
+  headerRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
+    cell.alignment = { vertical: "middle" };
+    cell.border = {
+      top: { style: "thin", color: { argb: "FFD9E2F1" } },
+      bottom: { style: "thin", color: { argb: "FFD9E2F1" } },
+      left: { style: "thin", color: { argb: "FFD9E2F1" } },
+      right: { style: "thin", color: { argb: "FFD9E2F1" } },
+    };
+  });
+
+  report.rows.forEach((row) => {
+    worksheet.addRow(headers.map((header) => parseExcelValue(header, row[header])));
+  });
+
+  applyColumnFormats(worksheet, headers);
+
+  headers.forEach((header, index) => {
+    const column = worksheet.getColumn(index + 1);
+    const maxLength = Math.max(
+      displayLength(header),
+      ...report.rows.map((row) => displayLength(row[header]))
+    );
+    column.width = Math.min(Math.max(maxLength + 2, 12), 42);
+  });
+
+  worksheet.eachRow((row, rowNumber) => {
+    if (rowNumber <= headerRowNumber) return;
+    row.eachCell((cell) => {
+      cell.alignment = { vertical: "top", wrapText: true };
+      cell.border = {
+        bottom: { style: "thin", color: { argb: "FFE5E7EB" } },
+      };
+    });
+  });
+
+  worksheet.views = [{ state: "frozen", ySplit: headerRowNumber }];
+  if (headers.length) {
+    worksheet.autoFilter = `A${headerRowNumber}:${lastColumnLetter}${headerRowNumber}`;
+  }
+
+  return Buffer.from(await workbook.xlsx.writeBuffer());
 };
 
 const buildExport = async ({ actor, type, format, query = {} }) => {
@@ -509,9 +635,9 @@ const buildExport = async ({ actor, type, format, query = {} }) => {
 
   if (normalizedFormat === "excel") {
     return {
-      buffer: Buffer.from(toExcelHtml(report), "utf8"),
-      contentType: "application/vnd.ms-excel",
-      filename: `${baseName}.xls`,
+      buffer: await buildExcelWorkbook(report),
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      filename: `${baseName}.xlsx`,
     };
   }
 
