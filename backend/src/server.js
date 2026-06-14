@@ -4,13 +4,16 @@ const app = require("./app");
 const env = require("./config/env");
 const prisma = require("./database/prisma");
 const { startMeetingScheduler } = require("./services/meetingScheduler");
+const { startPerformanceScheduler } = require("./services/performanceScheduler");
 
 let server;
 let meetingScheduler;
+let performanceScheduler;
 
 const shutdown = async (signal) => {
   console.log(`${signal} received, shutting down HRMS backend`);
   if (meetingScheduler) clearInterval(meetingScheduler);
+  if (performanceScheduler) clearInterval(performanceScheduler);
 
   if (server) {
     server.close(async () => {
@@ -32,6 +35,7 @@ const start = async () => {
       console.log(`HRMS backend running on port ${env.port}`);
     });
     meetingScheduler = startMeetingScheduler();
+    performanceScheduler = startPerformanceScheduler();
 
     server.on("error", async (error) => {
       console.error("HRMS backend failed to start", error);

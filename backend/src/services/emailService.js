@@ -58,5 +58,6 @@ const sendPasswordLink = async ({ employee, url, purpose }) => {
 };
 
 module.exports = {
+  send,
   sendPasswordLink,
 };

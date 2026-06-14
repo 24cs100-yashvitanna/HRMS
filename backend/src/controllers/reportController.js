@@ -13,7 +13,7 @@ const getReportsDashboard = async (req, res, next) => {
 
 const getReport = async (req, res, next) => {
   try {
-    const report = await reportService.getReport({ actor: req.employee, type: req.params.type });
+    const report = await reportService.getReport({ actor: req.employee, type: req.params.type, query: req.query });
     return sendSuccess(res, 200, "Report fetched successfully", { report });
   } catch (error) {
     if (error.statusCode) return sendError(res, error.statusCode, error.message);
@@ -27,6 +27,7 @@ const exportReport = async (req, res, next) => {
       actor: req.employee,
       type: req.params.type,
       format: req.query.format,
+      query: req.query,
     });
 
     res.setHeader("Content-Type", file.contentType);

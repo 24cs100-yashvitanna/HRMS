@@ -231,7 +231,7 @@ export default function Announcements() {
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {pinned.map(a => (
                   <Card key={a.id} className="h-full rounded-xl border-accent/20 bg-accent/5" data-testid={`pinned-${a.id}`}>
-                    <CardContent className="p-6">
+                    <CardContent className="p-5 pt-5 sm:p-6 sm:pt-6 lg:p-6 lg:pt-6">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2">
                           <Megaphone className="h-4 w-4 text-accent" />
@@ -275,7 +275,7 @@ export default function Announcements() {
           {!source.length && <p className="text-sm text-muted-foreground">No announcements yet.</p>}
           {[...pinned, ...recent].map(a => (
             <Card key={a.id} className="border-border rounded-xl" data-testid={`ann-${a.id}`}>
-              <CardContent className="p-6">
+              <CardContent className="p-5 pt-5 sm:p-6 sm:pt-6 lg:p-6 lg:pt-6">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2 flex-wrap">
                     {a.pinned && <Pin className="h-3.5 w-3.5 text-accent" />}

@@ -22,14 +22,14 @@ export const reportService = {
     return getApiItem(response, "reports");
   },
 
-  fetchReport: async (type) => {
-    const response = await apiClient.get(`/reports/${type}`);
+  fetchReport: async (type, params = {}) => {
+    const response = await apiClient.get(`/reports/${type}`, { params });
     return getApiItem(response, "report");
   },
 
-  exportReport: async (type, format) => {
+  exportReport: async (type, format, params = {}) => {
     const response = await apiClient.get(`/reports/${type}/export`, {
-      params: { format },
+      params: { ...params, format },
       responseType: "blob",
     });
     const extension = format === "excel" ? "xls" : format;

@@ -27,7 +27,7 @@ const emptyParameterForm = {
 };
 
 const statusTone = (status) => {
-  if (status === "Shared" || status === "Completed") return "Completed";
+  if (status === "Shared" || status === "Acknowledged") return "Completed";
   if (status === "Submitted" || status === "Draft") return "On Track";
   return "Pending";
 };
@@ -49,11 +49,18 @@ export default function Performance() {
   const [parameterForm, setParameterForm] = useState(emptyParameterForm);
   const [editingParameterId, setEditingParameterId] = useState(null);
   const [evaluationReview, setEvaluationReview] = useState(null);
+  const now = new Date();
+  const [selectedMonth, setSelectedMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
+  const [employeeFilter, setEmployeeFilter] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
+  const [managerFilter, setManagerFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [activeTab, setActiveTab] = useState("summary");
 
   const loadPerformance = async () => {
     setLoading(true);
     try {
-      const data = await performanceService.fetchPerformance();
+      const data = await performanceService.fetchPerformance(selectedMonth);
       setPerformance(data);
     } catch (error) {
       toast.error("Unable to load performance evaluations", { description: getApiErrorMessage(error) });
@@ -65,15 +72,28 @@ export default function Performance() {
 
   useEffect(() => {
     loadPerformance();
-  }, []);
+  }, [selectedMonth]);
 
   const activeMonth = performance?.activeMonth;
   const summary = performance?.summary || { total: 0, submitted: 0, pending: 0, completed: 0, averageRating: 0 };
   const reviews = performance?.reviews || [];
   const myReview = performance?.me;
   const parameters = performance?.parameters || [];
+  const filteredReviews = reviews.filter((review) => {
+    const employeeName = String(review.employee?.name || "").toLowerCase();
+    const department = String(review.employee?.department || "").toLowerCase();
+    const manager = String(review.managerName || "").toLowerCase();
+    return (!employeeFilter || employeeName.includes(employeeFilter.toLowerCase()))
+      && (!departmentFilter || department.includes(departmentFilter.toLowerCase()))
+      && (!managerFilter || manager.includes(managerFilter.toLowerCase()))
+      && (!statusFilter || review.status === statusFilter);
+  });
   const canReviewTeam = isPeople || reviews.length > 0;
   const defaultTab = canReviewTeam ? "team" : myReview ? "my-feedback" : "summary";
+
+  useEffect(() => {
+    setActiveTab(defaultTab);
+  }, [defaultTab]);
 
   const departmentData = useMemo(() => {
     const byDept = new Map();
@@ -142,9 +162,10 @@ export default function Performance() {
 
   const calculatedScoreFor = (review) => {
     const ratings = parameterRatingsPayload(review)
-      .map((item) => Number(item.rating))
-      .filter((rating) => Number.isFinite(rating) && rating > 0);
-    return ratings.length ? Number((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(2)) : 0;
+      .map((item) => ({ rating: Number(item.rating), weight: Number(parameters.find((parameter) => parameter.id === item.parameterId)?.weight || 1) }))
+      .filter((item) => Number.isFinite(item.rating) && item.rating > 0 && item.weight > 0);
+    const totalWeight = ratings.reduce((sum, item) => sum + item.weight, 0);
+    return totalWeight ? Number((ratings.reduce((sum, item) => sum + item.rating * item.weight, 0) / totalWeight).toFixed(2)) : 0;
   };
 
   const openEvaluation = (review) => {
@@ -206,10 +227,37 @@ export default function Performance() {
     setBusy(true);
     try {
       await performanceService.sendReminder(review.id);
-      toast.success("Reminder recorded", { description: review.managerName || review.employee?.name });
+      toast.success("Reminder sent", { description: review.managerName || review.employee?.name });
       await loadPerformance();
     } catch (error) {
       toast.error("Unable to send reminder", { description: getApiErrorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const acknowledgeReview = async (review) => {
+    setBusy(true);
+    try {
+      await performanceService.acknowledgeReview(review.id);
+      toast.success("Performance feedback acknowledged");
+      await loadPerformance();
+    } catch (error) {
+      toast.error("Unable to acknowledge feedback", { description: getApiErrorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reopenReview = async (review) => {
+    setBusy(true);
+    try {
+      await performanceService.reopenReview(review.id);
+      toast.success("Performance review reopened");
+      await loadPerformance();
+      setEvaluationReview(null);
+    } catch (error) {
+      toast.error("Unable to reopen review", { description: getApiErrorMessage(error) });
     } finally {
       setBusy(false);
     }
@@ -251,6 +299,10 @@ export default function Performance() {
             Monthly direct-report evaluations, department parameters, feedback sharing, and performance history.
           </p>
         </div>
+        <div className="w-full sm:w-auto">
+          <label htmlFor="performance-month" className="mb-1 block text-xs font-semibold text-muted-foreground">Review month</label>
+          <Input id="performance-month" type="month" value={selectedMonth} max={`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`} onChange={(event) => setSelectedMonth(event.target.value)} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -284,7 +336,7 @@ export default function Performance() {
         </Card>
       )}
 
-      <Tabs defaultValue={defaultTab}>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="w-full bg-muted/50">
           {myReview && <TabsTrigger value="my-feedback">My feedback</TabsTrigger>}
           {canReviewTeam && <TabsTrigger value="team">{isPeople ? "All evaluations" : "Direct reports"}</TabsTrigger>}
@@ -325,6 +377,7 @@ export default function Performance() {
                   </div>
                 )}
                 {!myReview.sharedWithEmployee && <p className="text-sm text-muted-foreground">Completed feedback has not been shared by HR yet.</p>}
+                {myReview.status === "Shared" && <Button onClick={() => acknowledgeReview(myReview)} disabled={busy}>Acknowledge feedback</Button>}
               </CardContent>
             </Card>
           </TabsContent>
@@ -346,6 +399,17 @@ export default function Performance() {
                 </div>
               </CardHeader>
               <CardContent>
+                {isPeople && (
+                  <div className="mb-4 grid gap-2 md:grid-cols-4">
+                    <Input value={employeeFilter} onChange={(event) => setEmployeeFilter(event.target.value)} placeholder="Filter employee" />
+                    <Input value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)} placeholder="Filter department" />
+                    <Input value={managerFilter} onChange={(event) => setManagerFilter(event.target.value)} placeholder="Filter manager" />
+                    <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="flex h-10 rounded-md border border-input bg-background px-3 text-sm">
+                      <option value="">All statuses</option>
+                      {["Pending", "Draft", "Submitted", "Shared", "Acknowledged", "Overdue"].map((status) => <option key={status} value={status}>{status}</option>)}
+                    </select>
+                  </div>
+                )}
                 <div className="overflow-hidden rounded-xl border border-border">
                   <div className="overflow-x-auto">
                     <Table className="data-table min-w-[820px]">
@@ -359,14 +423,14 @@ export default function Performance() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {!reviews.length && (
+                        {!filteredReviews.length && (
                           <TableRow>
                             <TableCell colSpan={5} className="py-12 text-center text-sm text-muted-foreground">
                               {loading ? "Loading evaluations..." : "No evaluations visible for this month."}
                             </TableCell>
                           </TableRow>
                         )}
-                        {reviews.map((review) => {
+                        {filteredReviews.map((review) => {
                           const draft = draftFor(review);
                           const applicableParameters = applicableParametersFor(review);
                           const ratedParameters = applicableParameters.filter((parameter) => (
@@ -404,11 +468,11 @@ export default function Performance() {
                               </TableCell>
                               <TableCell className="text-right">
                                 <Button
-                                  variant={review.canEvaluate && review.status === "Not Started" ? "default" : "outline"}
+                                  variant={review.canEvaluate && review.status === "Pending" ? "default" : "outline"}
                                   size="sm"
                                   onClick={() => openEvaluation(review)}
                                 >
-                                  {review.canEvaluate ? (review.status === "Not Started" ? "Evaluate" : "Open") : "View"}
+                                  {review.canEvaluate ? (review.status === "Pending" ? "Evaluate" : "Open") : "View"}
                                   <ChevronRight />
                                 </Button>
                               </TableCell>
@@ -620,8 +684,9 @@ export default function Performance() {
               </div>
 
               <DialogFooter className="flex-wrap border-t border-border/70 bg-card px-5 py-3 sm:px-6">
-                {isPeople && <Button variant="outline" onClick={() => sendReminder(evaluationReview)} disabled={busy || evaluationReview.status !== "Not Started"}>Remind</Button>}
-                {isPeople && <Button variant="outline" onClick={() => shareReview(evaluationReview)} disabled={busy || !evaluationReview.managerSubmittedAt}>Share feedback</Button>}
+                {isPeople && <Button variant="outline" onClick={() => sendReminder(evaluationReview)} disabled={busy || !["Pending", "Draft", "Overdue"].includes(evaluationReview.status)}>Remind</Button>}
+                {isPeople && <Button variant="outline" onClick={() => reopenReview(evaluationReview)} disabled={busy || !["Submitted", "Shared"].includes(evaluationReview.status)}>Reopen</Button>}
+                {isPeople && <Button variant="outline" onClick={() => shareReview(evaluationReview)} disabled={busy || evaluationReview.status !== "Submitted"}>Share feedback</Button>}
                 {evaluationReview.canEvaluate && <Button variant="outline" onClick={() => saveDraft(evaluationReview)} disabled={busy}>Save draft</Button>}
                 {evaluationReview.canEvaluate && <Button onClick={() => submitManager(evaluationReview)} disabled={busy || !applicableParameters.length}>Submit evaluation</Button>}
               </DialogFooter>

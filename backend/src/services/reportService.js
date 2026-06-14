@@ -1,4 +1,6 @@
 const prisma = require("../database/prisma");
+const { averageWindow, getMonthPeriod } = require("./performanceService");
+const { toEnterprisePdfBuffer } = require("./enterpriseReportPdf");
 
 const PEOPLE_ROLES = new Set(["admin", "hr"]);
 const REPORT_TYPES = new Set(["employees", "attendance", "leave", "payroll", "lifecycle", "performance", "departments"]);
@@ -261,85 +263,99 @@ const getLifecycleReport = async (scope) => {
   };
 };
 
-const getPerformanceReport = async (scope) => {
+const getPerformanceReport = async (scope, query = {}) => {
+  const period = getMonthPeriod(query.month);
+  const reportPeriod = ["monthly", "quarterly", "half-yearly"].includes(query.period) ? query.period : "monthly";
+  const windowMonths = reportPeriod === "quarterly" ? 3 : reportPeriod === "half-yearly" ? 6 : 1;
+  const start = new Date(period.periodStart);
+  start.setUTCMonth(start.getUTCMonth() - windowMonths + 1);
+  const startMonth = `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, "0")}`;
+  const accessWhere = scope.companyWide
+    ? {}
+    : { OR: [{ employeeId: { in: scope.employeeIds } }, { managerId: scope.actor.id }] };
   const reviews = await prisma.performanceReview.findMany({
     where: {
-      employeeId: { in: scope.employeeIds.length ? scope.employeeIds : [-1] },
-      reviewMonth: currentReviewMonth(),
+      ...accessWhere,
+      reviewMonth: reportPeriod === "monthly"
+        ? period.reviewMonth
+        : { gte: startMonth, lte: period.reviewMonth },
+      ...(reportPeriod === "monthly" ? {} : { status: { in: ["Submitted", "Shared", "Acknowledged"] } }),
     },
     include: {
-      employee: { select: { id: true, name: true, department: true, designation: true, joiningDate: true } },
+      employee: { select: { id: true, name: true, department: true, departmentId: true, designation: true, joiningDate: true } },
       manager: { select: { name: true } },
       parameterRatings: {
         include: { parameter: { select: { name: true } } },
-        orderBy: { parameterId: "asc" },
+        orderBy: { id: "asc" },
       },
     },
     orderBy: [{ reviewMonth: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
   });
 
-  const ratings = reviews.map((review) => ratingNumber(review.managerRating)).filter((rating) => rating > 0);
-  const submitted = reviews.filter((review) => ["Submitted", "Shared", "Completed"].includes(review.status));
-  const shared = reviews.filter((review) => review.sharedWithEmployee || ["Shared", "Completed"].includes(review.status));
-  const averageForWindow = async (review) => {
-    const joiningDate = review.employee?.joiningDate ? new Date(review.employee.joiningDate) : null;
-    const experienceMonths = joiningDate
-      ? Math.max(0, (new Date().getFullYear() - joiningDate.getFullYear()) * 12 + (new Date().getMonth() - joiningDate.getMonth()))
-      : 0;
-    const months = experienceMonths >= 24 ? 3 : 6;
-    const history = await prisma.performanceReview.findMany({
-      where: {
-        employeeId: review.employee?.id,
-        managerRating: { not: null },
-      },
-      orderBy: [{ reviewMonth: "desc" }, { id: "desc" }],
-      take: months,
+  const snapshotEmployee = (review) => review.employeeSnapshot || review.employee || {};
+  const snapshotManager = (review) => review.managerSnapshot || review.manager || {};
+  const filtered = reviews.filter((review) => {
+    const employee = snapshotEmployee(review);
+    const manager = snapshotManager(review);
+    if (query.employeeId && Number(query.employeeId) !== Number(employee.id)) return false;
+    if (query.departmentId && Number(query.departmentId) !== Number(employee.departmentId)) return false;
+    if (query.managerId && Number(query.managerId) !== Number(manager.id)) return false;
+    if (query.status && query.status !== review.status) return false;
+    const eligibility = averageWindow(employee.joiningDate, period.periodEnd);
+    if (reportPeriod === "quarterly" && eligibility.months !== 3) return false;
+    if (reportPeriod === "half-yearly" && eligibility.months !== 6) return false;
+    return true;
+  });
+  const grouped = new Map();
+  filtered.forEach((review) => {
+    const employee = snapshotEmployee(review);
+    const key = Number(employee.id) || `deleted-${review.id}`;
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(review);
+  });
+  const reportItems = reportPeriod === "monthly"
+    ? filtered.map((review) => ({ review, reviews: [review], score: ratingNumber(review.managerRating) }))
+    : Array.from(grouped.values()).map((items) => {
+      const values = items.map((item) => ratingNumber(item.managerRating)).filter((rating) => rating > 0);
+      return {
+        review: items[0],
+        reviews: items,
+        score: values.length ? Number((values.reduce((sum, rating) => sum + rating, 0) / values.length).toFixed(2)) : 0,
+      };
     });
-    const employeeRatings = history
-      .map((item) => ratingNumber(item.managerRating))
-      .filter((rating) => rating > 0);
-
-    return employeeRatings.length
-      ? Number((employeeRatings.reduce((sum, rating) => sum + rating, 0) / employeeRatings.length).toFixed(2))
-      : "";
-  };
-  const scoreEntries = await Promise.all(reviews.map(async (review) => [review.id, await averageForWindow(review)]));
-  const calculatedScores = new Map(scoreEntries);
-
-  const rows = rowsFromObjects(reviews, [
-    { label: "Review Month", value: (review) => review.reviewMonth || "" },
-    { label: "Employee", value: (review) => review.employee?.name || "" },
-    { label: "Department", value: (review) => review.employee?.department || "" },
-    { label: "Designation", value: (review) => review.employee?.designation || "" },
-    { label: "Manager", value: (review) => review.manager?.name || "" },
-    { label: "Status", value: (review) => review.status },
-    { label: "Rating", value: (review) => {
-      const rating = ratingNumber(review.managerRating);
-      return rating === null ? "" : rating.toFixed(2);
-    } },
-    { label: "Parameter Ratings", value: (review) => (review.parameterRatings || [])
-      .map((item) => `${item.parameter?.name || "Parameter"}: ${Number(item.rating).toFixed(2)}`)
+  const ratings = reportItems.map((item) => item.score).filter((rating) => rating > 0);
+  const submitted = filtered.filter((review) => ["Submitted", "Shared", "Acknowledged"].includes(review.status));
+  const shared = filtered.filter((review) => ["Shared", "Acknowledged"].includes(review.status));
+  const rows = rowsFromObjects(reportItems, [
+    { label: "Period", value: (item) => reportPeriod === "monthly" ? item.review.reviewMonth : `${startMonth} to ${period.reviewMonth}` },
+    { label: "Employee", value: (item) => snapshotEmployee(item.review).name || "" },
+    { label: "Department", value: (item) => snapshotEmployee(item.review).department || "" },
+    { label: "Designation", value: (item) => snapshotEmployee(item.review).designation || "" },
+    { label: "Manager", value: (item) => snapshotManager(item.review).name || "" },
+    { label: "Months Included", value: (item) => item.reviews.length },
+    { label: "Status", value: (item) => reportPeriod === "monthly" ? item.review.status : "Finalized" },
+    { label: "Rating", value: (item) => item.score > 0 ? item.score.toFixed(2) : "N/A" },
+    { label: "Parameter Ratings", value: (item) => (item.review.parameterRatings || [])
+      .map((rating) => `${rating.parameterNameSnapshot || rating.parameter?.name || "Parameter"}: ${Number(rating.rating).toFixed(2)}`)
       .join("; ") },
-    { label: "Quarterly/Half-Yearly Score", value: (review) => calculatedScores.get(review.id) || "" },
-    { label: "Strengths", value: (review) => review.strengths || "" },
-    { label: "Areas for Improvement", value: (review) => review.improvementAreas || "" },
-    { label: "Feedback", value: (review) => review.managerFeedback || "" },
-    { label: "Action Items", value: (review) => review.actionItems || "" },
-    { label: "Shared Status", value: (review) => review.sharedWithEmployee ? "Shared" : "Not Shared" },
-    { label: "Updated At", value: (review) => toIso(review.updatedAt) || "" },
+    { label: "Strengths", value: (item) => item.review.strengths || "" },
+    { label: "Areas for Improvement", value: (item) => item.review.improvementAreas || "" },
+    { label: "Remarks", value: (item) => item.review.managerFeedback || "" },
+    { label: "Shared Status", value: (item) => item.review.sharedWithEmployee ? "Shared" : "Not Shared" },
+    { label: "Updated At", value: (item) => toIso(item.review.updatedAt) || "" },
   ]);
 
   return {
     type: "performance",
-    title: "Monthly performance evaluation report",
+    title: `${reportPeriod[0].toUpperCase()}${reportPeriod.slice(1)} performance evaluation report`,
     summary: {
-      evaluations: reviews.length,
+      evaluations: reportItems.length,
       submitted: submitted.length,
       shared: shared.length,
-      pending: Math.max(0, reviews.length - submitted.length),
+      pending: reportPeriod === "monthly" ? Math.max(0, filtered.length - submitted.length) : 0,
       averageRating: ratings.length ? Number((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(2)) : 0,
     },
-    charts: { statuses: countBy(reviews, (review) => review.status) },
+    charts: { statuses: countBy(filtered, (review) => review.status) },
     rows,
   };
 };
@@ -382,7 +398,7 @@ const getDepartmentReport = async (scope) => {
   };
 };
 
-const getReport = async ({ actor, type }) => {
+const getReport = async ({ actor, type, query = {} }) => {
   const normalizedType = String(type || "employees").toLowerCase();
   if (normalizedType === "payroll" && String(actor.role || "").toLowerCase() === "admin") {
     const error = new Error("Administrators cannot access payroll reports");
@@ -406,7 +422,7 @@ const getReport = async ({ actor, type }) => {
     departments: getDepartmentReport,
   };
 
-  const report = await handlers[normalizedType](scope);
+  const report = await handlers[normalizedType](scope, query);
   return {
     ...report,
     generatedAt: new Date().toISOString(),
@@ -480,50 +496,7 @@ const toExcelHtml = (report) => {
   return `<!doctype html><html><head><meta charset="utf-8" /></head><body><h1>${escapeHtml(report.title)}</h1><table border="1"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`;
 };
 
-const pdfEscape = (value) => String(value ?? "").replace(/[\\()]/g, "\\$&");
-
-const toPdfBuffer = (report) => {
-  const lines = [
-    report.title,
-    `Generated: ${report.generatedAt}`,
-    `Scope: ${report.scope}`,
-    "",
-    ...Object.entries(report.summary || {}).map(([key, value]) => `${key}: ${value}`),
-    "",
-    ...report.rows.slice(0, 32).map((row) => Object.values(row).slice(0, 5).join(" | ")),
-  ].slice(0, 48);
-  const text = lines.map((line, index) => `BT /F1 9 Tf 40 ${760 - index * 14} Td (${pdfEscape(line)}) Tj ET`).join("\n");
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    `<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}\nendstream`,
-  ];
-  let offset = "%PDF-1.4\n".length;
-  const body = objects.map((object, index) => {
-    const chunk = `${index + 1} 0 obj\n${object}\nendobj\n`;
-    const currentOffset = offset;
-    offset += Buffer.byteLength(chunk);
-    return { chunk, offset: currentOffset };
-  });
-  const xrefOffset = offset;
-  const xref = [
-    "xref",
-    `0 ${objects.length + 1}`,
-    "0000000000 65535 f ",
-    ...body.map((entry) => `${String(entry.offset).padStart(10, "0")} 00000 n `),
-    "trailer",
-    `<< /Size ${objects.length + 1} /Root 1 0 R >>`,
-    "startxref",
-    String(xrefOffset),
-    "%%EOF",
-  ].join("\n");
-
-  return Buffer.from(`%PDF-1.4\n${body.map((entry) => entry.chunk).join("")}${xref}`);
-};
-
-const buildExport = async ({ actor, type, format }) => {
+const buildExport = async ({ actor, type, format, query = {} }) => {
   const normalizedFormat = String(format || "csv").toLowerCase();
   if (!EXPORT_FORMATS.has(normalizedFormat)) {
     const error = new Error("Export format must be csv, excel, or pdf");
@@ -531,7 +504,7 @@ const buildExport = async ({ actor, type, format }) => {
     throw error;
   }
 
-  const report = await getReport({ actor, type });
+  const report = await getReport({ actor, type, query });
   const baseName = `${report.type}-report-${new Date().toISOString().slice(0, 10)}`;
 
   if (normalizedFormat === "excel") {
@@ -544,7 +517,7 @@ const buildExport = async ({ actor, type, format }) => {
 
   if (normalizedFormat === "pdf") {
     return {
-      buffer: toPdfBuffer(report),
+      buffer: await toEnterprisePdfBuffer(report),
       contentType: "application/pdf",
       filename: `${baseName}.pdf`,
     };

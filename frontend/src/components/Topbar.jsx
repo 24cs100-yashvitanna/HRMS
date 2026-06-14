@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useAuthStore } from "@/store/authStore";
 import { activityService } from "@/services/activityService";
 import { meetingService } from "@/services/meetingService";
+import { performanceService } from "@/services/performanceService";
 import { initials } from "@/utils/format";
 import { useUiStore } from "@/store/uiStore";
 
@@ -53,6 +54,8 @@ export default function Topbar() {
   const [recentActivity, setRecentActivity] = useState([]);
   const [meetingNotifications, setMeetingNotifications] = useState([]);
   const [meetingUnreadCount, setMeetingUnreadCount] = useState(0);
+  const [performanceNotifications, setPerformanceNotifications] = useState([]);
+  const [performanceUnreadCount, setPerformanceUnreadCount] = useState(0);
 
   const title = pageTitle(location.pathname);
   const crumbs = location.pathname.split("/").filter(Boolean);
@@ -71,12 +74,15 @@ export default function Topbar() {
     Promise.all([
       activityService.fetchActivityFeed(5),
       meetingService.fetchNotifications({ take: 5 }),
+      performanceService.fetchNotifications({ take: 5 }),
     ])
-      .then(([items, meetingResult]) => {
+      .then(([items, meetingResult, performanceResult]) => {
         if (active) {
           setRecentActivity(items);
           setMeetingNotifications(meetingResult.notifications);
           setMeetingUnreadCount(meetingResult.unreadCount);
+          setPerformanceNotifications(performanceResult.notifications);
+          setPerformanceUnreadCount(performanceResult.unreadCount);
         }
       })
       .catch(() => {
@@ -84,6 +90,8 @@ export default function Topbar() {
           setRecentActivity([]);
           setMeetingNotifications([]);
           setMeetingUnreadCount(0);
+          setPerformanceNotifications([]);
+          setPerformanceUnreadCount(0);
         }
       });
 
@@ -101,10 +109,24 @@ export default function Topbar() {
     navigate(`/meetings/${notification.meetingId}`);
   };
 
+  const openPerformanceNotification = async (notification) => {
+    if (!notification.readAt) {
+      await performanceService.markNotificationRead(notification.id).catch(() => {});
+      setPerformanceUnreadCount((count) => Math.max(0, count - 1));
+      setPerformanceNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item));
+    }
+    navigate(`/performance${notification.payload?.reviewMonth ? `?month=${notification.payload.reviewMonth}` : ""}`);
+  };
+
   const markAllMeetingNotificationsRead = async () => {
-    await meetingService.markAllNotificationsRead().catch(() => {});
+    await Promise.all([
+      meetingService.markAllNotificationsRead().catch(() => {}),
+      performanceService.markAllNotificationsRead().catch(() => {}),
+    ]);
     setMeetingUnreadCount(0);
+    setPerformanceUnreadCount(0);
     setMeetingNotifications((items) => items.map((item) => ({ ...item, readAt: item.readAt || new Date().toISOString() })));
+    setPerformanceNotifications((items) => items.map((item) => ({ ...item, readAt: item.readAt || new Date().toISOString() })));
   };
 
   return (
@@ -146,23 +168,33 @@ export default function Topbar() {
           <PopoverTrigger asChild>
             <Button variant="ghost" size="icon" className="relative rounded-full" data-testid="topbar-notifications-btn">
               <Bell className="h-5 w-5" />
-              {(meetingUnreadCount > 0 || recentActivity.length > 0) && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-accent"></span>}
+              {(meetingUnreadCount > 0 || performanceUnreadCount > 0 || recentActivity.length > 0) && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-accent"></span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[calc(100vw-2rem)] sm:w-96 p-0 rounded-xl border-border/80 shadow-[0_18px_50px_hsl(222_47%_11%/0.14)]">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <div>
                 <div className="font-display font-bold text-foreground">Notifications</div>
-                <div className="text-xs font-medium text-muted-foreground">{meetingUnreadCount ? `${meetingUnreadCount} unread meeting notifications` : "You're up to date"}</div>
+                <div className="text-xs font-medium text-muted-foreground">{meetingUnreadCount + performanceUnreadCount ? `${meetingUnreadCount + performanceUnreadCount} unread notifications` : "You're up to date"}</div>
               </div>
-              {meetingUnreadCount > 0 && <Button variant="ghost" size="sm" onClick={markAllMeetingNotificationsRead}>Mark all read</Button>}
+              {meetingUnreadCount + performanceUnreadCount > 0 && <Button variant="ghost" size="sm" onClick={markAllMeetingNotificationsRead}>Mark all read</Button>}
             </div>
             <div className="max-h-96 overflow-y-auto divide-y divide-border">
-              {meetingNotifications.length === 0 && recentActivity.length === 0 && (
+              {meetingNotifications.length === 0 && performanceNotifications.length === 0 && recentActivity.length === 0 && (
                 <div className="p-6 text-center text-sm font-medium text-muted-foreground">
                   No notifications available
                 </div>
               )}
+              {performanceNotifications.map((item) => (
+                <button key={`performance-${item.id}`} type="button" onClick={() => openPerformanceNotification(item)} className="block w-full p-4 text-left transition-colors hover:bg-muted/50">
+                  <div className="flex items-center gap-2">
+                    <div className="text-sm font-bold text-foreground">{item.title}</div>
+                    {!item.readAt && <span className="h-2 w-2 rounded-full bg-primary" />}
+                  </div>
+                  <div className="mt-1 text-xs font-medium leading-5 text-muted-foreground">{item.message}</div>
+                  <div className="mt-1.5 text-[11px] font-semibold text-primary">Performance</div>
+                </button>
+              ))}
               {meetingNotifications.map((item) => (
                 <button key={`meeting-${item.id}`} type="button" onClick={() => openMeetingNotification(item)} className="block w-full p-4 text-left transition-colors hover:bg-muted/50" data-testid={`meeting-notif-${item.id}`}>
                   <div className="flex items-start gap-3">

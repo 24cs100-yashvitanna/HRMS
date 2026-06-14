@@ -1,4 +1,5 @@
 const performanceService = require("../services/performanceService");
+const notificationService = require("../services/performanceNotificationService");
 const { sendError, sendSuccess } = require("../utils/apiResponse");
 
 const parseId = (value) => {
@@ -60,9 +61,67 @@ const sendReminder = async (req, res, next) => {
     const reviewId = parseId(req.params.id);
     if (!reviewId) return sendError(res, 400, "Valid review id is required");
     const review = await performanceService.sendReminder({ actor: req.employee, reviewId });
-    return sendSuccess(res, 200, "Performance reminder recorded successfully", { review });
+    return sendSuccess(res, 200, "Performance reminder sent successfully", { review });
   } catch (error) {
     if (error.statusCode) return sendError(res, error.statusCode, error.message);
+    return next(error);
+  }
+};
+
+const acknowledgeReview = async (req, res, next) => {
+  try {
+    const reviewId = parseId(req.params.id);
+    if (!reviewId) return sendError(res, 400, "Valid review id is required");
+    const review = await performanceService.acknowledgeReview({ actor: req.employee, reviewId });
+    return sendSuccess(res, 200, "Performance feedback acknowledged successfully", { review });
+  } catch (error) {
+    if (error.statusCode) return sendError(res, error.statusCode, error.message);
+    return next(error);
+  }
+};
+
+const reopenReview = async (req, res, next) => {
+  try {
+    const reviewId = parseId(req.params.id);
+    if (!reviewId) return sendError(res, 400, "Valid review id is required");
+    const review = await performanceService.reopenReview({ actor: req.employee, reviewId });
+    return sendSuccess(res, 200, "Performance review reopened successfully", { review });
+  } catch (error) {
+    if (error.statusCode) return sendError(res, error.statusCode, error.message);
+    return next(error);
+  }
+};
+
+const getNotifications = async (req, res, next) => {
+  try {
+    const result = await notificationService.getNotifications({
+      actor: req.employee,
+      unreadOnly: req.query.unread === "true",
+      take: req.query.take,
+    });
+    return sendSuccess(res, 200, "Performance notifications fetched successfully", result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const markNotificationRead = async (req, res, next) => {
+  try {
+    const notificationId = parseId(req.params.id);
+    if (!notificationId) return sendError(res, 400, "Valid notification id is required");
+    await notificationService.markNotificationRead({ actor: req.employee, notificationId });
+    return sendSuccess(res, 200, "Performance notification marked as read");
+  } catch (error) {
+    if (error.statusCode) return sendError(res, error.statusCode, error.message);
+    return next(error);
+  }
+};
+
+const markAllNotificationsRead = async (req, res, next) => {
+  try {
+    const result = await notificationService.markAllNotificationsRead({ actor: req.employee });
+    return sendSuccess(res, 200, "Performance notifications marked as read", { updated: result.count });
+  } catch (error) {
     return next(error);
   }
 };
@@ -100,9 +159,14 @@ const updateParameter = async (req, res, next) => {
 };
 
 module.exports = {
+  acknowledgeReview,
   getPerformance,
+  getNotifications,
   createParameter,
   listParameters,
+  markAllNotificationsRead,
+  markNotificationRead,
+  reopenReview,
   saveManagerDraft,
   sendReminder,
   shareReview,

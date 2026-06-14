@@ -37,27 +37,29 @@ model Employee {
 
   attendance                   Attendance[]
   leaveRequests                LeaveRequest[]
-  leaveApprovals               LeaveRequest[]           @relation("LeaveApprovals")
-  pendingLeaveApprovals        LeaveRequest[]           @relation("PendingLeaveApprovals")
+  leaveApprovals               LeaveRequest[]            @relation("LeaveApprovals")
+  pendingLeaveApprovals        LeaveRequest[]            @relation("PendingLeaveApprovals")
   compensations                EmployeeCompensation[]
   payrollProfile               PayrollProfile?
-  payrollRuns                  PayrollRun[]             @relation("PayrollRunGenerator")
+  payrollRuns                  PayrollRun[]              @relation("PayrollRunGenerator")
   payrollItems                 PayrollItem[]
-  announcements                Announcement[]           @relation("AnnouncementAuthor")
-  policyDocuments              PolicyDocument[]         @relation("PolicyDocumentUpdater")
+  announcements                Announcement[]            @relation("AnnouncementAuthor")
+  policyDocuments              PolicyDocument[]          @relation("PolicyDocumentUpdater")
   onboardingTasks              EmployeeOnboardingTask[]
-  lifecycleProcesses           LifecycleProcess[]       @relation("LifecycleEmployee")
-  lifecycleCreated             LifecycleProcess[]       @relation("LifecycleCreator")
-  lifecycleApprovals           LifecycleTask[]          @relation("LifecycleTaskApprover")
-  performanceReviews           PerformanceReview[]      @relation("PerformanceReviewEmployee")
-  managedPerformanceReviews    PerformanceReview[]      @relation("PerformanceReviewManager")
-  performanceCyclesCreated     PerformanceReviewCycle[] @relation("PerformanceCycleCreator")
-  performanceParametersCreated PerformanceParameter[]   @relation("PerformanceParameterCreator")
+  lifecycleProcesses           LifecycleProcess[]        @relation("LifecycleEmployee")
+  lifecycleCreated             LifecycleProcess[]        @relation("LifecycleCreator")
+  lifecycleApprovals           LifecycleTask[]           @relation("LifecycleTaskApprover")
+  performanceReviews           PerformanceReview[]       @relation("PerformanceReviewEmployee")
+  managedPerformanceReviews    PerformanceReview[]       @relation("PerformanceReviewManager")
+  reopenedPerformanceReviews   PerformanceReview[]       @relation("PerformanceReviewReopenedBy")
+  performanceCyclesCreated     PerformanceReviewCycle[]  @relation("PerformanceCycleCreator")
+  performanceParametersCreated PerformanceParameter[]    @relation("PerformanceParameterCreator")
+  performanceNotifications     PerformanceNotification[]
   accountTokens                AccountToken[]
-  organizedMeetings            Meeting[]                @relation("MeetingOrganizer")
+  organizedMeetings            Meeting[]                 @relation("MeetingOrganizer")
   meetingParticipations        MeetingParticipant[]
   meetingNotifications         MeetingNotification[]
-  meetingAuditEntries          MeetingAuditLog[]        @relation("MeetingAuditActor")
+  meetingAuditEntries          MeetingAuditLog[]         @relation("MeetingAuditActor")
 }
 
 model AccountToken {
@@ -502,18 +504,19 @@ model PerformanceReviewCycle {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  createdBy Employee?           @relation("PerformanceCycleCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  reviews   PerformanceReview[]
+  createdBy     Employee?                 @relation("PerformanceCycleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  reviews       PerformanceReview[]
+  notifications PerformanceNotification[]
 
   @@index([status, periodStart, periodEnd])
 }
 
 model PerformanceReview {
   id                 Int       @id @default(autoincrement())
-  cycleId            Int
-  employeeId         Int
+  cycleId            Int?
+  employeeId         Int?
   managerId          Int?
-  status             String    @default("Not Started")
+  status             String    @default("Pending")
   selfRating         Int?
   selfAssessment     String?
   selfSubmittedAt    DateTime?
@@ -524,6 +527,13 @@ model PerformanceReview {
   improvementAreas   String?
   actionItems        String?
   reviewMonth        String?
+  dueAt              DateTime?
+  acknowledgedAt     DateTime?
+  reopenedAt         DateTime?
+  reopenedById       Int?
+  employeeSnapshot   Json?
+  managerSnapshot    Json?
+  parameterSnapshots Json      @default("[]")
   sharedWithEmployee Boolean   @default(false)
   reminderSentAt     DateTime?
   managerSubmittedAt DateTime?
@@ -531,10 +541,12 @@ model PerformanceReview {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  cycle            PerformanceReviewCycle       @relation(fields: [cycleId], references: [id], onDelete: Cascade)
-  employee         Employee                     @relation("PerformanceReviewEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  cycle            PerformanceReviewCycle?      @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  employee         Employee?                    @relation("PerformanceReviewEmployee", fields: [employeeId], references: [id], onDelete: SetNull)
   manager          Employee?                    @relation("PerformanceReviewManager", fields: [managerId], references: [id], onDelete: SetNull)
+  reopenedBy       Employee?                    @relation("PerformanceReviewReopenedBy", fields: [reopenedById], references: [id], onDelete: SetNull)
   parameterRatings PerformanceParameterRating[]
+  notifications    PerformanceNotification[]
 
   @@unique([cycleId, employeeId])
   @@unique([employeeId, reviewMonth])
@@ -564,16 +576,42 @@ model PerformanceParameter {
 }
 
 model PerformanceParameterRating {
-  id          Int      @id @default(autoincrement())
-  reviewId    Int
-  parameterId Int
-  rating      Decimal  @db.Decimal(4, 2)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                      Int      @id @default(autoincrement())
+  reviewId                Int
+  parameterId             Int?
+  rating                  Decimal  @db.Decimal(4, 2)
+  parameterNameSnapshot   String?
+  parameterWeightSnapshot Decimal? @db.Decimal(5, 2)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
 
-  review    PerformanceReview    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
-  parameter PerformanceParameter @relation(fields: [parameterId], references: [id], onDelete: Cascade)
+  review    PerformanceReview     @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  parameter PerformanceParameter? @relation(fields: [parameterId], references: [id], onDelete: SetNull)
 
   @@unique([reviewId, parameterId])
   @@index([parameterId])
+}
+
+model PerformanceNotification {
+  id          Int       @id @default(autoincrement())
+  reviewId    Int?
+  cycleId     Int?
+  recipientId Int
+  type        String
+  eventKey    String
+  title       String
+  message     String
+  payload     Json      @default("{}")
+  readAt      DateTime?
+  emailedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  review    PerformanceReview?      @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+  cycle     PerformanceReviewCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  recipient Employee                @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([recipientId, eventKey])
+  @@index([recipientId, readAt, createdAt])
+  @@index([reviewId, type])
+  @@index([cycleId, type])
 }

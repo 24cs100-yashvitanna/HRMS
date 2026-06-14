@@ -4,14 +4,12 @@ import { ArrowLeft, Download, Printer } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/StatusBadge";
 import { payrollService } from "@/services/payrollService";
 import { settingsService } from "@/services/settingsService";
 import { getApiErrorMessage } from "@/services/apiResponse";
-import { formatCurrency, initials } from "@/utils/format";
+import { formatCurrency } from "@/utils/format";
 
 const EMPTY_COMPANY = {
   legalName: "",
@@ -102,98 +100,95 @@ export default function Payslip() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    toast.success("Payslip downloaded", { description: `${p.employeeName} · ${periodLabel}` });
+    toast.success("Payslip downloaded", { description: `${p.employeeName} - ${periodLabel}` });
   };
 
   return (
-    <div className="space-y-6 max-w-4xl" data-testid="payslip-page">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto max-w-5xl space-y-5" data-testid="payslip-page">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/payroll" className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to payroll
         </Link>
-        <div className="flex gap-2">
+        <div className="flex w-full gap-2 sm:w-auto">
           <Button variant="outline" size="sm" onClick={handlePrint} data-testid="payslip-print"><Printer className="h-4 w-4 mr-1.5" /> Print</Button>
-          <Button size="sm" onClick={handleDownload} data-testid="payslip-download"><Download className="h-4 w-4 mr-1.5" /> Download PDF</Button>
+          <Button className="flex-1 sm:flex-none" size="sm" onClick={handleDownload} data-testid="payslip-download"><Download className="h-4 w-4 mr-1.5" /> Download PDF</Button>
         </div>
       </div>
 
-      <Card className="border-border rounded-xl overflow-hidden">
-        <div className="bg-primary text-primary-foreground p-8">
-          <div className="flex items-center justify-between">
+      <Card className="overflow-hidden rounded-2xl border-slate-200 bg-slate-50 shadow-[0_24px_70px_hsl(222_47%_11%/0.12)]">
+        <div className="bg-slate-900 px-5 py-6 text-white sm:px-8 sm:py-8">
+          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
             <div>
-              <p className="overline text-primary-foreground/60">{company.legalName || "Company"}</p>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">Payslip</h2>
-              <p className="text-primary-foreground/70 text-sm mt-1">{company.hq || "Headquarters not configured"}</p>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-300">{company.legalName || "Company"}</p>
+              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight !text-white">Payslip</h2>
+              <p className="mt-1 text-sm text-slate-300">{company.hq || "Headquarters not configured"}</p>
             </div>
-            <div className="text-right">
-              <p className="overline text-primary-foreground/60">Pay period</p>
-              <div className="font-display text-2xl font-semibold mt-1">{periodLabel}</div>
-              <div className="mt-2"><StatusBadge status={p.status} /></div>
+            <div className="sm:text-right">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-300">Pay period</p>
+              <div className="mt-2 font-display text-2xl font-bold !text-white">{periodLabel}</div>
+              <div className="mt-2 sm:flex sm:justify-end"><StatusBadge status={p.status} /></div>
             </div>
           </div>
         </div>
 
-        <CardContent className="p-8 space-y-8">
-          <div className="flex items-center gap-4">
-            <Avatar className="h-14 w-14"><AvatarImage src={p.avatar} /><AvatarFallback>{initials(p.employeeName)}</AvatarFallback></Avatar>
-            <div className="flex-1">
-              <div className="font-display text-xl font-semibold">{p.employeeName}</div>
-              <div className="text-sm text-muted-foreground">{p.title || p.designation} - {p.department}</div>
-            </div>
-            <div className="text-right text-sm">
-              <div className="text-muted-foreground">Employee ID</div>
-              <div className="font-mono font-medium">{p.employeeId}</div>
-            </div>
-          </div>
+        <div className="flex flex-col gap-1 border-b border-slate-200 bg-slate-200/70 px-5 py-3 text-xs font-semibold text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <span>Payroll item #{p.id}</span>
+          <span>Generated for {p.employeeName}</span>
+        </div>
 
-          <Separator />
+        <CardContent className="space-y-7 p-5 pt-5 sm:p-8 sm:pt-8 lg:p-8 lg:pt-8">
+          <section>
+            <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.12em] text-slate-700">Employee details</p>
+            <div className="grid overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-2">
+              <Detail label="Name" value={p.employeeName} />
+              <Detail label="Employee ID" value={p.employeeId} bordered />
+              <Detail label="Designation" value={p.title || p.designation || "-"} top />
+              <Detail label="Department" value={p.department || "-"} bordered top />
+            </div>
+          </section>
 
-          <div>
-            <p className="overline mb-3">Payable days</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <section>
+            <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.12em] text-slate-700">Payable days</p>
+            <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white sm:grid-cols-5">
               <DayMetric label="Working" value={p.workingDays} />
               <DayMetric label="Paid leave" value={p.paidLeaveDays} />
               <DayMetric label="Unpaid leave" value={p.unpaidLeaveDays} />
               <DayMetric label="LOP" value={p.lopDays} />
               <DayMetric label="Payable" value={p.payableDays} />
             </div>
-          </div>
+          </section>
 
-          <Separator />
+          <section className="grid gap-5 md:grid-cols-2">
+            <PayTable
+              title="Earnings"
+              tone="earnings"
+              rows={[
+                ["Basic salary", basicSalary],
+                ["Allowance", p.allowance || p.bonus || 0],
+                ["Total earnings", p.gross],
+              ]}
+            />
+            <PayTable
+              title="Deductions"
+              tone="deductions"
+              rows={[
+                ["Withholding deduction", -(p.tax || 0)],
+                ["Fixed deduction", -(p.fixedDeduction || p.retirement || 0)],
+                [`LOP deduction (${p.lopDays || 0} days)`, -(p.lopDeduction || 0)],
+                ["Total deductions", -totalDeductions],
+              ]}
+            />
+          </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-200/60 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
-              <p className="overline mb-3">Earnings</p>
-              <div className="space-y-3">
-                <Row label="Basic salary" value={basicSalary} />
-                <Row label="Allowance" value={p.allowance || p.bonus || 0} />
-              </div>
-              <Separator className="my-3" />
-              <Row label="Total earnings" value={p.gross} bold />
+              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600">Net pay</p>
+              <p className="mt-1 text-xs text-slate-500">Calculated from the payroll run stored in HRMS.</p>
             </div>
-            <div>
-              <p className="overline mb-3">Deductions</p>
-              <div className="space-y-3">
-                <Row label="Withholding deduction" value={p.tax || 0} negative />
-                <Row label="Fixed deduction" value={p.fixedDeduction || p.retirement || 0} negative />
-                <Row label={`LOP deduction (${p.lopDays || 0} days)`} value={p.lopDeduction || 0} negative />
-              </div>
-              <Separator className="my-3" />
-              <Row label="Total deductions" value={totalDeductions} bold negative />
-            </div>
-          </div>
+            <div className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{formatCurrency(p.net)}</div>
+          </section>
 
-          <Separator />
-
-          <div className="bg-muted/40 rounded-xl border border-border p-6 flex items-center justify-between">
-            <div>
-              <p className="overline">Net pay</p>
-              <p className="text-xs text-muted-foreground mt-1">Payroll item #{p.id}</p>
-            </div>
-            <div className="font-display text-4xl font-semibold">{formatCurrency(p.net)}</div>
-          </div>
-
-          <p className="text-xs text-muted-foreground">
+          <p className="border-t border-slate-200 pt-5 text-xs text-slate-500">
             This payslip is generated automatically. For any discrepancies, contact people@{company.domain || "company"}.
           </p>
         </CardContent>
@@ -204,20 +199,43 @@ export default function Payslip() {
 
 function DayMetric({ label, value }) {
   return (
-    <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 font-mono text-sm font-semibold">{Number(value || 0)}d</div>
+    <div className="border-b border-r border-slate-200 px-3 py-3 last:border-r-0 sm:border-b-0">
+      <div className="text-xs text-slate-500">{label}</div>
+      <div className="mt-1 font-mono text-sm font-bold text-slate-900">{Number(value || 0)}d</div>
     </div>
   );
 }
 
-function Row({ label, value, negative, bold }) {
+function Detail({ label, value, bordered, top }) {
   return (
-    <div className="flex items-center justify-between text-sm">
-      <span className={bold ? "font-semibold" : "text-muted-foreground"}>{label}</span>
-      <span className={`font-mono ${bold ? "font-semibold" : ""} ${negative ? "text-destructive" : ""}`}>
-        {negative ? "-" : ""}{formatCurrency(Math.abs(value || 0))}
-      </span>
+    <div className={`px-4 py-3.5 ${bordered ? "sm:border-l sm:border-slate-200" : ""} ${top ? "border-t border-slate-200" : ""}`}>
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</div>
+      <div className="mt-1 break-words text-sm font-bold text-slate-900">{value}</div>
+    </div>
+  );
+}
+
+function PayTable({ title, tone, rows }) {
+  const earnings = tone === "earnings";
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className={`flex items-center justify-between px-4 py-3 text-xs font-extrabold uppercase tracking-[0.1em] text-white ${earnings ? "bg-emerald-700" : "bg-rose-700"}`}>
+        <span>{title}</span>
+        <span>Amount</span>
+      </div>
+      <div>
+        {rows.map(([label, value], index) => {
+          const total = index === rows.length - 1;
+          return (
+            <div key={label} className={`flex items-center justify-between gap-4 border-t border-slate-200 px-4 py-3 text-sm first:border-t-0 ${total ? "bg-slate-50 font-bold" : ""}`}>
+              <span className={total ? "text-slate-900" : "text-slate-600"}>{label}</span>
+              <span className={`shrink-0 font-mono font-semibold ${value < 0 ? "text-rose-600" : "text-slate-900"}`}>
+                {value < 0 ? "-" : ""}{formatCurrency(Math.abs(value || 0))}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

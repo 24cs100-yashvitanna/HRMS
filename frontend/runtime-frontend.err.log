@@ -1,0 +1,79 @@
+[2m4:55:17 pm[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/performance?month=2026-06[39m
+Error: connect ECONNREFUSED 127.0.0.1:5000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+[2m4:55:17 pm[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/performance?month=2026-06[39m
+Error: connect ECONNREFUSED 127.0.0.1:5000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+[2m4:55:17 pm[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/performance?month=2026-06[39m
+Error: connect ECONNREFUSED 127.0.0.1:5000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+[2m4:55:17 pm[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/performance?month=2026-06[39m
+Error: connect ECONNREFUSED 127.0.0.1:5000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16)
+[2m1:29:59 pm[22m [31m[1m[vite][22m[39m [31mInternal server error: D:\futurrizonhrmss\HRMS-system\frontend\src\pages\payroll\Payslip.jsx: Expected corresponding JSX closing tag for <p>. (193:10)
+
+[0m [90m 191 |[31m           [33m<[31m[33mp[31m className[33m=[31m[32m"border-t border-slate-200 pt-5 text-xs text-slate-500"[31m[33m>[31m
+ [90m 192 |[31m             [33mThis[31m payslip is generated automatically[33m.[31m [33mFor[31m any discrepancies[33m,[31m contact people[33m@[31m{company[33m.[31mdomain [33m||[31m [32m"company"[31m}[33m.[31m
+[31m[1m>[22m[31m[90m 193 |[31m           [33m<[31m[33m/[31m[33mdiv[31m[33m>[31m
+ [90m     |[31m           [31m[1m^[22m[31m
+ [90m 194 |[31m           [33m<[31m[33m/[31m[33mp[31m[33m>[31m
+ [90m 195 |[31m         [33m<[31m[33m/[31m[33mCardContent[31m[33m>[31m
+ [90m 196 |[31m       [33m<[31m[33m/[31m[33mCard[31m[33m>[31m[0m[39m
+  Plugin: [35mvite:react-babel[39m
+  File: [36mD:/futurrizonhrmss/HRMS-system/frontend/src/pages/payroll/Payslip.jsx[39m:193:10
+[33m  191|            <p className="border-t border-slate-200 pt-5 text-xs text-slate-500">
+  192|              This payslip is generated automatically. For any discrepancies, contact people@{company.domain || "company"}.
+  193|            </div>
+     |            ^
+  194|            </p>
+  195|          </CardContent>[39m
+      at constructor (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:367:19)
+      at JSXParserMixin.raise (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:6624:19)
+      at JSXParserMixin.jsxParseElementAt (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:4756:16)
+      at JSXParserMixin.jsxParseElementAt (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:4727:32)
+      at JSXParserMixin.jsxParseElementAt (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:4727:32)
+      at JSXParserMixin.jsxParseElementAt (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:4727:32)
+      at JSXParserMixin.jsxParseElement (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:4778:17)
+      at JSXParserMixin.parseExprAtom (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:4788:19)
+      at JSXParserMixin.parseExprSubscripts (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:11145:23)
+      at JSXParserMixin.parseUpdate (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:11130:21)
+      at JSXParserMixin.parseMaybeUnary (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:11110:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10963:61)
+      at JSXParserMixin.parseExprOps (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10968:23)
+      at JSXParserMixin.parseMaybeConditional (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10945:23)
+      at JSXParserMixin.parseMaybeAssign (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10895:21)
+      at D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10864:39
+      at JSXParserMixin.allowInAnd (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12500:12)
+      at JSXParserMixin.parseMaybeAssignAllowIn (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10864:17)
+      at JSXParserMixin.parseMaybeAssignAllowInOrVoidPattern (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12567:17)
+      at JSXParserMixin.parseParenAndDistinguishExpression (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:11747:28)
+      at JSXParserMixin.parseExprAtom (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:11395:23)
+      at JSXParserMixin.parseExprAtom (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:4793:20)
+      at JSXParserMixin.parseExprSubscripts (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:11145:23)
+      at JSXParserMixin.parseUpdate (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:11130:21)
+      at JSXParserMixin.parseMaybeUnary (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:11110:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10963:61)
+      at JSXParserMixin.parseExprOps (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10968:23)
+      at JSXParserMixin.parseMaybeConditional (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10945:23)
+      at JSXParserMixin.parseMaybeAssign (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10895:21)
+      at JSXParserMixin.parseExpressionBase (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10848:23)
+      at D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10844:39
+      at JSXParserMixin.allowInAnd (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12495:16)
+      at JSXParserMixin.parseExpression (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:10844:17)
+      at JSXParserMixin.parseReturnStatement (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:13218:28)
+      at JSXParserMixin.parseStatementContent (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12874:21)
+      at JSXParserMixin.parseStatementLike (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12843:17)
+      at JSXParserMixin.parseStatementListItem (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12823:17)
+      at JSXParserMixin.parseBlockOrModuleBlockBody (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:13392:61)
+      at JSXParserMixin.parseBlockBody (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:13385:10)
+      at JSXParserMixin.parseBlock (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:13373:10)
+      at JSXParserMixin.parseFunctionBody (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12174:24)
+      at JSXParserMixin.parseFunctionBodyAndFinish (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12160:10)
+      at D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:13521:12
+      at JSXParserMixin.withSmartMixTopicForbiddingContext (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12477:14)
+      at JSXParserMixin.parseFunction (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:13520:10)
+      at JSXParserMixin.parseExportDefaultExpression (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:13983:19)
+      at JSXParserMixin.parseExport (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:13904:25)
+      at JSXParserMixin.parseStatementContent (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12954:27)
+      at JSXParserMixin.parseStatementLike (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12843:17)
+      at JSXParserMixin.parseModuleItem (D:\futurrizonhrmss\HRMS-system\frontend\node_modules\@babel\parser\lib\index.js:12820:17)
