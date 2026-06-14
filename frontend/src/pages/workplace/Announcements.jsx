@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/EmptyState";
 
 import { announcementService } from "@/services/announcementService";
 import { getApiErrorMessage } from "@/services/apiResponse";
@@ -256,6 +257,13 @@ export default function Announcements() {
           <div>
             <div className="overline mb-3 flex items-center gap-1.5"><Bell className="h-3 w-3" /> Notices</div>
             <div className="surface-card divide-y divide-border overflow-hidden rounded-xl">
+              {!loading && notices.length === 0 && (
+                <EmptyState
+                  icon={Bell}
+                  title="No notices yet"
+                  description="Company announcements and important updates will appear here."
+                />
+              )}
               {notices.map(n => (
                 <div key={n.id} className="flex items-center gap-4 p-4 transition-colors hover:bg-muted/35" data-testid={`notice-${n.id}`}>
                   <div className="h-9 w-9 rounded-md bg-muted flex items-center justify-center shrink-0">
@@ -272,7 +280,13 @@ export default function Announcements() {
         </TabsContent>
 
         <TabsContent value="all" className="mt-5 space-y-3">
-          {!source.length && <p className="text-sm text-muted-foreground">No announcements yet.</p>}
+          {!loading && !source.length && (
+            <EmptyState
+              icon={Megaphone}
+              title="No announcements yet"
+              description="Published company updates will be available in this section."
+            />
+          )}
           {[...pinned, ...recent].map(a => (
             <Card key={a.id} className="border-border rounded-xl" data-testid={`ann-${a.id}`}>
               <CardContent className="p-5 pt-5 sm:p-6 sm:pt-6 lg:p-6 lg:pt-6">

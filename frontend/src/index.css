@@ -20,7 +20,6 @@ h1, h2, h3, h4, h5, h6,
 .font-display {
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   letter-spacing: 0;
-  color: hsl(var(--foreground));
 }
 
 code, pre, .font-mono {
@@ -29,9 +28,9 @@ code, pre, .font-mono {
 
 @layer base {
   :root {
-    --background: 220 38% 97%;
+    --background: 220 38% 96.6%;
     --foreground: 224 42% 11%;
-    --card: 224 55% 99%;
+    --card: 224 48% 98.7%;
     --card-foreground: 224 38% 13%;
     --popover: 224 55% 99%;
     --popover-foreground: 224 38% 13%;
@@ -88,13 +87,16 @@ code, pre, .font-mono {
     @apply bg-background text-foreground;
   }
   h1 {
-    @apply text-3xl font-bold leading-tight sm:text-4xl;
+    @apply text-3xl font-bold leading-tight text-foreground sm:text-4xl;
   }
   h2 {
-    @apply text-2xl font-bold leading-tight sm:text-3xl;
+    @apply text-2xl font-bold leading-tight text-foreground sm:text-3xl;
   }
   h3 {
-    @apply text-xl font-semibold leading-snug;
+    @apply text-xl font-semibold leading-snug text-foreground;
+  }
+  h4, h5, h6 {
+    @apply text-foreground;
   }
   p {
     @apply leading-7;
@@ -123,7 +125,7 @@ code, pre, .font-mono {
     @apply font-display text-3xl font-extrabold leading-none tracking-normal tabular-nums text-foreground sm:text-[2.65rem];
   }
   .data-table thead th {
-    @apply bg-secondary/75 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted-foreground;
+    @apply border-b border-border/80 bg-secondary/80 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted-foreground;
   }
   .data-table {
     @apply w-full min-w-[760px];
@@ -131,21 +133,24 @@ code, pre, .font-mono {
   .data-table tbody tr {
     @apply transition-colors;
   }
+  .data-table tbody tr:nth-child(even) {
+    @apply bg-secondary/[0.18];
+  }
   .data-table tbody tr:hover {
-    @apply bg-primary/[0.055];
+    @apply bg-primary/[0.065];
   }
   .data-table tbody td {
     @apply text-[13.5px] leading-6 text-foreground/90;
   }
   .surface-card {
-    @apply border border-border/80 bg-card shadow-[0_1px_2px_hsl(224_40%_14%/0.045),0_16px_38px_hsl(224_40%_14%/0.075),0_0_0_1px_hsl(var(--primary)/0.02)];
+    @apply border border-border/90 bg-card shadow-[0_1px_2px_hsl(224_40%_14%/0.05),0_14px_34px_hsl(224_40%_14%/0.075),0_0_0_1px_hsl(var(--primary)/0.025)];
     background-image:
       linear-gradient(145deg, hsl(var(--primary) / 0.018) 0%, transparent 36%),
       linear-gradient(180deg, hsl(var(--card)) 0%, hsl(224 48% 98.2%) 100%);
   }
   .soft-panel {
-    @apply border border-border/75 bg-secondary/35 shadow-[0_1px_2px_hsl(224_40%_14%/0.035),inset_0_1px_0_hsl(0_0%_100%/0.8)];
-    background-image: linear-gradient(135deg, hsl(218 65% 97.5%) 0%, hsl(248 48% 98%) 100%);
+    @apply border border-border/90 bg-secondary/45 shadow-[0_1px_2px_hsl(224_40%_14%/0.04),inset_0_1px_0_hsl(0_0%_100%/0.72)];
+    background-image: linear-gradient(135deg, hsl(218 58% 96.8%) 0%, hsl(248 42% 97.4%) 100%);
   }
   .app-shell {
     background:
@@ -155,8 +160,8 @@ code, pre, .font-mono {
   }
   .app-content {
     background:
-      linear-gradient(180deg, hsl(var(--primary) / 0.035) 0%, transparent 260px),
-      linear-gradient(112deg, transparent 0%, hsl(var(--accent) / 0.026) 48%, transparent 88%);
+      linear-gradient(180deg, hsl(var(--primary) / 0.045) 0%, transparent 280px),
+      linear-gradient(112deg, transparent 0%, hsl(var(--accent) / 0.032) 48%, transparent 88%);
   }
   .auth-shell {
     background:
@@ -167,8 +172,8 @@ code, pre, .font-mono {
   .module-shell {
     @apply space-y-5 sm:space-y-6 lg:space-y-7;
     background:
-      linear-gradient(135deg, hsl(var(--primary) / 0.035) 0%, transparent 30%),
-      linear-gradient(315deg, hsl(var(--accent) / 0.03) 0%, transparent 28%),
+      linear-gradient(135deg, hsl(var(--primary) / 0.045) 0%, transparent 30%),
+      linear-gradient(315deg, hsl(var(--accent) / 0.038) 0%, transparent 28%),
       linear-gradient(180deg, hsl(220 70% 99% / 0.32) 0%, transparent 36%);
   }
   .performance-evaluation-dialog {
@@ -222,7 +227,7 @@ code, pre, .font-mono {
     box-shadow: 0 16px 40px hsl(224 40% 14% / 0.12) !important;
   }
   .interactive-row {
-    @apply transition-colors hover:bg-primary/[0.035];
+    @apply transition-colors hover:bg-primary/[0.055];
   }
   .page-enter {
     animation: page-enter 260ms ease-out both;

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export function FilterBar({ children, className = "" }) {
   return (
-    <div className={cn("soft-panel flex flex-wrap items-stretch gap-3 rounded-xl p-4 sm:items-center", className)}>
+    <div className={cn("soft-panel flex flex-wrap items-stretch gap-3 rounded-xl p-3.5 sm:items-center sm:p-4", className)}>
       {children}
     </div>
   );

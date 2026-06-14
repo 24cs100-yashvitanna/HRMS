@@ -32,7 +32,7 @@ export const reportService = {
       params: { ...params, format },
       responseType: "blob",
     });
-    const extension = format === "excel" ? "xls" : format;
+    const extension = format === "excel" ? "xlsx" : format;
     const filename = filenameFromDisposition(response.headers["content-disposition"], `${type}-report.${extension}`);
     const url = URL.createObjectURL(response.data);
     const link = document.createElement("a");
