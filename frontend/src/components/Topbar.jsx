@@ -42,7 +42,7 @@ function pageTitle(path) {
   if (path.startsWith("/employees/")) return "Employee Profile";
   if (path.startsWith("/payroll/")) return "Payslip";
   if (path.startsWith("/meetings/")) return "Meeting";
-  return "Futurrizon HR";
+  return "Futurrizon HRMS";
 }
 
 export default function Topbar() {

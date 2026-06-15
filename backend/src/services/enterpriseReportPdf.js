@@ -79,7 +79,7 @@ const drawPageChrome = (doc, report) => {
     align: "center",
   });
   doc.fillColor(COLORS.white).font("Helvetica-Bold").fontSize(13)
-    .text("FUTURRIZON HR", PAGE.margin + 46, 23);
+    .text("FUTURRIZON HRMS", PAGE.margin + 46, 23);
   doc.fillColor("#B9C6DD").font("Helvetica").fontSize(7.5)
     .text("PEOPLE OPERATIONS & WORKFORCE INTELLIGENCE", PAGE.margin + 46, 42);
 
@@ -310,7 +310,7 @@ const addPageNumbers = (doc) => {
     doc.moveTo(PAGE.margin, y - 6).lineTo(width - PAGE.margin, y - 6)
       .strokeColor(COLORS.border).lineWidth(0.5).stroke();
     doc.fillColor(COLORS.muted).font("Helvetica").fontSize(6.8)
-      .text("CONFIDENTIAL · FUTURRIZON HR", PAGE.margin, y, { width: 220, lineBreak: false });
+      .text("CONFIDENTIAL · FUTURRIZON HRMS", PAGE.margin, y, { width: 220, lineBreak: false });
     doc.text(`Page ${index + 1} of ${range.count}`, width - PAGE.margin - 120, y, {
       width: 120,
       align: "right",
@@ -327,7 +327,7 @@ const toEnterprisePdfBuffer = (report) => new Promise((resolve, reject) => {
     bufferPages: true,
     info: {
       Title: report.title,
-      Author: "Futurrizon HR",
+      Author: "Futurrizon HRMS",
       Subject: reportSubtitle(report),
       Keywords: `HRMS, ${report.type}, executive report`,
     },

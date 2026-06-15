@@ -75,8 +75,8 @@ export default function Login() {
       <div className="lg:hidden mb-7 flex items-center gap-3">
         <div className="h-11 w-11 rounded-2xl bg-[#2563EB] flex items-center justify-center font-bold text-white shadow-[0_14px_32px_rgba(37,99,235,0.24)]">F</div>
         <div>
-          <div className="text-lg font-bold tracking-[-0.01em] text-[#0F172A]">Futurrizon HR</div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Enterprise HRMS</div>
+          <div className="text-lg font-bold tracking-[-0.01em] text-[#0F172A]">Futurrizon HRMS</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Enterprise HRMS Platform</div>
         </div>
       </div>
 

@@ -30,8 +30,8 @@ export default function AuthLayout() {
               F
             </div>
             <div>
-              <div className="text-xl font-bold tracking-[-0.01em]">Futurrizon HR</div>
-              <div className="text-xs uppercase tracking-[0.22em] text-slate-500">Enterprise HRMS</div>
+              <div className="text-xl font-bold tracking-[-0.01em]">Futurrizon HRMS</div>
+              <div className="text-xs uppercase tracking-[0.22em] text-slate-500">Enterprise HRMS Platform</div>
             </div>
           </div>
 

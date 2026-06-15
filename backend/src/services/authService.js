@@ -1,6 +1,8 @@
 const bcrypt = require("bcrypt");
 
 const prisma = require("../database/prisma");
+const env = require("../config/env");
+const accountTokenService = require("./accountTokenService");
 const { generateToken } = require("../utils/jwt");
 
 const SALT_ROUNDS = 10;
@@ -69,18 +71,78 @@ const loginEmployee = async ({ email, password }) => {
     throw error;
   }
 
+  if (employee.lockedUntil && employee.lockedUntil > new Date()) {
+    const error = new Error("Account is temporarily locked. Try again later.");
+    error.statusCode = 423;
+    throw error;
+  }
+
   const isPasswordValid = await bcrypt.compare(password, employee.password);
 
   if (!isPasswordValid) {
+    const failedLoginAttempts = Number(employee.failedLoginAttempts || 0) + 1;
+    const lockAccount = failedLoginAttempts >= env.maxLoginAttempts;
+    await prisma.employee.update({
+      where: { id: employee.id },
+      data: {
+        failedLoginAttempts: lockAccount ? 0 : failedLoginAttempts,
+        lockedUntil: lockAccount
+          ? new Date(Date.now() + env.lockoutMinutes * 60 * 1000)
+          : null,
+      },
+    });
     const error = new Error("Invalid email or password");
     error.statusCode = 401;
     throw error;
   }
 
+  const authenticatedEmployee = await prisma.employee.update({
+    where: { id: employee.id },
+    data: {
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+      lastLoginAt: new Date(),
+    },
+    include: employeeInclude,
+  });
+
   return {
-    employee: sanitizeEmployee(employee),
-    token: generateToken(employee),
+    employee: sanitizeEmployee(authenticatedEmployee),
+    token: generateToken(authenticatedEmployee),
   };
+};
+
+const requestPasswordReset = async ({ email }) => {
+  const employee = await prisma.employee.findUnique({
+    where: { email: email.trim().toLowerCase() },
+  });
+
+  if (!employee) return {};
+  return accountTokenService.issueToken({ employee, type: "reset" });
+};
+
+const setPassword = async ({ token, type, password }) => {
+  const accountToken = await accountTokenService.getValidToken({ token, type });
+  const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+
+  await prisma.$transaction([
+    prisma.employee.update({
+      where: { id: accountToken.employeeId },
+      data: {
+        password: hashedPassword,
+        mustSetPassword: false,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        tokenVersion: { increment: 1 },
+      },
+    }),
+    prisma.accountToken.update({
+      where: { id: accountToken.id },
+      data: { usedAt: new Date() },
+    }),
+  ]);
+
+  return { email: accountToken.employee.email };
 };
 
 const getEmployeeById = async (id) => {
@@ -93,7 +155,9 @@ const getEmployeeById = async (id) => {
 };
 
 module.exports = {
-  registerEmployee,
-  loginEmployee,
   getEmployeeById,
+  loginEmployee,
+  registerEmployee,
+  requestPasswordReset,
+  setPassword,
 };

@@ -1,8 +1,15 @@
 const bcrypt = require("bcrypt");
+const crypto = require("crypto");
 
 const prisma = require("../database/prisma");
 
 const SALT_ROUNDS = 10;
+
+const generateTemporaryPassword = () => {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const random = Array.from(crypto.randomBytes(12), (byte) => alphabet[byte % alphabet.length]).join("");
+  return `Hr!${random}`;
+};
 
 const employeeSelect = {
   id: true,
@@ -293,12 +300,15 @@ const isInReportingHierarchy = async ({ managerId, employeeId }) => {
 };
 
 const createEmployee = async ({ name, email, password, role, department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId, salary, salaryEffectiveFrom }) => {
-  const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+  const generatedPassword = !password;
+  const temporaryPassword = generatedPassword ? generateTemporaryPassword() : password;
+  const hashedPassword = await bcrypt.hash(temporaryPassword, SALT_ROUNDS);
   const data = {
     name: name.trim(),
     email: email.trim().toLowerCase(),
     password: hashedPassword,
     role: role || "employee",
+    mustSetPassword: generatedPassword,
   };
 
   await assignProfileFields(data, { department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId });
@@ -315,7 +325,8 @@ const createEmployee = async ({ name, email, password, role, department, phone, 
     fallbackDate: joiningDate || employee.joiningDate || employee.createdAt,
   });
 
-  return getEmployeeById(employee.id);
+  const createdEmployee = await getEmployeeById(employee.id);
+  return generatedPassword ? { ...createdEmployee, temporaryPassword } : createdEmployee;
 };
 
 const updateEmployee = async (id, data) => {

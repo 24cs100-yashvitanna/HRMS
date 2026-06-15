@@ -19,6 +19,7 @@ const demoEmployees = [
     department: "HR",
     designation: "Department Head",
     isManager: true,
+    annualSalary: 1800000,
   },
   {
     name: "HR User",
@@ -27,6 +28,7 @@ const demoEmployees = [
     department: "HR",
     designation: "HR Manager",
     isManager: true,
+    annualSalary: 1440000,
   },
   {
     name: "Manager User",
@@ -35,6 +37,7 @@ const demoEmployees = [
     department: "Technology",
     designation: "Team Lead",
     isManager: true,
+    annualSalary: 1320000,
   },
   {
     name: "Employee User",
@@ -43,6 +46,7 @@ const demoEmployees = [
     department: "Technology",
     designation: "Software Engineer",
     isManager: false,
+    annualSalary: 960000,
   },
 ];
 
@@ -127,6 +131,26 @@ async function main() {
       },
     });
     employeeByEmail.set(employee.email, saved);
+
+    await prisma.employeeCompensation.upsert({
+      where: {
+        employeeId_effectiveFrom: {
+          employeeId: saved.id,
+          effectiveFrom: new Date("2026-01-01T00:00:00.000Z"),
+        },
+      },
+      update: {
+        annualSalary: employee.annualSalary,
+        currency: "INR",
+        effectiveTo: null,
+      },
+      create: {
+        employeeId: saved.id,
+        annualSalary: employee.annualSalary,
+        currency: "INR",
+        effectiveFrom: new Date("2026-01-01T00:00:00.000Z"),
+      },
+    });
   }
 
   const manager = employeeByEmail.get("manager@futurrizon.co");

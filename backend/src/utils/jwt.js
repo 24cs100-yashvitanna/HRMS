@@ -8,9 +8,14 @@ const generateToken = (employee) => {
       id: employee.id,
       email: employee.email,
       role: employee.role,
+      tokenVersion: employee.tokenVersion || 0,
     },
     env.jwtSecret,
-    { expiresIn: "1d" }
+    {
+      expiresIn: env.jwtExpiresIn,
+      issuer: env.jwtIssuer,
+      audience: env.jwtAudience,
+    }
   );
 };
 

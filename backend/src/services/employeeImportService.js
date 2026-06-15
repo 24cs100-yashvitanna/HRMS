@@ -4,8 +4,6 @@ const prisma = require("../database/prisma");
 const employeeService = require("./employeeService");
 
 const ALLOWED_ROLES = new Set(["admin", "hr", "employee"]);
-const DEFAULT_PASSWORD = "password123";
-
 const TEMPLATE_COLUMNS = [
   "firstName",
   "lastName",
@@ -259,7 +257,7 @@ const validateRows = async (rows) => {
     const rowNumber = index + 2;
     const email = normalizeEmail(row.email);
     const name = getName(row);
-    const password = normalizeString(row.password) || DEFAULT_PASSWORD;
+    const password = normalizeString(row.password);
     const role = normalizeString(row.role || "employee").toLowerCase();
     const phone = normalizeString(row.phone);
     const joiningDate = normalizeString(row.joiningDate);
@@ -275,7 +273,7 @@ const validateRows = async (rows) => {
     if (email && existingEmails.has(email)) addError(errors, seenErrors, rowNumber, "email", "Employee email already exists");
     if (email && importEmails.has(email)) addError(errors, seenErrors, rowNumber, "email", `Duplicate email in import; first seen on row ${importEmails.get(email)}`);
     if (email && !importEmails.has(email)) importEmails.set(email, rowNumber);
-    if (password.length < 6) addError(errors, seenErrors, rowNumber, "password", "Password must be at least 6 characters");
+    if (password && password.length < 6) addError(errors, seenErrors, rowNumber, "password", "Password must be at least 6 characters");
     if (!ALLOWED_ROLES.has(role)) addError(errors, seenErrors, rowNumber, "role", "Role must be admin, hr, or employee");
     if (!phone || phone.length < 7) addError(errors, seenErrors, rowNumber, "phone", "Phone must be at least 7 characters");
     if (!employmentType) addError(errors, seenErrors, rowNumber, "employmentType", "Employment type is required");
@@ -428,8 +426,11 @@ const importEmployees = async ({ file }) => {
     if (managerId) {
       try {
         const updated = await employeeService.updateEmployee(createdEmployee.id, { reportingManagerId: managerId });
-        createdByEmail.set(item.email, updated);
-        managerUpdates.push(updated);
+        const updatedWithCredentials = createdEmployee.temporaryPassword
+          ? { ...updated, temporaryPassword: createdEmployee.temporaryPassword }
+          : updated;
+        createdByEmail.set(item.email, updatedWithCredentials);
+        managerUpdates.push(updatedWithCredentials);
       } catch (error) {
         addError(errors, seenErrors, item.rowNumber, "reportingManagerId", error.message || "Reporting manager could not be linked");
       }

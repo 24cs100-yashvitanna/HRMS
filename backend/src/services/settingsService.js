@@ -6,7 +6,7 @@ const settingsPath = path.join(storageRoot, "settings.json");
 
 const defaults = {
   company: {
-    name: "Futurrizon HR",
+    name: "Futurrizon HRMS",
     legalName: "Futurrizon Private Limited",
     domain: "futurrizon.co",
     industry: "Technology",

@@ -21,10 +21,13 @@ const protect = async (req, res, next) => {
     }
 
     const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, env.jwtSecret);
+    const decoded = jwt.verify(token, env.jwtSecret, {
+      issuer: env.jwtIssuer,
+      audience: env.jwtAudience,
+    });
     const employee = await authService.getEmployeeById(decoded.id);
 
-    if (!employee) {
+    if (!employee || Number(decoded.tokenVersion || 0) !== Number(employee.tokenVersion || 0)) {
       return sendError(res, 401, "Invalid authorization token");
     }
 

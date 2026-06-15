@@ -143,7 +143,7 @@ export default function Sidebar() {
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent font-display font-extrabold text-primary-foreground shadow-[0_10px_24px_hsl(var(--primary)/0.24)]">F</div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <div className="font-display text-base font-extrabold leading-tight text-foreground">Futurrizon HR</div>
+            <div className="font-display text-base font-extrabold leading-tight text-foreground">Futurrizon HRMS</div>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className={cn("text-[9px] font-bold tracking-[0.14em] rounded-full px-2 py-0.5", roleBadge.className)} data-testid="sidebar-role-badge">
                 {roleBadge.label}

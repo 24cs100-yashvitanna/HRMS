@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AppCard } from "@/components/AppCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getApiErrorMessage } from "@/services/apiResponse";
 import { usePeopleStore } from "@/store/peopleStore";
 import { useAuthStore } from "@/store/authStore";
@@ -48,6 +49,7 @@ export default function AddEmployee() {
   const fetchOrganizationStructure = usePeopleStore((s) => s.fetchOrganizationStructure);
   const addEmployee = usePeopleStore((s) => s.addEmployee);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createdCredentials, setCreatedCredentials] = useState(null);
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { employmentType: "Full-time", department: "", role: "employee", reportingManagerId: "" },
@@ -86,7 +88,7 @@ export default function AddEmployee() {
       });
 
       toast.success("Employee added", { description: `${created.name} was added to ${created.department}.` });
-      navigate(`/employees/${created.id}`);
+      setCreatedCredentials(created);
     } catch (error) {
       toast.error("Unable to add employee", {
         description: getErrorDescription(error),
@@ -105,6 +107,7 @@ export default function AddEmployee() {
   );
 
   return (
+    <>
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8" data-testid="add-employee-page">
       <Link to="/employees" className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground gap-1.5">
         <ArrowLeft className="h-3.5 w-3.5" /> Back
@@ -217,5 +220,31 @@ export default function AddEmployee() {
         </div>
       </form>
     </div>
+    <Dialog open={Boolean(createdCredentials)} onOpenChange={() => {}}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Employee account created</DialogTitle>
+          <DialogDescription>
+            Share this temporary password securely. It is shown only once.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="rounded-lg border bg-muted/40 p-4">
+          <div className="text-sm font-medium">{createdCredentials?.email}</div>
+          <div className="mt-2 font-mono text-lg" data-testid="created-temporary-password">
+            {createdCredentials?.temporaryPassword}
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            type="button"
+            data-testid="created-employee-continue"
+            onClick={() => navigate(`/employees/${createdCredentials.id}`)}
+          >
+            Continue
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

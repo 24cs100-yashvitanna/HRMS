@@ -544,7 +544,7 @@ const applyColumnFormats = (worksheet, headers) => {
 
 const buildExcelWorkbook = async (report) => {
   const settings = await settingsService.getSettings().catch(() => null);
-  const companyName = settings?.company?.legalName || settings?.company?.name || "Futurrizon HR";
+  const companyName = settings?.company?.legalName || settings?.company?.name || "Futurrizon HRMS";
   const generatedAt = new Date(report.generatedAt || Date.now());
   const headers = Object.keys(report.rows[0] || {});
   const workbook = new ExcelJS.Workbook();
@@ -553,8 +553,8 @@ const buildExcelWorkbook = async (report) => {
   const lastColumnLetter = columnLetter(lastColumn);
   const headerRowNumber = 6;
 
-  workbook.creator = "Futurrizon HR";
-  workbook.lastModifiedBy = "Futurrizon HR";
+  workbook.creator = "Futurrizon HRMS";
+  workbook.lastModifiedBy = "Futurrizon HRMS";
   workbook.created = generatedAt;
   workbook.modified = new Date();
   workbook.subject = report.title;

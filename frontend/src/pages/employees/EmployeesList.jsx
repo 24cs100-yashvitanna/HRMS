@@ -241,6 +241,18 @@ export default function EmployeesList() {
                 {!!importResult.summary.managerLinks && <div className="text-xs text-muted-foreground mt-1">Manager links created: {importResult.summary.managerLinks}</div>}
               </div>
             )}
+            {!!importResult?.created?.some((employee) => employee.temporaryPassword) && (
+              <div className="rounded-xl border border-border p-4 text-sm" data-testid="employees-import-credentials">
+                <div className="font-medium">Generated temporary passwords</div>
+                <div className="mt-2 space-y-1 font-mono text-xs">
+                  {importResult.created
+                    .filter((employee) => employee.temporaryPassword)
+                    .map((employee) => (
+                      <div key={employee.id}>{employee.email}: {employee.temporaryPassword}</div>
+                    ))}
+                </div>
+              </div>
+            )}
             {!!importResult?.errors?.length && (
               <div className="max-h-56 overflow-auto rounded-xl border border-destructive/20 bg-destructive/5" data-testid="employees-import-errors">
                 <Table>
