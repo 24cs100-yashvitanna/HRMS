@@ -70,18 +70,56 @@ const validateEmployeeUpdateInput = ({ name, email, password }) => {
   return errors;
 };
 
-const validateEmployeeProfileInput = ({ department, phone, designation, avatar, joiningDate, status, departmentId, designationId, reportingManagerId }) => {
+const validateEmployeeProfileInput = ({ department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId }) => {
   const errors = [];
 
   validateOptionalString(errors, department, "Department must be a string");
   validateOptionalString(errors, phone, "Phone must be a string");
   validateOptionalString(errors, designation, "Designation must be a string");
   validateOptionalString(errors, avatar, "Avatar must be a string");
+  validateOptionalString(errors, exitReason, "Exit reason must be a string");
   validateOptionalString(errors, status, "Status must be a string");
   validateOptionalDate(errors, joiningDate, "Joining date must be a valid date");
+  validateOptionalDate(errors, lastWorkingDate, "Last working date must be a valid date");
+  validateOptionalDate(errors, exitDate, "Exit date must be a valid date");
   validateOptionalId(errors, departmentId, "Department id must be a positive integer");
   validateOptionalId(errors, designationId, "Designation id must be a positive integer");
   validateOptionalId(errors, reportingManagerId, "Reporting manager id must be a positive integer");
+
+  if (joiningDate && lastWorkingDate) {
+    const joined = new Date(joiningDate);
+    const lastWorking = new Date(lastWorkingDate);
+    if (!Number.isNaN(joined.getTime()) && !Number.isNaN(lastWorking.getTime()) && lastWorking < joined) {
+      errors.push("Last working date cannot be before joining date");
+    }
+  }
+
+  if (joiningDate && exitDate) {
+    const joined = new Date(joiningDate);
+    const exited = new Date(exitDate);
+    if (!Number.isNaN(joined.getTime()) && !Number.isNaN(exited.getTime()) && exited < joined) {
+      errors.push("Exit date cannot be before joining date");
+    }
+  }
+
+  return errors;
+};
+
+const validateCompensationInput = ({ salary, salaryEffectiveFrom }, options = {}) => {
+  const errors = [];
+
+  if (options.requireSalary && (salary === undefined || salary === null || salary === "")) {
+    errors.push("Salary is required");
+  }
+
+  if (salary !== undefined && salary !== null && salary !== "") {
+    const numericSalary = Number(salary);
+    if (!Number.isFinite(numericSalary) || numericSalary <= 0) {
+      errors.push("Salary must be a positive number");
+    }
+  }
+
+  validateOptionalDate(errors, salaryEffectiveFrom, "Salary effective date must be a valid date");
 
   return errors;
 };
@@ -118,6 +156,7 @@ const validateLeaveRequestInput = ({ type, startDate, endDate, reason }) => {
 
 module.exports = {
   validateAuthInput,
+  validateCompensationInput,
   validateEmployeeUpdateInput,
   validateEmployeeProfileInput,
   validateLeaveRequestInput,

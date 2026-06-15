@@ -21,6 +21,9 @@ const TEMPLATE_COLUMNS = [
   "employmentType",
   "location",
   "joiningDate",
+  "lastWorkingDate",
+  "exitDate",
+  "exitReason",
   "status",
   "avatar",
   "reportingManagerId",
@@ -43,6 +46,9 @@ const TEMPLATE_EXAMPLE = {
   employmentType: "Full-time",
   location: "Ahmedabad, IN",
   joiningDate: "2026-06-11",
+  lastWorkingDate: "",
+  exitDate: "",
+  exitReason: "",
   status: "Active",
   avatar: "",
   reportingManagerId: "",
@@ -257,6 +263,9 @@ const validateRows = async (rows) => {
     const role = normalizeString(row.role || "employee").toLowerCase();
     const phone = normalizeString(row.phone);
     const joiningDate = normalizeString(row.joiningDate);
+    const lastWorkingDate = normalizeString(row.lastWorkingDate);
+    const exitDate = normalizeString(row.exitDate);
+    const exitReason = normalizeString(row.exitReason);
     const employmentType = normalizeString(row.employmentType);
     const location = normalizeString(row.location);
     const salary = normalizeString(row.salary);
@@ -273,6 +282,8 @@ const validateRows = async (rows) => {
     if (!location) addError(errors, seenErrors, rowNumber, "location", "Location is required");
     if (!salary || Number.isNaN(Number(salary))) addError(errors, seenErrors, rowNumber, "salary", "Salary is required and must be numeric");
     if (joiningDate && Number.isNaN(new Date(joiningDate).getTime())) addError(errors, seenErrors, rowNumber, "joiningDate", "Joining date must be valid");
+    if (lastWorkingDate && Number.isNaN(new Date(lastWorkingDate).getTime())) addError(errors, seenErrors, rowNumber, "lastWorkingDate", "Last working date must be valid");
+    if (exitDate && Number.isNaN(new Date(exitDate).getTime())) addError(errors, seenErrors, rowNumber, "exitDate", "Exit date must be valid");
 
     const department = resolveDepartment({ row, rowNumber, refs, errors });
     const designation = resolveDesignation({ row, rowNumber, refs, errors });
@@ -288,6 +299,9 @@ const validateRows = async (rows) => {
       designation,
       avatar: normalizeString(row.avatar) || undefined,
       joiningDate: joiningDate || undefined,
+      lastWorkingDate: lastWorkingDate || undefined,
+      exitDate: exitDate || undefined,
+      exitReason: exitReason || undefined,
       status: normalizeString(row.status) || "Active",
       reportingManagerId: optionalNumber(row.reportingManagerId),
       reportingManagerEmail: normalizeEmail(row.reportingManagerEmail),
@@ -379,7 +393,12 @@ const importEmployees = async ({ file }) => {
         designationId: item.designation?.id,
         avatar: item.avatar,
         joiningDate: item.joiningDate,
+        lastWorkingDate: item.lastWorkingDate,
+        exitDate: item.exitDate,
+        exitReason: item.exitReason,
         status: item.status,
+        salary: item.salary,
+        salaryEffectiveFrom: item.joiningDate,
       });
       createdByEmail.set(item.email, employee);
       created.push(employee);

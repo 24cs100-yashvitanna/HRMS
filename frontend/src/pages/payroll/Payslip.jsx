@@ -172,7 +172,7 @@ export default function Payslip() {
               title="Deductions"
               tone="deductions"
               rows={[
-                ["Withholding deduction", -(p.tax || 0)],
+                ["Tax deduction", -(p.tax || 0)],
                 ["Fixed deduction", -(p.fixedDeduction || p.retirement || 0)],
                 [`LOP deduction (${p.lopDays || 0} days)`, -(p.lopDeduction || 0)],
                 ["Total deductions", -totalDeductions],
@@ -261,7 +261,7 @@ function getPayslipRows({ p, basicSalary, totalDeductions }) {
     ["Basic salary", basicSalary],
     ["Allowance", p.allowance || p.bonus || 0],
     ["Total earnings", p.gross],
-    ["Withholding deduction", -(p.tax || 0)],
+    ["Tax deduction", -(p.tax || 0)],
     ["Fixed deduction", -(p.fixedDeduction || p.retirement || 0)],
     [`LOP deduction (${p.lopDays || 0} days)`, -(p.lopDeduction || 0)],
     ["Total deductions", -totalDeductions],

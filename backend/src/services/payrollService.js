@@ -1,14 +1,14 @@
 const prisma = require("../database/prisma");
 
-const TAX_RATE = 0.1;
-
 const isPeopleRole = (role) => role === "admin" || role === "hr";
+const UNPAID_LEAVE_PATTERN = /\b(unpaid|lop|loss of pay|loss-of-pay|no pay|without pay)\b/i;
 
 const currentPeriod = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 
 const toNumber = (value) => Number(value || 0);
 
 const roundMoney = (value) => Math.round(Number(value || 0) * 100) / 100;
+const roundDays = (value) => Math.round(Number(value || 0) * 100) / 100;
 
 const formatPeriod = (period) => {
   const [year, month] = String(period).split("-").map(Number);
@@ -26,21 +26,84 @@ const assertPeriod = (period) => {
   return value;
 };
 
-const defaultProfileForEmployee = (employee) => {
-  const designation = `${employee.designation || ""} ${employee.role || ""}`.toLowerCase();
-  let basicSalary = 50000;
-
-  if (designation.includes("admin") || designation.includes("head")) basicSalary = 95000;
-  else if (designation.includes("manager") || designation.includes("lead")) basicSalary = 80000;
-  else if (designation.includes("engineer")) basicSalary = 65000;
-  else if (designation.includes("analyst")) basicSalary = 55000;
-
+const periodBounds = (period) => {
+  const [year, month] = String(period).split("-").map(Number);
   return {
-    employeeId: employee.id,
-    basicSalary,
-    allowance: Math.round(basicSalary * 0.2),
-    fixedDeduction: Math.round(basicSalary * 0.03),
+    start: new Date(Date.UTC(year, month - 1, 1)),
+    end: new Date(Date.UTC(year, month, 0, 23, 59, 59, 999)),
   };
+};
+
+const dateKey = (date) => date.toISOString().slice(0, 10);
+
+const startOfUtcDay = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+
+const addUtcDays = (date, days) => {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+};
+
+const isWorkingDay = (date) => {
+  const day = date.getUTCDay();
+  return day !== 0 && day !== 6;
+};
+
+const clampStart = (left, right) => (left > right ? left : right);
+const clampEnd = (left, right) => (left < right ? left : right);
+
+const eachWorkingDateKey = (start, end) => {
+  const dates = [];
+  let cursor = startOfUtcDay(start);
+  const last = startOfUtcDay(end);
+  while (cursor <= last) {
+    if (isWorkingDay(cursor)) dates.push(dateKey(cursor));
+    cursor = addUtcDays(cursor, 1);
+  }
+  return dates;
+};
+
+const overlapWorkingDays = (startDate, endDate, periodStart, periodEnd) => {
+  const start = clampStart(startOfUtcDay(new Date(startDate)), startOfUtcDay(periodStart));
+  const end = clampEnd(startOfUtcDay(new Date(endDate)), startOfUtcDay(periodEnd));
+  if (start > end) return 0;
+  return eachWorkingDateKey(start, end).length;
+};
+
+const employmentStartFor = (employee, periodStart) => (
+  employee.joiningDate ? clampStart(periodStart, startOfUtcDay(new Date(employee.joiningDate))) : periodStart
+);
+
+const employmentEndFor = (employee, periodEnd) => {
+  const exitBoundary = employee.lastWorkingDate || employee.exitDate;
+  return exitBoundary ? clampEnd(periodEnd, startOfUtcDay(new Date(exitBoundary))) : periodEnd;
+};
+
+const hasEmploymentOverlap = (employee, periodStart, periodEnd) => (
+  employmentStartFor(employee, periodStart) <= employmentEndFor(employee, periodEnd)
+);
+
+const leaveDaysByType = (leaves, periodStart, periodEnd) => leaves.reduce((totals, leave) => {
+  if (leave.status !== "Approved") return totals;
+  const days = overlapWorkingDays(leave.startDate, leave.endDate, periodStart, periodEnd);
+  if (!days) return totals;
+  if (UNPAID_LEAVE_PATTERN.test(leave.type || "")) {
+    totals.unpaidLeaveDays += days;
+  } else {
+    totals.paidLeaveDays += days;
+  }
+  return totals;
+}, { paidLeaveDays: 0, unpaidLeaveDays: 0 });
+
+const getEffectiveCompensation = (employee, periodEnd) => {
+  const records = employee.compensations || [];
+  return records
+    .filter((record) => new Date(record.effectiveFrom) <= periodEnd && (!record.effectiveTo || new Date(record.effectiveTo) >= periodEnd))
+    .sort((left, right) => new Date(right.effectiveFrom) - new Date(left.effectiveFrom))[0]
+    || records
+      .filter((record) => new Date(record.effectiveFrom) <= periodEnd)
+      .sort((left, right) => new Date(right.effectiveFrom) - new Date(left.effectiveFrom))[0]
+    || null;
 };
 
 const payrollItemInclude = {
@@ -95,6 +158,19 @@ const mapPayrollItem = (item) => ({
   paidAt: item.paidAt ? item.paidAt.toISOString() : null,
   generatedAt: item.createdAt?.toISOString?.() || null,
   runStatus: item.payrollRun?.status || null,
+  annualSalary: toNumber(item.annualSalary),
+  monthlySalary: toNumber(item.monthlySalary),
+  periodWorkingDays: toNumber(item.periodWorkingDays),
+  employmentDays: toNumber(item.employmentDays),
+  workingDays: toNumber(item.workingDays),
+  paidLeaveDays: toNumber(item.paidLeaveDays),
+  unpaidLeaveDays: toNumber(item.unpaidLeaveDays),
+  absentDays: toNumber(item.absentDays),
+  payableDays: toNumber(item.payableDays),
+  employmentProrationDeduction: toNumber(item.employmentProrationDeduction),
+  absenceDeduction: toNumber(item.absenceDeduction),
+  lopDays: toNumber(item.lopDays),
+  lopDeduction: toNumber(item.lopDeduction),
 });
 
 const mapPayrollRun = (run) => ({
@@ -114,45 +190,72 @@ const mapPayrollRun = (run) => ({
 });
 
 const salaryStructure = [
-  { component: "Basic salary", type: "Earning", percent: "Profile amount", note: "Stored per employee payroll profile" },
-  { component: "Allowance", type: "Earning", percent: "Profile amount", note: "Lightweight monthly allowance" },
-  { component: "Withholding deduction", type: "Deduction", percent: "10% of gross", note: "Simple placeholder until tax rules exist" },
-  { component: "Fixed deduction", type: "Deduction", percent: "Profile amount", note: "Configured per employee profile" },
+  { component: "Monthly salary", type: "Earning", percent: "Employee compensation / 12", note: "Effective-dated employee compensation record" },
+  { component: "Paid leave", type: "Earning", percent: "Included in payable days", note: "Approved paid leave keeps salary payable" },
+  { component: "Loss of pay", type: "Deduction", percent: "Monthly salary / working days", note: "Unpaid leave and absences reduce payable salary" },
+  { component: "Net pay", type: "Result", percent: "Gross pay - deductions", note: "Calculated for each payroll run" },
 ];
 
-const ensurePayrollProfiles = async (employees) => {
-  const profiles = [];
-
-  for (const employee of employees) {
-    const profile = await prisma.payrollProfile.upsert({
-      where: { employeeId: employee.id },
-      update: {},
-      create: defaultProfileForEmployee(employee),
-    });
-    profiles.push(profile);
-  }
-
-  return profiles;
-};
-
-const buildItemData = ({ employee, profile, period, payrollRunId }) => {
-  const basicSalary = roundMoney(profile.basicSalary);
-  const allowance = roundMoney(profile.allowance);
-  const fixedDeduction = roundMoney(profile.fixedDeduction);
-  const grossPay = roundMoney(basicSalary + allowance);
-  const taxDeduction = roundMoney(grossPay * TAX_RATE);
-  const totalDeduction = roundMoney(taxDeduction + fixedDeduction);
-  const netPay = roundMoney(grossPay - totalDeduction);
+const buildItemData = ({ employee, period, payrollRunId, compensation, attendance, leaves, now = new Date() }) => {
+  const { start: periodStart, end: periodEnd } = periodBounds(period);
+  const periodWorkingDateKeys = eachWorkingDateKey(periodStart, periodEnd);
+  const workingStart = employmentStartFor(employee, periodStart);
+  const workingEnd = employmentEndFor(employee, periodEnd);
+  const workingDateKeys = workingStart > workingEnd ? [] : eachWorkingDateKey(workingStart, workingEnd);
+  const elapsedEnd = clampEnd(periodEnd, now);
+  const elapsedEmploymentEnd = clampEnd(workingEnd, elapsedEnd);
+  const elapsedWorkingKeys = workingStart > elapsedEmploymentEnd ? [] : eachWorkingDateKey(workingStart, elapsedEmploymentEnd);
+  const attendanceKeys = new Set(
+    attendance
+      .filter((record) => record.checkIn)
+      .map((record) => record.date)
+  );
+  const presentDays = elapsedWorkingKeys.filter((key) => attendanceKeys.has(key)).length;
+  const leaveTotals = workingStart > workingEnd ? { paidLeaveDays: 0, unpaidLeaveDays: 0 } : leaveDaysByType(leaves, workingStart, workingEnd);
+  const elapsedLeaveTotals = workingStart > elapsedEmploymentEnd ? { paidLeaveDays: 0, unpaidLeaveDays: 0 } : leaveDaysByType(leaves, workingStart, elapsedEmploymentEnd);
+  const annualSalary = roundMoney(compensation.annualSalary);
+  const monthlySalary = roundMoney(annualSalary / 12);
+  const periodWorkingDays = roundDays(periodWorkingDateKeys.length);
+  const employmentDays = roundDays(workingDateKeys.length);
+  const workingDays = employmentDays;
+  const paidLeaveDays = roundDays(leaveTotals.paidLeaveDays);
+  const unpaidLeaveDays = roundDays(leaveTotals.unpaidLeaveDays);
+  const elapsedUnpaidLeaveDays = roundDays(elapsedLeaveTotals.unpaidLeaveDays);
+  const elapsedPaidLeaveDays = roundDays(elapsedLeaveTotals.paidLeaveDays);
+  const absentDays = roundDays(Math.max(0, elapsedWorkingKeys.length - presentDays - elapsedPaidLeaveDays - elapsedUnpaidLeaveDays));
+  const lopDays = roundDays(Math.min(employmentDays, unpaidLeaveDays));
+  const payableDays = roundDays(Math.max(0, employmentDays - lopDays - absentDays));
+  const perDayRate = periodWorkingDays > 0 ? monthlySalary / periodWorkingDays : 0;
+  const proratedGrossPay = roundMoney(perDayRate * employmentDays);
+  const employmentProrationDeduction = roundMoney(Math.max(0, monthlySalary - proratedGrossPay));
+  const lopDeduction = roundMoney(perDayRate * lopDays);
+  const absenceDeduction = roundMoney(perDayRate * absentDays);
+  const grossPay = proratedGrossPay;
+  const totalDeduction = roundMoney(lopDeduction + absenceDeduction);
+  const netPay = roundMoney(Math.max(0, grossPay - totalDeduction));
 
   return {
     payrollRunId,
     employeeId: employee.id,
     period,
-    basicSalary,
-    allowance,
+    annualSalary,
+    monthlySalary,
+    periodWorkingDays,
+    employmentDays,
+    workingDays,
+    paidLeaveDays,
+    unpaidLeaveDays,
+    absentDays,
+    payableDays,
+    employmentProrationDeduction,
+    absenceDeduction,
+    lopDays,
+    lopDeduction,
+    basicSalary: grossPay,
+    allowance: 0,
     grossPay,
-    taxDeduction,
-    fixedDeduction,
+    taxDeduction: 0,
+    fixedDeduction: 0,
     totalDeduction,
     netPay,
     status: "Generated",
@@ -187,18 +290,53 @@ const recalculateRunTotals = async (payrollRunId) => {
 
 const generatePayroll = async ({ period, actor }) => {
   const payrollPeriod = assertPeriod(period);
-  const employees = await prisma.employee.findMany({
+  const { start: periodStart, end: periodEnd } = periodBounds(payrollPeriod);
+  const existingRun = await prisma.payrollRun.findUnique({ where: { period: payrollPeriod } });
+
+  if (existingRun?.status === "Paid" || existingRun?.paidAt) {
+    const error = new Error("Paid payroll periods cannot be regenerated. Reopen the run before making changes.");
+    error.statusCode = 409;
+    throw error;
+  }
+
+  const employees = (await prisma.employee.findMany({
     where: {
-      OR: [
-        { status: null },
-        { status: { not: "Inactive" } },
-      ],
+      OR: [{ joiningDate: null }, { joiningDate: { lte: periodEnd } }],
+    },
+    include: {
+      compensations: {
+        where: {
+          effectiveFrom: { lte: periodEnd },
+          OR: [
+            { effectiveTo: null },
+            { effectiveTo: { gte: periodStart } },
+          ],
+        },
+        orderBy: { effectiveFrom: "desc" },
+      },
     },
     orderBy: { id: "asc" },
-  });
+  })).filter((employee) => hasEmploymentOverlap(employee, periodStart, periodEnd));
 
   if (!employees.length) {
     const error = new Error("No active employees found for payroll generation");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const compensationByEmployee = new Map();
+  const missingCompensation = [];
+  employees.forEach((employee) => {
+    const compensation = getEffectiveCompensation(employee, periodEnd);
+    if (!compensation || toNumber(compensation.annualSalary) <= 0) {
+      missingCompensation.push(employee.name || employee.email || `Employee #${employee.id}`);
+    } else {
+      compensationByEmployee.set(employee.id, compensation);
+    }
+  });
+
+  if (missingCompensation.length) {
+    const error = new Error(`Valid employee compensation is required before payroll generation: ${missingCompensation.join(", ")}`);
     error.statusCode = 400;
     throw error;
   }
@@ -218,15 +356,36 @@ const generatePayroll = async ({ period, actor }) => {
     },
   });
 
-  const profiles = await ensurePayrollProfiles(employees);
-  const profileByEmployee = new Map(profiles.map((profile) => [profile.employeeId, profile]));
+  const employeeIds = employees.map((employee) => employee.id);
+  const [attendanceRows, leaveRows] = await Promise.all([
+    prisma.attendance.findMany({
+      where: {
+        employeeId: { in: employeeIds },
+        date: { gte: dateKey(periodStart), lte: dateKey(periodEnd) },
+      },
+    }),
+    prisma.leaveRequest.findMany({
+      where: {
+        employeeId: { in: employeeIds },
+        status: "Approved",
+        startDate: { lte: periodEnd },
+        endDate: { gte: periodStart },
+      },
+    }),
+  ]);
+  const attendanceByEmployee = new Map(employeeIds.map((employeeId) => [employeeId, []]));
+  attendanceRows.forEach((record) => attendanceByEmployee.get(record.employeeId)?.push(record));
+  const leaveByEmployee = new Map(employeeIds.map((employeeId) => [employeeId, []]));
+  leaveRows.forEach((record) => leaveByEmployee.get(record.employeeId)?.push(record));
 
   for (const employee of employees) {
     const data = buildItemData({
       employee,
-      profile: profileByEmployee.get(employee.id),
       period: payrollPeriod,
       payrollRunId: run.id,
+      compensation: compensationByEmployee.get(employee.id),
+      attendance: attendanceByEmployee.get(employee.id) || [],
+      leaves: leaveByEmployee.get(employee.id) || [],
     });
 
     await prisma.payrollItem.upsert({
@@ -369,6 +528,7 @@ const getPayrollSummary = async ({ actor }) => {
 };
 
 module.exports = {
+  buildItemData,
   generatePayroll,
   getPayrollRuns,
   getPayrollItems,

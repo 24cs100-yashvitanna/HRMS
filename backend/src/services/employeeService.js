@@ -14,6 +14,9 @@ const employeeSelect = {
   designation: true,
   avatar: true,
   joiningDate: true,
+  lastWorkingDate: true,
+  exitDate: true,
+  exitReason: true,
   status: true,
   departmentId: true,
   designationId: true,
@@ -38,6 +41,10 @@ const employeeSelect = {
       name: true,
     },
   },
+  compensations: {
+    orderBy: { effectiveFrom: "desc" },
+    take: 1,
+  },
   _count: {
     select: {
       directReports: true,
@@ -60,6 +67,11 @@ const optionalDate = (value) => {
 const optionalId = (value) => {
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
+  return Number(value);
+};
+
+const optionalMoney = (value) => {
+  if (value === undefined || value === null || value === "") return undefined;
   return Number(value);
 };
 
@@ -134,12 +146,72 @@ const mapEmployee = (employee) => ({
   isManager: employee.jobDesignation?.isManager || false,
   avatar: employee.avatar,
   joiningDate: employee.joiningDate,
+  lastWorkingDate: employee.lastWorkingDate,
+  exitDate: employee.exitDate,
+  exitReason: employee.exitReason,
   status: employee.status,
   reportingManagerId: employee.reportingManagerId,
   reportingManagerName: employee.reportingManager?.name || null,
   directReportsCount: employee._count?.directReports || 0,
   createdAt: employee.createdAt,
+  salary: employee.compensations?.[0] ? Number(employee.compensations[0].annualSalary) : 0,
+  annualSalary: employee.compensations?.[0] ? Number(employee.compensations[0].annualSalary) : 0,
+  salaryEffectiveFrom: employee.compensations?.[0]?.effectiveFrom || null,
 });
+
+const upsertCompensation = async ({ employeeId, salary, salaryEffectiveFrom, fallbackDate }) => {
+  const annualSalary = optionalMoney(salary);
+  if (annualSalary === undefined) return;
+
+  if (!Number.isFinite(annualSalary) || annualSalary <= 0) {
+    const error = new Error("Salary must be a positive number");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const effectiveFrom = optionalDate(salaryEffectiveFrom) || optionalDate(fallbackDate) || new Date();
+  await prisma.$transaction(async (transaction) => {
+    const existing = await transaction.employeeCompensation.findUnique({
+      where: {
+        employeeId_effectiveFrom: {
+          employeeId,
+          effectiveFrom,
+        },
+      },
+    });
+
+    if (existing) {
+      await transaction.employeeCompensation.update({
+        where: { id: existing.id },
+        data: {
+          annualSalary,
+          currency: "INR",
+        },
+      });
+      return;
+    }
+
+    await transaction.employeeCompensation.updateMany({
+      where: {
+        employeeId,
+        effectiveFrom: { lt: effectiveFrom },
+        effectiveTo: null,
+      },
+      data: {
+        effectiveTo: new Date(effectiveFrom.getTime() - 1),
+      },
+    });
+
+    await transaction.employeeCompensation.create({
+      data: {
+        employeeId,
+        annualSalary,
+        currency: "INR",
+        effectiveFrom,
+      },
+    });
+  });
+};
 
 const assignProfileFields = async (target, data) => {
   if (data.department !== undefined) target.department = optionalString(data.department);
@@ -147,6 +219,9 @@ const assignProfileFields = async (target, data) => {
   if (data.designation !== undefined) target.designation = optionalString(data.designation);
   if (data.avatar !== undefined) target.avatar = optionalString(data.avatar);
   if (data.joiningDate !== undefined) target.joiningDate = optionalDate(data.joiningDate);
+  if (data.lastWorkingDate !== undefined) target.lastWorkingDate = optionalDate(data.lastWorkingDate);
+  if (data.exitDate !== undefined) target.exitDate = optionalDate(data.exitDate);
+  if (data.exitReason !== undefined) target.exitReason = optionalString(data.exitReason);
   if (data.status !== undefined) target.status = optionalString(data.status);
 
   if (data.departmentId !== undefined) {
@@ -217,7 +292,7 @@ const isInReportingHierarchy = async ({ managerId, employeeId }) => {
   return false;
 };
 
-const createEmployee = async ({ name, email, password, role, department, phone, designation, avatar, joiningDate, status, departmentId, designationId, reportingManagerId }) => {
+const createEmployee = async ({ name, email, password, role, department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId, salary, salaryEffectiveFrom }) => {
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
   const data = {
     name: name.trim(),
@@ -226,14 +301,21 @@ const createEmployee = async ({ name, email, password, role, department, phone, 
     role: role || "employee",
   };
 
-  await assignProfileFields(data, { department, phone, designation, avatar, joiningDate, status, departmentId, designationId, reportingManagerId });
+  await assignProfileFields(data, { department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId });
 
   const employee = await prisma.employee.create({
     data,
     select: employeeSelect,
   });
 
-  return mapEmployee(employee);
+  await upsertCompensation({
+    employeeId: employee.id,
+    salary,
+    salaryEffectiveFrom,
+    fallbackDate: joiningDate || employee.joiningDate || employee.createdAt,
+  });
+
+  return getEmployeeById(employee.id);
 };
 
 const updateEmployee = async (id, data) => {
@@ -265,7 +347,14 @@ const updateEmployee = async (id, data) => {
     select: employeeSelect,
   });
 
-  return mapEmployee(employee);
+  await upsertCompensation({
+    employeeId: id,
+    salary: data.salary,
+    salaryEffectiveFrom: data.salaryEffectiveFrom,
+    fallbackDate: employee.joiningDate || employee.createdAt,
+  });
+
+  return getEmployeeById(id);
 };
 
 module.exports = {

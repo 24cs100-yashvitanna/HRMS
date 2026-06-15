@@ -18,6 +18,9 @@ model Employee {
   designation         String?
   avatar              String?
   joiningDate         DateTime?
+  lastWorkingDate     DateTime?
+  exitDate            DateTime?
+  exitReason          String?
   status              String?
   departmentId        Int?
   designationId       Int?
@@ -210,11 +213,15 @@ model PayrollItem {
   period          String
   annualSalary    Decimal   @default(0) @db.Decimal(14, 2)
   monthlySalary   Decimal   @default(0) @db.Decimal(12, 2)
+  periodWorkingDays Decimal  @default(0) @db.Decimal(5, 2)
+  employmentDays  Decimal   @default(0) @db.Decimal(5, 2)
   workingDays     Decimal   @default(0) @db.Decimal(5, 2)
   paidLeaveDays   Decimal   @default(0) @db.Decimal(5, 2)
   unpaidLeaveDays Decimal   @default(0) @db.Decimal(5, 2)
   absentDays      Decimal   @default(0) @db.Decimal(5, 2)
   payableDays     Decimal   @default(0) @db.Decimal(5, 2)
+  employmentProrationDeduction Decimal @default(0) @db.Decimal(12, 2)
+  absenceDeduction Decimal   @default(0) @db.Decimal(12, 2)
   lopDays         Decimal   @default(0) @db.Decimal(5, 2)
   lopDeduction    Decimal   @default(0) @db.Decimal(12, 2)
   basicSalary     Decimal   @default(0) @db.Decimal(12, 2)

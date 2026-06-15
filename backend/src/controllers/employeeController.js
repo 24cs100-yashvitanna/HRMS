@@ -2,7 +2,7 @@ const employeeService = require("../services/employeeService");
 const employeeDocumentService = require("../services/employeeDocumentService");
 const employeeImportService = require("../services/employeeImportService");
 const { sendError, sendSuccess } = require("../utils/apiResponse");
-const { validateAuthInput, validateEmployeeProfileInput, validateEmployeeUpdateInput } = require("../utils/validation");
+const { validateAuthInput, validateCompensationInput, validateEmployeeProfileInput, validateEmployeeUpdateInput } = require("../utils/validation");
 
 const parseEmployeeId = (id) => {
   const employeeId = Number(id);
@@ -61,10 +61,11 @@ const getEmployeeById = async (req, res, next) => {
 
 const createEmployee = async (req, res, next) => {
   try {
-    const { name, email, password, role, department, phone, designation, avatar, joiningDate, status, departmentId, designationId, reportingManagerId } = req.body;
+    const { name, email, password, role, department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId, salary, salaryEffectiveFrom } = req.body;
     const errors = [
       ...validateAuthInput({ name, email, password }, { requireName: true }),
-      ...validateEmployeeProfileInput({ department, phone, designation, avatar, joiningDate, status }),
+      ...validateEmployeeProfileInput({ department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status }),
+      ...validateCompensationInput({ salary, salaryEffectiveFrom }, { requireSalary: true }),
     ];
 
     if (errors.length > 0) {
@@ -83,8 +84,13 @@ const createEmployee = async (req, res, next) => {
       designationId,
       avatar,
       joiningDate,
+      lastWorkingDate,
+      exitDate,
+      exitReason,
       status,
       reportingManagerId,
+      salary,
+      salaryEffectiveFrom,
     });
 
     return sendSuccess(res, 201, "Employee created successfully", { employee });
@@ -120,6 +126,7 @@ const updateEmployee = async (req, res, next) => {
     const errors = [
       ...validateEmployeeUpdateInput(updateBody),
       ...validateEmployeeProfileInput(updateBody),
+      ...validateCompensationInput(updateBody),
     ];
 
     if (errors.length > 0) {
