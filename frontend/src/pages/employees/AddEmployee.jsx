@@ -49,7 +49,7 @@ export default function AddEmployee() {
   const fetchOrganizationStructure = usePeopleStore((s) => s.fetchOrganizationStructure);
   const addEmployee = usePeopleStore((s) => s.addEmployee);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [createdCredentials, setCreatedCredentials] = useState(null);
+  const [createdEmployee, setCreatedEmployee] = useState(null);
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { employmentType: "Full-time", department: "", role: "employee", reportingManagerId: "" },
@@ -87,8 +87,8 @@ export default function AddEmployee() {
         reportingManagerId: data.reportingManagerId === "__none__" ? null : data.reportingManagerId || null,
       });
 
-      toast.success("Employee added", { description: `${created.name} was added to ${created.department}.` });
-      setCreatedCredentials(created);
+      toast.success("Employee created. Setup email has been sent.");
+      setCreatedEmployee(created);
     } catch (error) {
       toast.error("Unable to add employee", {
         description: getErrorDescription(error),
@@ -220,25 +220,23 @@ export default function AddEmployee() {
         </div>
       </form>
     </div>
-    <Dialog open={Boolean(createdCredentials)} onOpenChange={() => {}}>
+    <Dialog open={Boolean(createdEmployee)} onOpenChange={() => {}}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Employee account created</DialogTitle>
+          <DialogTitle>Employee created</DialogTitle>
           <DialogDescription>
-            Share this temporary password securely. It is shown only once.
+            Employee created. Setup email has been sent.
           </DialogDescription>
         </DialogHeader>
         <div className="rounded-lg border bg-muted/40 p-4">
-          <div className="text-sm font-medium">{createdCredentials?.email}</div>
-          <div className="mt-2 font-mono text-lg" data-testid="created-temporary-password">
-            {createdCredentials?.temporaryPassword}
-          </div>
+          <div className="text-sm font-medium">{createdEmployee?.name}</div>
+          <div className="mt-1 text-sm text-muted-foreground">{createdEmployee?.email}</div>
         </div>
         <DialogFooter>
           <Button
             type="button"
             data-testid="created-employee-continue"
-            onClick={() => navigate(`/employees/${createdCredentials.id}`)}
+            onClick={() => navigate(`/employees/${createdEmployee.id}`)}
           >
             Continue
           </Button>

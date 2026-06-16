@@ -1,23 +1,7 @@
 import { Outlet, Navigate } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
 
-export default function AuthLayout() {
-  const isAuth = useAuthStore((s) => s.isAuthenticated);
-  const isAuthLoading = useAuthStore((s) => s.isAuthLoading);
-  const hasRestoredSession = useAuthStore((s) => s.hasRestoredSession);
-
-  if (isAuthLoading || !hasRestoredSession) {
-    return (
-      <div className="auth-shell min-h-screen flex items-center justify-center text-sm text-slate-500">
-        <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-200">
-          <div className="h-full w-1/2 animate-pulse rounded-full bg-[#2563EB]" />
-        </div>
-      </div>
-    );
-  }
-
-  if (isAuth) return <Navigate to="/dashboard" replace />;
-
+export function PublicAuthLayout() {
   return (
     <div
       className="auth-shell min-h-screen text-[#0F172A]"
@@ -47,7 +31,7 @@ export default function AuthLayout() {
           </div>
 
           <div className="text-xs text-slate-500">
-            © 2026 Futurrizon Labs · Demo UI · Light theme only
+            Copyright 2026 Futurrizon Labs - Demo UI - Light theme only
           </div>
         </div>
 
@@ -59,4 +43,24 @@ export default function AuthLayout() {
       </div>
     </div>
   );
+}
+
+export default function GuestOnlyAuthLayout() {
+  const isAuth = useAuthStore((s) => s.isAuthenticated);
+  const isAuthLoading = useAuthStore((s) => s.isAuthLoading);
+  const hasRestoredSession = useAuthStore((s) => s.hasRestoredSession);
+
+  if (isAuthLoading || !hasRestoredSession) {
+    return (
+      <div className="auth-shell min-h-screen flex items-center justify-center text-sm text-slate-500">
+        <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full w-1/2 animate-pulse rounded-full bg-[#2563EB]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isAuth) return <Navigate to="/dashboard" replace />;
+
+  return <PublicAuthLayout />;
 }

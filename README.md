@@ -111,8 +111,22 @@ CLIENT_URL=http://localhost:5173
 CLIENT_URLS=http://localhost:5173,http://127.0.0.1:5173
 DATABASE_URL="postgresql://hrms_user:hrms123@localhost:5432/hrms_db?schema=public"
 JWT_SECRET=change_this_jwt_secret
+JWT_ISSUER=futurrizon-hrms
+JWT_AUDIENCE=futurrizon-hrms-web
+JWT_EXPIRES_IN=8h
+RESET_TOKEN_MINUTES=30
+INVITE_TOKEN_HOURS=72
+MAX_LOGIN_ATTEMPTS=5
+LOCKOUT_MINUTES=15
 LOG_LEVEL=info
 POLICY_STORAGE_ROOT=
+MAIL_PROVIDER=console
+MAIL_FROM="HRMS <no-reply@example.com>"
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASSWORD=
 ```
 
 Frontend: `frontend/.env`
@@ -123,7 +137,7 @@ WDS_SOCKET_PORT=443
 ENABLE_HEALTH_CHECK=false
 ```
 
-Use a strong `JWT_SECRET` outside local development. Do not commit real production secrets.
+Use a strong `JWT_SECRET` outside local development. `CLIENT_URL` is used for password setup and forgot-password links, so set it to the deployed frontend URL in production. Use `MAIL_PROVIDER=console` only for local development; production email delivery requires `MAIL_PROVIDER=smtp` plus the `SMTP_*` settings above. Do not commit real production secrets.
 
 ## Installation
 

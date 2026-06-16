@@ -2,14 +2,11 @@ const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 
 const prisma = require("../database/prisma");
+const accountTokenService = require("./accountTokenService");
 
 const SALT_ROUNDS = 10;
 
-const generateTemporaryPassword = () => {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-  const random = Array.from(crypto.randomBytes(12), (byte) => alphabet[byte % alphabet.length]).join("");
-  return `Hr!${random}`;
-};
+const generatePlaceholderPassword = () => crypto.randomBytes(48).toString("base64url");
 
 const employeeSelect = {
   id: true,
@@ -300,15 +297,15 @@ const isInReportingHierarchy = async ({ managerId, employeeId }) => {
 };
 
 const createEmployee = async ({ name, email, password, role, department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId, salary, salaryEffectiveFrom }) => {
-  const generatedPassword = !password;
-  const temporaryPassword = generatedPassword ? generateTemporaryPassword() : password;
-  const hashedPassword = await bcrypt.hash(temporaryPassword, SALT_ROUNDS);
+  const requiresPasswordSetup = !password;
+  const initialPassword = requiresPasswordSetup ? generatePlaceholderPassword() : password;
+  const hashedPassword = await bcrypt.hash(initialPassword, SALT_ROUNDS);
   const data = {
     name: name.trim(),
     email: email.trim().toLowerCase(),
     password: hashedPassword,
     role: role || "employee",
-    mustSetPassword: generatedPassword,
+    mustSetPassword: requiresPasswordSetup,
   };
 
   await assignProfileFields(data, { department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId });
@@ -326,7 +323,15 @@ const createEmployee = async ({ name, email, password, role, department, phone, 
   });
 
   const createdEmployee = await getEmployeeById(employee.id);
-  return generatedPassword ? { ...createdEmployee, temporaryPassword } : createdEmployee;
+  if (!requiresPasswordSetup) return createdEmployee;
+
+  const invite = await accountTokenService.issueToken({ employee: createdEmployee, type: "invite" });
+  return {
+    ...createdEmployee,
+    inviteSent: true,
+    inviteExpiresAt: invite.expiresAt,
+    ...(invite.previewUrl ? { invitePreviewUrl: invite.previewUrl } : {}),
+  };
 };
 
 const updateEmployee = async (id, data) => {

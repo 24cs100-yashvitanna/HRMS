@@ -426,11 +426,8 @@ const importEmployees = async ({ file }) => {
     if (managerId) {
       try {
         const updated = await employeeService.updateEmployee(createdEmployee.id, { reportingManagerId: managerId });
-        const updatedWithCredentials = createdEmployee.temporaryPassword
-          ? { ...updated, temporaryPassword: createdEmployee.temporaryPassword }
-          : updated;
-        createdByEmail.set(item.email, updatedWithCredentials);
-        managerUpdates.push(updatedWithCredentials);
+        createdByEmail.set(item.email, updated);
+        managerUpdates.push(updated);
       } catch (error) {
         addError(errors, seenErrors, item.rowNumber, "reportingManagerId", error.message || "Reporting manager could not be linked");
       }

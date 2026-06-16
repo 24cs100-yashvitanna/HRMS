@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import AppLayout from "@/layouts/AppLayout";
-import AuthLayout from "@/layouts/AuthLayout";
+import GuestOnlyAuthLayout, { PublicAuthLayout } from "@/layouts/AuthLayout";
 import { Toaster } from "@/components/ui/sonner";
 import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
@@ -105,9 +105,12 @@ export default function App() {
 		<BrowserRouter>
 			<Suspense fallback={<RouteFallback />}>
 				<Routes>
-					<Route element={<AuthLayout />}>
+					<Route element={<GuestOnlyAuthLayout />}>
 						<Route path="/login" element={<Login />} />
 						<Route path="/forgot-password" element={<ForgotPassword />} />
+					</Route>
+
+					<Route element={<PublicAuthLayout />}>
 						<Route path="/reset-password" element={<ResetPassword />} />
 					</Route>
 

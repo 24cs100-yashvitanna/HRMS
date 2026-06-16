@@ -71,6 +71,18 @@ const loginEmployee = async ({ email, password }) => {
     throw error;
   }
 
+  if (String(employee.status || "Active").toLowerCase() === "inactive") {
+    const error = new Error("This employee account is inactive. Contact HR or an administrator.");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  if (employee.mustSetPassword) {
+    const error = new Error("Please set your password using the invitation email.");
+    error.statusCode = 403;
+    throw error;
+  }
+
   if (employee.lockedUntil && employee.lockedUntil > new Date()) {
     const error = new Error("Account is temporarily locked. Try again later.");
     error.statusCode = 423;
