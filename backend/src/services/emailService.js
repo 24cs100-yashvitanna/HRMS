@@ -17,6 +17,9 @@ const getSmtpTransport = () => {
       port: env.smtp.port,
       secure: env.smtp.secure,
       family: 4,
+      connectionTimeout: env.smtp.connectionTimeout,
+      greetingTimeout: env.smtp.greetingTimeout,
+      socketTimeout: env.smtp.socketTimeout,
       ...(env.smtp.user
         ? { auth: { user: env.smtp.user, pass: env.smtp.password } }
         : {}),
@@ -48,6 +51,9 @@ const send = async ({ to, subject, text, html }) => {
         port: env.smtp.port,
         secure: env.smtp.secure,
         family: 4,
+        connectionTimeout: env.smtp.connectionTimeout,
+        greetingTimeout: env.smtp.greetingTimeout,
+        socketTimeout: env.smtp.socketTimeout,
         to,
         subject,
         code: error.code,

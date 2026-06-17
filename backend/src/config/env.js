@@ -45,6 +45,9 @@ const env = {
     secure: String(process.env.SMTP_SECURE || "false").toLowerCase() === "true",
     user: process.env.SMTP_USER || null,
     password: process.env.SMTP_PASSWORD || null,
+    connectionTimeout: optionalNumber("SMTP_CONNECTION_TIMEOUT_MS", 10000),
+    greetingTimeout: optionalNumber("SMTP_GREETING_TIMEOUT_MS", 10000),
+    socketTimeout: optionalNumber("SMTP_SOCKET_TIMEOUT_MS", 20000),
   },
 };
 

@@ -10,6 +10,7 @@ const employeeService = require("../src/services/employeeService");
 const originals = {
   employeeFindUnique: prisma.employee.findUnique,
   employeeCreate: prisma.employee.create,
+  employeeDelete: prisma.employee.delete,
   employeeUpdate: prisma.employee.update,
   issueToken: accountTokenService.issueToken,
 };
@@ -17,6 +18,7 @@ const originals = {
 const restoreMocks = () => {
   prisma.employee.findUnique = originals.employeeFindUnique;
   prisma.employee.create = originals.employeeCreate;
+  prisma.employee.delete = originals.employeeDelete;
   prisma.employee.update = originals.employeeUpdate;
   accountTokenService.issueToken = originals.issueToken;
 };
@@ -120,6 +122,65 @@ test("createEmployee creates invite setup state without exposing a temporary pas
   assert.equal(capturedTokenRequest.employee.id, 202);
   assert.equal(employee.inviteSent, true);
   assert.equal(employee.temporaryPassword, undefined);
+});
+
+test("createEmployee rolls back the employee when invite email delivery fails", async () => {
+  const createdAt = new Date("2026-06-16T00:00:00.000Z");
+  const createdRecord = {
+    id: 303,
+    name: "Invite Failure",
+    email: "invite.failure@example.com",
+    role: "employee",
+    department: null,
+    phone: "+91 99999 99999",
+    designation: null,
+    avatar: null,
+    joiningDate: null,
+    lastWorkingDate: null,
+    exitDate: null,
+    exitReason: null,
+    status: "Active",
+    departmentId: null,
+    designationId: null,
+    reportingManagerId: null,
+    createdAt,
+    orgDepartment: null,
+    jobDesignation: null,
+    reportingManager: null,
+    compensations: [],
+    _count: { directReports: 0 },
+  };
+  let deletedEmployeeId = null;
+
+  prisma.employee.create = async () => createdRecord;
+  prisma.employee.findUnique = async () => createdRecord;
+  prisma.employee.delete = async ({ where }) => {
+    deletedEmployeeId = where.id;
+    return createdRecord;
+  };
+  accountTokenService.issueToken = async () => {
+    const error = new Error("Connection timeout");
+    error.code = "ETIMEDOUT";
+    error.command = "CONN";
+    throw error;
+  };
+
+  await assert.rejects(
+    () => employeeService.createEmployee({
+      name: "Invite Failure",
+      email: "invite.failure@example.com",
+      role: "employee",
+      phone: "+91 99999 99999",
+      status: "Active",
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 424);
+      assert.equal(error.message, "Employee was not created because invite email could not be sent.");
+      return true;
+    }
+  );
+
+  assert.equal(deletedEmployeeId, 303);
 });
 
 test("forgot password still issues reset tokens", async () => {

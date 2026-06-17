@@ -6,6 +6,7 @@ const accountTokenService = require("./accountTokenService");
 const { PASSWORD_POLICY_MESSAGE, validatePasswordPolicy } = require("../utils/validation");
 
 const SALT_ROUNDS = 10;
+const INVITE_EMAIL_FAILURE_MESSAGE = "Employee was not created because invite email could not be sent.";
 
 const generatePlaceholderPassword = () => crypto.randomBytes(48).toString("base64url");
 
@@ -218,6 +219,20 @@ const upsertCompensation = async ({ employeeId, salary, salaryEffectiveFrom, fal
   });
 };
 
+const rollbackInvitedEmployeeCreation = async (employeeId) => {
+  try {
+    await prisma.employee.delete({ where: { id: employeeId } });
+    return true;
+  } catch (rollbackError) {
+    console.error("Employee invite rollback failed", {
+      employeeId,
+      code: rollbackError.code,
+      message: rollbackError.message,
+    });
+    return false;
+  }
+};
+
 const assignProfileFields = async (target, data) => {
   if (data.department !== undefined) target.department = optionalString(data.department);
   if (data.phone !== undefined) target.phone = optionalString(data.phone);
@@ -332,7 +347,26 @@ const createEmployee = async ({ name, email, password, role, department, phone, 
   const createdEmployee = await getEmployeeById(employee.id);
   if (!requiresPasswordSetup) return createdEmployee;
 
-  const invite = await accountTokenService.issueToken({ employee: createdEmployee, type: "invite" });
+  let invite;
+  try {
+    invite = await accountTokenService.issueToken({ employee: createdEmployee, type: "invite" });
+  } catch (error) {
+    const rollbackSucceeded = await rollbackInvitedEmployeeCreation(employee.id);
+    console.error("Employee creation rolled back after invite email failure", {
+      employeeId: employee.id,
+      email: createdEmployee.email,
+      rollbackSucceeded,
+      code: error.code,
+      command: error.command,
+      message: error.message,
+    });
+
+    const inviteError = new Error(INVITE_EMAIL_FAILURE_MESSAGE);
+    inviteError.statusCode = 424;
+    inviteError.cause = error;
+    throw inviteError;
+  }
+
   return {
     ...createdEmployee,
     inviteSent: true,
