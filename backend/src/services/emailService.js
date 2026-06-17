@@ -16,6 +16,7 @@ const getSmtpTransport = () => {
       host: env.smtp.host,
       port: env.smtp.port,
       secure: env.smtp.secure,
+      family: 4,
       ...(env.smtp.user
         ? { auth: { user: env.smtp.user, pass: env.smtp.password } }
         : {}),
@@ -32,14 +33,29 @@ const send = async ({ to, subject, text, html }) => {
   }
 
   if (env.mailProvider === "smtp") {
-    const result = await getSmtpTransport().sendMail({
-      from: env.mailFrom,
-      to,
-      subject,
-      text,
-      html,
-    });
-    return { provider: "smtp", messageId: result.messageId, accepted: result.accepted };
+    try {
+      const result = await getSmtpTransport().sendMail({
+        from: env.mailFrom,
+        to,
+        subject,
+        text,
+        html,
+      });
+      return { provider: "smtp", messageId: result.messageId, accepted: result.accepted };
+    } catch (error) {
+      console.error("SMTP email delivery failed", {
+        host: env.smtp.host,
+        port: env.smtp.port,
+        secure: env.smtp.secure,
+        family: 4,
+        to,
+        subject,
+        code: error.code,
+        command: error.command,
+        message: error.message,
+      });
+      throw error;
+    }
   }
 
   const error = new Error("MAIL_PROVIDER must be set to smtp for production email delivery");
