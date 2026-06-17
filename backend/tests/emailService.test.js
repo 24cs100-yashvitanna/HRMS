@@ -1,14 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const nodemailer = require("nodemailer");
-
-const env = require("../src/config/env");
+const resendPackage = require("resend");
 
 const originals = {
-  mailProvider: env.mailProvider,
-  mailFrom: env.mailFrom,
-  smtp: { ...env.smtp },
-  createTransport: nodemailer.createTransport,
+  mailFrom: process.env.MAIL_FROM,
+  resendApiKey: process.env.RESEND_API_KEY,
+  Resend: resendPackage.Resend,
   consoleError: console.error,
 };
 
@@ -18,91 +15,131 @@ const loadEmailService = () => {
 };
 
 const restoreMocks = () => {
-  env.mailProvider = originals.mailProvider;
-  env.mailFrom = originals.mailFrom;
-  env.smtp = { ...originals.smtp };
-  nodemailer.createTransport = originals.createTransport;
+  if (originals.mailFrom === undefined) {
+    delete process.env.MAIL_FROM;
+  } else {
+    process.env.MAIL_FROM = originals.mailFrom;
+  }
+
+  if (originals.resendApiKey === undefined) {
+    delete process.env.RESEND_API_KEY;
+  } else {
+    process.env.RESEND_API_KEY = originals.resendApiKey;
+  }
+
+  resendPackage.Resend = originals.Resend;
   console.error = originals.consoleError;
   delete require.cache[require.resolve("../src/services/emailService")];
 };
 
 test.afterEach(restoreMocks);
 
-test("SMTP provider sends email with Gmail IPv4 and timeout configuration", async () => {
-  let capturedOptions;
+test("Resend provider sends transactional email", async () => {
+  let capturedApiKey;
   let capturedMessage;
-  env.mailProvider = "smtp";
-  env.mailFrom = "khushiun667@gmail.com";
-  env.smtp = {
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    user: "khushiun667@gmail.com",
-    password: "gmail-app-password",
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 20000,
-  };
-  nodemailer.createTransport = (options) => {
-    capturedOptions = options;
-    return {
-      sendMail: async (message) => {
-        capturedMessage = message;
-        return { messageId: "smtp-message-id", accepted: [message.to] };
-      },
-    };
+  const configuredSender = "sender@example.com";
+  process.env.MAIL_FROM = configuredSender;
+  process.env.RESEND_API_KEY = "re_test_key";
+  resendPackage.Resend = class MockResend {
+    constructor(apiKey) {
+      capturedApiKey = apiKey;
+      this.emails = {
+        send: async (message) => {
+          capturedMessage = message;
+          return { data: { id: "resend-message-id" } };
+        },
+      };
+    }
   };
 
   const result = await loadEmailService().send({
     to: "employee@example.com",
     subject: "Set up your HRMS account",
-    text: "Set your password using this secure link.",
     html: "<p>Set your password</p>",
   });
 
-  assert.equal(result.provider, "smtp");
-  assert.equal(result.messageId, "smtp-message-id");
-  assert.deepEqual(capturedOptions, {
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    family: 4,
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 20000,
-    auth: {
-      user: "khushiun667@gmail.com",
-      pass: "gmail-app-password",
-    },
-  });
-  assert.equal(capturedMessage.from, "khushiun667@gmail.com");
+  assert.equal(capturedApiKey, "re_test_key");
+  assert.equal(capturedMessage.from, configuredSender);
   assert.equal(capturedMessage.to, "employee@example.com");
+  assert.equal(capturedMessage.subject, "Set up your HRMS account");
+  assert.equal(capturedMessage.html, "<p>Set your password</p>");
+  assert.equal(result.provider, "resend");
+  assert.equal(result.messageId, "resend-message-id");
 });
 
-test("SMTP provider logs clear delivery errors without exposing password", async () => {
-  let loggedMeta;
-  env.mailProvider = "smtp";
-  env.mailFrom = "khushiun667@gmail.com";
-  env.smtp = {
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    user: "khushiun667@gmail.com",
-    password: "gmail-app-password",
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 20000,
+test("Resend provider ignores caller supplied from values", async () => {
+  let capturedMessage;
+  const configuredSender = "sender@example.com";
+  process.env.MAIL_FROM = configuredSender;
+  process.env.RESEND_API_KEY = "re_test_key";
+  resendPackage.Resend = class MockResend {
+    constructor() {
+      this.emails = {
+        send: async (message) => {
+          capturedMessage = message;
+          return { data: { id: "resend-message-id" } };
+        },
+      };
+    }
   };
-  nodemailer.createTransport = () => ({
-    sendMail: async () => {
-      const error = new Error("Connection timeout");
-      error.code = "ETIMEDOUT";
-      error.command = "CONN";
-      throw error;
-    },
+
+  const message = {
+    to: "employee@example.com",
+    subject: "Set up your HRMS account",
+    html: "<p>Set your password</p>",
+  };
+  message.from = ["onboarding", ""].join("@");
+
+  await loadEmailService().send(message);
+
+  assert.equal(capturedMessage.from, configuredSender);
+});
+
+test("sendPasswordLink uses Resend sender for reset emails", async () => {
+  let capturedMessage;
+  const configuredSender = "sender@example.com";
+  process.env.MAIL_FROM = configuredSender;
+  process.env.RESEND_API_KEY = "re_test_key";
+  resendPackage.Resend = class MockResend {
+    constructor() {
+      this.emails = {
+        send: async (message) => {
+          capturedMessage = message;
+          return { data: { id: "resend-message-id" } };
+        },
+      };
+    }
+  };
+
+  await loadEmailService().sendPasswordLink({
+    employee: { email: "any.recipient@example.com" },
+    url: "https://example.com/reset-password?token=token&type=reset",
+    purpose: "reset",
   });
+
+  assert.equal(capturedMessage.from, configuredSender);
+  assert.equal(capturedMessage.to, "any.recipient@example.com");
+  assert.equal(capturedMessage.subject, "Reset your HRMS password");
+});
+
+test("Resend provider throws clear errors without exposing API key", async () => {
+  let loggedMeta;
+  process.env.MAIL_FROM = "sender@example.com";
+  process.env.RESEND_API_KEY = "re_secret_key";
+  resendPackage.Resend = class MockResend {
+    constructor() {
+      this.emails = {
+        send: async () => {
+          const error = new Error("Unauthorized");
+          error.statusCode = 401;
+          error.code = "invalid_api_key";
+          throw error;
+        },
+      };
+    }
+  };
   console.error = (message, meta) => {
-    assert.equal(message, "SMTP email delivery failed");
+    assert.equal(message, "Resend email delivery failed");
     loggedMeta = meta;
   };
 
@@ -110,21 +147,56 @@ test("SMTP provider logs clear delivery errors without exposing password", async
     () => loadEmailService().send({
       to: "employee@example.com",
       subject: "Set up your HRMS account",
-      text: "Set your password using this secure link.",
       html: "<p>Set your password</p>",
     }),
     (error) => {
-      assert.equal(error.code, "ETIMEDOUT");
-      assert.equal(error.command, "CONN");
+      assert.equal(error.statusCode, 401);
+      assert.equal(error.message, "Email delivery failed");
       return true;
     }
   );
 
-  assert.equal(loggedMeta.host, "smtp.gmail.com");
-  assert.equal(loggedMeta.family, 4);
-  assert.equal(loggedMeta.connectionTimeout, 10000);
-  assert.equal(loggedMeta.greetingTimeout, 10000);
-  assert.equal(loggedMeta.socketTimeout, 20000);
-  assert.equal(loggedMeta.password, undefined);
-  assert.equal(loggedMeta.pass, undefined);
+  assert.equal(loggedMeta.code, "invalid_api_key");
+  assert.equal(loggedMeta.apiKey, undefined);
+  assert.equal(loggedMeta.resendApiKey, undefined);
+  assert.equal(loggedMeta.to, undefined);
+  assert.equal(loggedMeta.html, undefined);
+  assert.equal(loggedMeta.from, undefined);
+  assert.equal(loggedMeta.subject, undefined);
+});
+
+test("Resend provider requires MAIL_FROM", async () => {
+  process.env.MAIL_FROM = "invalid-sender";
+  process.env.RESEND_API_KEY = "re_test_key";
+
+  await assert.rejects(
+    () => loadEmailService().send({
+      to: "employee@example.com",
+      subject: "Set up your HRMS account",
+      html: "<p>Set your password</p>",
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 503);
+      assert.equal(error.message, "MAIL_FROM not configured");
+      return true;
+    }
+  );
+});
+
+test("Resend provider requires RESEND_API_KEY", async () => {
+  process.env.MAIL_FROM = "sender@example.com";
+  process.env.RESEND_API_KEY = "";
+
+  await assert.rejects(
+    () => loadEmailService().send({
+      to: "employee@example.com",
+      subject: "Set up your HRMS account",
+      html: "<p>Set your password</p>",
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 503);
+      assert.equal(error.message, "RESEND_API_KEY missing");
+      return true;
+    }
+  );
 });

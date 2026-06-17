@@ -61,6 +61,8 @@ const getEmployeeById = async (req, res, next) => {
 
 const createEmployee = async (req, res, next) => {
   try {
+    console.log(req.body);
+
     const { name, email, role, department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId, salary, salaryEffectiveFrom } = req.body;
     const errors = [
       ...validateAuthInput({ name, email, password: "generated-password" }, { requireName: true }),

@@ -1,72 +1,69 @@
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 
 const env = require("../config/env");
 
-let smtpTransport;
+let resendClient;
+let resendClientApiKey;
 
-const getSmtpTransport = () => {
-  if (!env.smtp.host) {
-    const error = new Error("SMTP_HOST must be configured before email can be sent");
+const isValidEmailAddress = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+
+const getMailFrom = () => {
+  const rawMailFrom = process.env.MAIL_FROM;
+  const mailFrom = typeof rawMailFrom === "string" ? rawMailFrom.trim() : "";
+  if (!mailFrom || !isValidEmailAddress(mailFrom)) {
+    const error = new Error("MAIL_FROM not configured");
     error.statusCode = 503;
     throw error;
   }
 
-  if (!smtpTransport) {
-    smtpTransport = nodemailer.createTransport({
-      host: env.smtp.host,
-      port: env.smtp.port,
-      secure: env.smtp.secure,
-      family: 4,
-      connectionTimeout: env.smtp.connectionTimeout,
-      greetingTimeout: env.smtp.greetingTimeout,
-      socketTimeout: env.smtp.socketTimeout,
-      ...(env.smtp.user
-        ? { auth: { user: env.smtp.user, pass: env.smtp.password } }
-        : {}),
-    });
-  }
-
-  return smtpTransport;
+  return mailFrom;
 };
 
-const send = async ({ to, subject, text, html }) => {
-  if (env.mailProvider === "console" && env.nodeEnv !== "production") {
-    console.log(`[email:${to}] ${subject}\n${text}`);
-    return { provider: "console", accepted: [to] };
+const getResendClient = () => {
+  const resendApiKey = String(process.env.RESEND_API_KEY || "").trim();
+  if (!resendApiKey) {
+    const error = new Error("RESEND_API_KEY missing");
+    error.statusCode = 503;
+    throw error;
   }
 
-  if (env.mailProvider === "smtp") {
-    try {
-      const result = await getSmtpTransport().sendMail({
-        from: env.mailFrom,
-        to,
-        subject,
-        text,
-        html,
-      });
-      return { provider: "smtp", messageId: result.messageId, accepted: result.accepted };
-    } catch (error) {
-      console.error("SMTP email delivery failed", {
-        host: env.smtp.host,
-        port: env.smtp.port,
-        secure: env.smtp.secure,
-        family: 4,
-        connectionTimeout: env.smtp.connectionTimeout,
-        greetingTimeout: env.smtp.greetingTimeout,
-        socketTimeout: env.smtp.socketTimeout,
-        to,
-        subject,
-        code: error.code,
-        command: error.command,
-        message: error.message,
-      });
-      throw error;
-    }
+  if (!resendClient || resendClientApiKey !== resendApiKey) {
+    resendClient = new Resend(resendApiKey);
+    resendClientApiKey = resendApiKey;
   }
 
-  const error = new Error("MAIL_PROVIDER must be set to smtp for production email delivery");
-  error.statusCode = 503;
-  throw error;
+  return resendClient;
+};
+
+const send = async ({ to, subject, html }) => {
+  const from = getMailFrom();
+  const resend = getResendClient();
+
+  try {
+    const result = await resend.emails.send({
+      from,
+      to,
+      subject,
+      html,
+    });
+
+    return {
+      provider: "resend",
+      messageId: result?.data?.id || result?.id || null,
+      accepted: [to],
+    };
+  } catch (error) {
+    console.error("Resend email delivery failed", {
+      code: error.code,
+      statusCode: error.statusCode,
+      message: error.message,
+    });
+
+    const deliveryError = new Error("Email delivery failed");
+    deliveryError.statusCode = error.statusCode || 502;
+    deliveryError.cause = error;
+    throw deliveryError;
+  }
 };
 
 const sendPasswordLink = async ({ employee, url, purpose }) => {
@@ -74,7 +71,6 @@ const sendPasswordLink = async ({ employee, url, purpose }) => {
   return send({
     to: employee.email,
     subject: isInvite ? "Set up your HRMS account" : "Reset your HRMS password",
-    text: `${isInvite ? "Set your password" : "Reset your password"} using this secure link: ${url}`,
     html: `<p>${isInvite ? "Set your password" : "Reset your password"}:</p><p><a href="${url}">${url}</a></p>`,
   });
 };
