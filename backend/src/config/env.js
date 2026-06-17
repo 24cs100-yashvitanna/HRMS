@@ -39,11 +39,6 @@ const env = {
   policyStorageRoot: process.env.POLICY_STORAGE_ROOT || null,
   mailProvider: process.env.MAIL_PROVIDER || "console",
   mailFrom: process.env.MAIL_FROM || "HRMS <no-reply@localhost>",
-  brevo: {
-    apiKey: process.env.BREVO_API_KEY || null,
-    apiUrl: process.env.BREVO_API_URL || "https://api.brevo.com/v3/smtp/email",
-    timeoutMs: optionalNumber("BREVO_API_TIMEOUT_MS", 20000),
-  },
   smtp: {
     host: process.env.SMTP_HOST || null,
     port: optionalNumber("SMTP_PORT", 587),
