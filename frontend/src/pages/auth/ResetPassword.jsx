@@ -10,14 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { authApiService } from "@/services/authApiService";
 import { getApiErrorMessage } from "@/services/apiResponse";
+import { PASSWORD_POLICY_MESSAGE, isStrongPassword, passwordRequirements } from "@/utils/passwordPolicy";
 
 const schema = z.object({
-  password: z.string()
-    .min(12, "At least 12 characters")
-    .regex(/[a-z]/, "Add a lowercase letter")
-    .regex(/[A-Z]/, "Add an uppercase letter")
-    .regex(/\d/, "Add a number")
-    .regex(/[^a-zA-Z0-9]/, "Add a special character"),
+  password: z.string().refine(isStrongPassword, PASSWORD_POLICY_MESSAGE),
   confirm: z.string(),
 }).refine(d => d.password === d.confirm, { message: "Passwords do not match", path: ["confirm"] });
 
@@ -30,7 +26,11 @@ export default function ResetPassword() {
   const { register, handleSubmit, watch, formState: { errors } } = useForm({ resolver: zodResolver(schema) });
 
   const pw = watch("password") || "";
-  const strength = Math.min(4, [pw.length >= 12, /[a-z]/.test(pw) && /[A-Z]/.test(pw), /\d/.test(pw), /[^a-zA-Z0-9]/.test(pw)].filter(Boolean).length);
+  const requirementState = passwordRequirements.map((requirement) => ({
+    ...requirement,
+    met: requirement.test(pw),
+  }));
+  const strength = requirementState.filter((requirement) => requirement.met).length;
 
   const onSubmit = async ({ password }) => {
     if (!token) {
@@ -68,10 +68,17 @@ export default function ResetPassword() {
           </div>
           {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
           <div className="flex gap-1 mt-2">
-            {[0,1,2,3].map(i => (
+            {[0,1,2,3,4].map(i => (
               <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${
-                i < strength ? (strength <= 1 ? "bg-destructive" : strength <= 2 ? "bg-warning" : "bg-success") : "bg-muted"
+                i < strength ? (strength <= 2 ? "bg-destructive" : strength <= 4 ? "bg-warning" : "bg-success") : "bg-muted"
               }`} />
+            ))}
+          </div>
+          <div className="mt-3 grid gap-1.5 text-xs">
+            {requirementState.map((requirement) => (
+              <div key={requirement.id} className={requirement.met ? "text-success" : "text-muted-foreground"}>
+                {requirement.met ? "OK" : "-"} {requirement.label}
+              </div>
             ))}
           </div>
         </div>

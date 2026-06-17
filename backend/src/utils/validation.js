@@ -28,6 +28,19 @@ const validateOptionalId = (errors, value, message) => {
   }
 };
 
+const PASSWORD_POLICY_MESSAGE = "Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one special character.";
+
+const isStrongPassword = (password) => (
+  typeof password === "string"
+  && password.length >= 8
+  && /[A-Z]/.test(password)
+  && /[a-z]/.test(password)
+  && /\d/.test(password)
+  && /[^a-zA-Z0-9]/.test(password)
+);
+
+const validatePasswordPolicy = (password) => (isStrongPassword(password) ? [] : [PASSWORD_POLICY_MESSAGE]);
+
 const validateAuthInput = ({ name, email, password }, options = {}) => {
   const errors = [];
 
@@ -39,10 +52,12 @@ const validateAuthInput = ({ name, email, password }, options = {}) => {
     errors.push("Valid email is required");
   }
 
-  if (!isNonEmptyString(password)) {
-    errors.push("Password is required");
-  } else if (password.length < 6) {
-    errors.push("Password must be at least 6 characters");
+  if (options.requirePassword !== false) {
+    if (!isNonEmptyString(password)) {
+      errors.push("Password is required");
+    } else if (options.enforcePasswordPolicy) {
+      errors.push(...validatePasswordPolicy(password));
+    }
   }
 
   return errors;
@@ -62,8 +77,8 @@ const validateEmployeeUpdateInput = ({ name, email, password }) => {
   if (password !== undefined) {
     if (!isNonEmptyString(password)) {
       errors.push("Password cannot be empty");
-    } else if (password.length < 6) {
-      errors.push("Password must be at least 6 characters");
+    } else {
+      errors.push(...validatePasswordPolicy(password));
     }
   }
 
@@ -155,10 +170,12 @@ const validateLeaveRequestInput = ({ type, startDate, endDate, reason }) => {
 };
 
 module.exports = {
+  PASSWORD_POLICY_MESSAGE,
   validateAuthInput,
   validateCompensationInput,
   validateEmployeeUpdateInput,
   validateEmployeeProfileInput,
   validateLeaveRequestInput,
   validateOptionalId,
+  validatePasswordPolicy,
 };

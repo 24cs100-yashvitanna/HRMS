@@ -145,6 +145,28 @@ const updateEmployee = async (req, res, next) => {
   }
 };
 
+const forceDeleteEmployee = async (req, res, next) => {
+  try {
+    const employeeId = parseEmployeeId(req.params.id);
+
+    if (!employeeId) {
+      return sendError(res, 400, "Valid employee id is required");
+    }
+
+    const deleted = await employeeService.forceDeleteEmployee(employeeId);
+
+    if (!deleted) {
+      return sendError(res, 404, "Employee not found");
+    }
+
+    await employeeDocumentService.deleteDocumentsForEmployee(employeeId);
+
+    return sendSuccess(res, 200, "Employee permanently deleted successfully");
+  } catch (error) {
+    return next(error);
+  }
+};
+
 const downloadImportTemplate = async (req, res, next) => {
   try {
     const file = await employeeImportService.buildTemplateWorkbook({ format: req.query.format });
@@ -233,6 +255,7 @@ module.exports = {
   getEmployeeById,
   createEmployee,
   downloadImportTemplate,
+  forceDeleteEmployee,
   updateEmployee,
   importEmployees,
   getEmployeeDocuments,

@@ -9,7 +9,6 @@ const TEMPLATE_COLUMNS = [
   "lastName",
   "name",
   "email",
-  "password",
   "phone",
   "departmentId",
   "department",
@@ -34,7 +33,6 @@ const TEMPLATE_EXAMPLE = {
   lastName: "Kapoor",
   name: "",
   email: "neha.kapoor@company.com",
-  password: "Welcome@2026",
   phone: "+91 98765 43210",
   departmentId: "",
   department: "Technology",
@@ -53,6 +51,14 @@ const TEMPLATE_EXAMPLE = {
   reportingManagerEmail: "manager@futurrizon.co",
   salary: "850000",
 };
+
+const TEMPLATE_INSTRUCTIONS = [
+  "Employees imported from this template receive an account setup invite email.",
+  "Do not include passwords in the import file. Passwords are created by the employee from the invite link.",
+  "Required fields: name or firstName/lastName, email, phone, department or departmentId, designation or designationId, role, employmentType, location, joiningDate, salary.",
+  "Allowed role values: admin, hr, employee.",
+  "Reporting manager is optional. If provided, use reportingManagerId or reportingManagerEmail for an existing employee or another valid row in this import.",
+];
 
 const normalizeHeader = (value) => String(value || "").trim();
 const normalizeEmail = (value) => String(value || "").trim().toLowerCase();
@@ -257,7 +263,6 @@ const validateRows = async (rows) => {
     const rowNumber = index + 2;
     const email = normalizeEmail(row.email);
     const name = getName(row);
-    const password = normalizeString(row.password);
     const role = normalizeString(row.role || "employee").toLowerCase();
     const phone = normalizeString(row.phone);
     const joiningDate = normalizeString(row.joiningDate);
@@ -267,30 +272,34 @@ const validateRows = async (rows) => {
     const employmentType = normalizeString(row.employmentType);
     const location = normalizeString(row.location);
     const salary = normalizeString(row.salary);
+    const password = normalizeString(row.password);
 
     if (!name) addError(errors, seenErrors, rowNumber, "name", "Name or firstName/lastName is required");
     if (!isValidEmail(email)) addError(errors, seenErrors, rowNumber, "email", "Valid email is required");
     if (email && existingEmails.has(email)) addError(errors, seenErrors, rowNumber, "email", "Employee email already exists");
     if (email && importEmails.has(email)) addError(errors, seenErrors, rowNumber, "email", `Duplicate email in import; first seen on row ${importEmails.get(email)}`);
     if (email && !importEmails.has(email)) importEmails.set(email, rowNumber);
-    if (password && password.length < 6) addError(errors, seenErrors, rowNumber, "password", "Password must be at least 6 characters");
+    if (password) addError(errors, seenErrors, rowNumber, "password", "Password import is not supported. Employees receive an invite email to create their password.");
     if (!ALLOWED_ROLES.has(role)) addError(errors, seenErrors, rowNumber, "role", "Role must be admin, hr, or employee");
     if (!phone || phone.length < 7) addError(errors, seenErrors, rowNumber, "phone", "Phone must be at least 7 characters");
     if (!employmentType) addError(errors, seenErrors, rowNumber, "employmentType", "Employment type is required");
     if (!location) addError(errors, seenErrors, rowNumber, "location", "Location is required");
-    if (!salary || Number.isNaN(Number(salary))) addError(errors, seenErrors, rowNumber, "salary", "Salary is required and must be numeric");
+    if (!salary || Number.isNaN(Number(salary)) || Number(salary) <= 0) addError(errors, seenErrors, rowNumber, "salary", "Salary is required and must be a positive number");
+    if (!joiningDate) addError(errors, seenErrors, rowNumber, "joiningDate", "Joining date is required");
     if (joiningDate && Number.isNaN(new Date(joiningDate).getTime())) addError(errors, seenErrors, rowNumber, "joiningDate", "Joining date must be valid");
     if (lastWorkingDate && Number.isNaN(new Date(lastWorkingDate).getTime())) addError(errors, seenErrors, rowNumber, "lastWorkingDate", "Last working date must be valid");
     if (exitDate && Number.isNaN(new Date(exitDate).getTime())) addError(errors, seenErrors, rowNumber, "exitDate", "Exit date must be valid");
 
     const department = resolveDepartment({ row, rowNumber, refs, errors });
     const designation = resolveDesignation({ row, rowNumber, refs, errors });
+    if (department && designation?.departmentId && designation.departmentId !== department.id) {
+      addError(errors, seenErrors, rowNumber, "designation", "Designation does not belong to the selected department");
+    }
 
     prepared.push({
       rowNumber,
       email,
       name,
-      password,
       role,
       phone,
       department,
@@ -353,6 +362,11 @@ const buildTemplateWorkbook = async ({ format = "xlsx" } = {}) => {
   const worksheet = workbook.addWorksheet("Employees");
   worksheet.columns = TEMPLATE_COLUMNS.map((column) => ({ header: column, key: column, width: Math.max(16, column.length + 2) }));
   worksheet.addRow(TEMPLATE_EXAMPLE);
+  const instructions = workbook.addWorksheet("Instructions");
+  instructions.getColumn(1).width = 120;
+  TEMPLATE_INSTRUCTIONS.forEach((line, index) => {
+    instructions.getCell(index + 1, 1).value = line;
+  });
 
   return {
     buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
@@ -382,7 +396,6 @@ const importEmployees = async ({ file }) => {
       const employee = await employeeService.createEmployee({
         name: item.name,
         email: item.email,
-        password: item.password,
         role: item.role,
         phone: item.phone,
         department: item.department?.name,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Plus, LayoutGrid, List, Download, MoreHorizontal, RefreshCw, Upload } from "lucide-react";
+import { AlertCircle, Plus, LayoutGrid, List, Download, MoreHorizontal, RefreshCw, Trash2, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -25,6 +25,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { EmployeeCard } from "@/pages/employees/_EmployeeCard";
 import { employeeService } from "@/services/employeeService";
 import { getApiErrorMessage } from "@/services/apiResponse";
+import { useAuthStore } from "@/store/authStore";
 import { usePeopleStore } from "@/store/peopleStore";
 import { initials, formatCurrency } from "@/utils/format";
 import { toast } from "sonner";
@@ -52,12 +53,14 @@ function employeeSearchText(employee) {
 
 export default function EmployeesList() {
   const navigate = useNavigate();
+  const currentUser = useAuthStore((s) => s.user);
   const employees = usePeopleStore((s) => s.employees);
   const departments = usePeopleStore((s) => s.departments);
   const isLoading = usePeopleStore((s) => s.isLoading);
   const error = usePeopleStore((s) => s.error);
   const fetchEmployees = usePeopleStore((s) => s.fetchEmployees);
   const updateEmployee = usePeopleStore((s) => s.updateEmployee);
+  const forceDeleteEmployee = usePeopleStore((s) => s.forceDeleteEmployee);
   const importEmployees = usePeopleStore((s) => s.importEmployees);
   const [view, setView] = useState("table");
   const [search, setSearch] = useState("");
@@ -68,7 +71,10 @@ export default function EmployeesList() {
   const [importFile, setImportFile] = useState(null);
   const [importResult, setImportResult] = useState(null);
   const [isImporting, setIsImporting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const pageSize = 10;
+  const isAdmin = String(currentUser?.role || "").toLowerCase() === "admin";
 
   useEffect(() => {
     fetchEmployees();
@@ -188,6 +194,21 @@ export default function EmployeesList() {
     }
   };
 
+  const confirmForceDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      await forceDeleteEmployee(deleteTarget.id);
+      toast.success("Employee permanently deleted", { description: deleteTarget.name });
+      setDeleteTarget(null);
+      await fetchEmployees();
+    } catch (error) {
+      toast.error("Unable to delete employee", { description: getApiErrorMessage(error) });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="module-shell" data-testid="employees-page">
       <PageHeader
@@ -222,7 +243,7 @@ export default function EmployeesList() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm font-medium leading-6 text-muted-foreground">
-              Required fields: name or firstName/lastName, email, phone, department, designation, role, employmentType, location, joiningDate, salary, and optional reportingManagerId or reportingManagerEmail.
+              Required fields: name or firstName/lastName, email, phone, department, designation, role, employmentType, location, joiningDate, salary, and optional reportingManagerId or reportingManagerEmail. Do not include passwords; employees receive invite emails to create their password.
             </div>
             <Input
               type="file"
@@ -268,6 +289,27 @@ export default function EmployeesList() {
             <Button variant="outline" onClick={() => setImportOpen(false)} disabled={isImporting}>Close</Button>
             <Button onClick={runImport} disabled={isImporting} data-testid="employees-import-submit">
               <Upload className="h-4 w-4 mr-1.5" /> {isImporting ? "Importing..." : "Import Employees"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && !isDeleting && setDeleteTarget(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display">Delete employee permanently?</DialogTitle>
+            <DialogDescription>
+              This action will permanently delete the employee and all related records. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm">
+            <div className="font-medium text-foreground">{deleteTarget?.name}</div>
+            <div className="mt-1 text-muted-foreground">{deleteTarget?.email}</div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={isDeleting}>Cancel</Button>
+            <Button variant="destructive" onClick={confirmForceDelete} disabled={isDeleting} data-testid="employee-delete-confirm">
+              <Trash2 className="h-4 w-4 mr-1.5" /> {isDeleting ? "Deleting..." : "Delete permanently"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -404,6 +446,11 @@ export default function EmployeesList() {
                         <DropdownMenuItem disabled>Send message</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-destructive" onClick={() => deactivateEmployee(e)}>Deactivate</DropdownMenuItem>
+                        {isAdmin && (
+                          <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(e)}>
+                            Delete employee
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

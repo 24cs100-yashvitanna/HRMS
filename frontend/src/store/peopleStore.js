@@ -199,6 +199,13 @@ export const usePeopleStore = create(
 
         return updated;
       },
+      forceDeleteEmployee: async (employeeId) => {
+        await employeeService.forceDeleteEmployee(employeeId);
+        set((state) => ({
+          employees: state.employees.filter((employee) => String(employee.id) !== String(employeeId)),
+          error: null,
+        }));
+      },
       getEmployeeById: (employeeId) => get().employees.find((employee) => String(employee.id) === String(employeeId)),
       getEmployeeByEmail: (email) => get().employees.find((employee) => employee.email === email),
     }),

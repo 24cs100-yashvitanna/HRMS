@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 const schema = z.object({
   email: z.string().email("Enter a valid email"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(1, "Password is required"),
 });
 
 const ROLE_META = {

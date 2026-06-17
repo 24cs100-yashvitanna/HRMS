@@ -1,11 +1,11 @@
 const authService = require("../services/authService");
 const { sendError, sendSuccess } = require("../utils/apiResponse");
-const { validateAuthInput } = require("../utils/validation");
+const { validateAuthInput, validatePasswordPolicy } = require("../utils/validation");
 
 const register = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
-    const errors = validateAuthInput({ name, email, password }, { requireName: true });
+    const errors = validateAuthInput({ name, email, password }, { requireName: true, enforcePasswordPolicy: true });
 
     if (errors.length > 0) {
       return sendError(res, 400, "Validation failed", errors);
@@ -56,11 +56,7 @@ const setPassword = async (req, res, next) => {
     const errors = [];
     if (!token || typeof token !== "string") errors.push("Password token is required");
     if (type !== "invite" && type !== "reset") errors.push("Password token type is invalid");
-    if (typeof password !== "string" || password.length < 12) errors.push("Password must be at least 12 characters");
-    if (typeof password === "string" && !/[a-z]/.test(password)) errors.push("Password must contain a lowercase letter");
-    if (typeof password === "string" && !/[A-Z]/.test(password)) errors.push("Password must contain an uppercase letter");
-    if (typeof password === "string" && !/\d/.test(password)) errors.push("Password must contain a number");
-    if (typeof password === "string" && !/[^a-zA-Z0-9]/.test(password)) errors.push("Password must contain a special character");
+    errors.push(...validatePasswordPolicy(password));
 
     if (errors.length) return sendError(res, 400, "Validation failed", errors);
 

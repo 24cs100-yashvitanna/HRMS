@@ -3,6 +3,7 @@ const crypto = require("crypto");
 
 const prisma = require("../database/prisma");
 const accountTokenService = require("./accountTokenService");
+const { PASSWORD_POLICY_MESSAGE, validatePasswordPolicy } = require("../utils/validation");
 
 const SALT_ROUNDS = 10;
 
@@ -298,6 +299,12 @@ const isInReportingHierarchy = async ({ managerId, employeeId }) => {
 
 const createEmployee = async ({ name, email, password, role, department, phone, designation, avatar, joiningDate, lastWorkingDate, exitDate, exitReason, status, departmentId, designationId, reportingManagerId, salary, salaryEffectiveFrom }) => {
   const requiresPasswordSetup = !password;
+  if (!requiresPasswordSetup && validatePasswordPolicy(password).length) {
+    const error = new Error(PASSWORD_POLICY_MESSAGE);
+    error.statusCode = 400;
+    throw error;
+  }
+
   const initialPassword = requiresPasswordSetup ? generatePlaceholderPassword() : password;
   const hashedPassword = await bcrypt.hash(initialPassword, SALT_ROUNDS);
   const data = {
@@ -350,6 +357,11 @@ const updateEmployee = async (id, data) => {
   }
 
   if (data.password !== undefined) {
+    if (validatePasswordPolicy(data.password).length) {
+      const error = new Error(PASSWORD_POLICY_MESSAGE);
+      error.statusCode = 400;
+      throw error;
+    }
     updateData.password = await bcrypt.hash(data.password, SALT_ROUNDS);
   }
 
@@ -373,9 +385,80 @@ const updateEmployee = async (id, data) => {
   return getEmployeeById(id);
 };
 
+const forceDeleteEmployee = async (id) => {
+  const employee = await prisma.employee.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+
+  if (!employee) return null;
+
+  await prisma.$transaction(async (transaction) => {
+    const employeeReviews = await transaction.performanceReview.findMany({
+      where: { employeeId: id },
+      select: { id: true },
+    });
+    const employeeReviewIds = employeeReviews.map((review) => review.id);
+    const organizedMeetings = await transaction.meeting.findMany({
+      where: { organizerId: id },
+      select: { id: true },
+    });
+    const organizedMeetingIds = organizedMeetings.map((meeting) => meeting.id);
+
+    if (organizedMeetingIds.length) {
+      await transaction.meetingNotification.deleteMany({
+        where: { meetingId: { in: organizedMeetingIds } },
+      });
+      await transaction.meetingAuditLog.deleteMany({
+        where: { meetingId: { in: organizedMeetingIds } },
+      });
+      await transaction.meetingParticipant.deleteMany({
+        where: { meetingId: { in: organizedMeetingIds } },
+      });
+      await transaction.meeting.deleteMany({
+        where: { id: { in: organizedMeetingIds } },
+      });
+    }
+
+    await transaction.meetingNotification.deleteMany({ where: { recipientId: id } });
+    await transaction.meetingParticipant.deleteMany({ where: { employeeId: id } });
+    await transaction.performanceNotification.deleteMany({
+      where: {
+        OR: [
+          { recipientId: id },
+          ...(employeeReviewIds.length ? [{ reviewId: { in: employeeReviewIds } }] : []),
+        ],
+      },
+    });
+    await transaction.performanceReview.deleteMany({ where: { employeeId: id } });
+    await transaction.performanceReview.updateMany({
+      where: { managerId: id },
+      data: { managerId: null },
+    });
+    await transaction.performanceReview.updateMany({
+      where: { reopenedById: id },
+      data: { reopenedById: null },
+    });
+
+    await transaction.employee.updateMany({
+      where: { reportingManagerId: id },
+      data: { reportingManagerId: null },
+    });
+    await transaction.department.updateMany({
+      where: { headId: id },
+      data: { headId: null },
+    });
+
+    await transaction.employee.delete({ where: { id } });
+  });
+
+  return true;
+};
+
 module.exports = {
   getEmployees,
   getEmployeeById,
+  forceDeleteEmployee,
   isInReportingHierarchy,
   createEmployee,
   updateEmployee,

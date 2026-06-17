@@ -144,4 +144,7 @@ export const employeeService = {
     const response = await apiClient.put(`/employees/${id}`, updates);
     return mapBackendEmployee(getApiItem(response, "employee"));
   },
+  forceDeleteEmployee: async (id) => {
+    await apiClient.delete(`/employees/${id}`);
+  },
 };

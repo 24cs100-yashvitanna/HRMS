@@ -82,8 +82,29 @@ const getDocumentFile = async ({ employeeId, documentId }) => {
   return { item, absolutePath };
 };
 
+const deleteDocumentsForEmployee = async (employeeId) => {
+  const items = await readManifest();
+  const targetItems = items.filter((item) => Number(item.employeeId) === Number(employeeId));
+  const remainingItems = items.filter((item) => Number(item.employeeId) !== Number(employeeId));
+
+  await Promise.all(targetItems.map(async (item) => {
+    if (!item.storedFileName) return;
+    const absolutePath = path.resolve(storageRoot, item.storedFileName);
+    if (!absolutePath.startsWith(storageRoot)) return;
+    try {
+      await fs.promises.unlink(absolutePath);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }));
+
+  await writeManifest(remainingItems);
+  return targetItems.length;
+};
+
 module.exports = {
   addDocument,
+  deleteDocumentsForEmployee,
   getDocumentFile,
   getDocuments,
 };

@@ -4,6 +4,7 @@ const prisma = require("../database/prisma");
 const env = require("../config/env");
 const accountTokenService = require("./accountTokenService");
 const { generateToken } = require("../utils/jwt");
+const { PASSWORD_POLICY_MESSAGE, validatePasswordPolicy } = require("../utils/validation");
 
 const SALT_ROUNDS = 10;
 
@@ -31,6 +32,12 @@ const sanitizeEmployee = (employee) => {
 };
 
 const registerEmployee = async ({ name, email, password }) => {
+  if (validatePasswordPolicy(password).length) {
+    const error = new Error(PASSWORD_POLICY_MESSAGE);
+    error.statusCode = 400;
+    throw error;
+  }
+
   const normalizedEmail = email.trim().toLowerCase();
   const existingEmployee = await prisma.employee.findUnique({
     where: { email: normalizedEmail },
@@ -134,6 +141,12 @@ const requestPasswordReset = async ({ email }) => {
 };
 
 const setPassword = async ({ token, type, password }) => {
+  if (validatePasswordPolicy(password).length) {
+    const error = new Error(PASSWORD_POLICY_MESSAGE);
+    error.statusCode = 400;
+    throw error;
+  }
+
   const accountToken = await accountTokenService.getValidToken({ token, type });
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 

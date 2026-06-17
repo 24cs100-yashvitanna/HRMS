@@ -15,6 +15,7 @@ router.post("/import", authorizeRoles("admin", "hr"), uploadSingleEmployeeImport
 router.get("/:id", employeeController.getEmployeeById);
 router.post("/", authorizeRoles("admin", "hr"), employeeController.createEmployee);
 router.put("/:id", employeeController.updateEmployee);
+router.delete("/:id", authorizeRoles("admin"), employeeController.forceDeleteEmployee);
 router.get("/:id/documents", employeeController.getEmployeeDocuments);
 router.post("/:id/documents", uploadSingleEmployeeDocument, employeeController.uploadEmployeeDocument);
 router.get("/:id/documents/:documentId/download", employeeController.downloadEmployeeDocument);
