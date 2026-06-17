@@ -194,13 +194,29 @@ export default function EmployeesList() {
     }
   };
 
+  const releaseStaleDeleteDialogLock = () => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+
+    window.requestAnimationFrame(() => {
+      if (!document.querySelector("[data-employee-delete-dialog]")) {
+        document.body.style.pointerEvents = "";
+      }
+    });
+  };
+
+  const openDeleteDialog = (employee) => {
+    setTimeout(() => setDeleteTarget(employee), 0);
+  };
+
   const confirmForceDelete = async () => {
     if (!deleteTarget) return;
+    const employeeToDelete = deleteTarget;
     setIsDeleting(true);
     try {
-      await forceDeleteEmployee(deleteTarget.id);
-      toast.success("Employee permanently deleted", { description: deleteTarget.name });
+      await forceDeleteEmployee(employeeToDelete.id);
+      toast.success("Employee permanently deleted", { description: employeeToDelete.name });
       setDeleteTarget(null);
+      releaseStaleDeleteDialogLock();
       await fetchEmployees();
     } catch (error) {
       toast.error("Unable to delete employee", { description: getApiErrorMessage(error) });
@@ -294,8 +310,16 @@ export default function EmployeesList() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && !isDeleting && setDeleteTarget(null)}>
-        <DialogContent className="max-w-md">
+      <Dialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) {
+            setDeleteTarget(null);
+            releaseStaleDeleteDialogLock();
+          }
+        }}
+      >
+        <DialogContent className="max-w-md" data-employee-delete-dialog>
           <DialogHeader>
             <DialogTitle className="font-display">Delete employee permanently?</DialogTitle>
             <DialogDescription>
@@ -434,7 +458,7 @@ export default function EmployeesList() {
                   <TableCell className="text-right font-mono text-sm">{formatCurrency(e.salary)}</TableCell>
                   <TableCell><StatusBadge status={e.status} /></TableCell>
                   <TableCell onClick={(ev) => ev.stopPropagation()}>
-                    <DropdownMenu>
+                    <DropdownMenu modal={false}>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100" data-testid={`employee-actions-${e.id}`}>
                           <MoreHorizontal className="h-4 w-4" />
@@ -447,7 +471,7 @@ export default function EmployeesList() {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-destructive" onClick={() => deactivateEmployee(e)}>Deactivate</DropdownMenuItem>
                         {isAdmin && (
-                          <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(e)}>
+                          <DropdownMenuItem className="text-destructive" onSelect={() => openDeleteDialog(e)}>
                             Delete employee
                           </DropdownMenuItem>
                         )}
